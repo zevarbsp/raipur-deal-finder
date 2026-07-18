@@ -1,0 +1,192 @@
+import type { ReactNode } from "react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { Search, Menu, X } from "lucide-react";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
+
+const NAV = [
+  { to: "/marketplace", label: "Shop" },
+  { to: "/services", label: "Services" },
+  { to: "/property", label: "Property" },
+  { to: "/rentals", label: "Rentals" },
+  { to: "/restaurants", label: "Restaurants" },
+  { to: "/jobs", label: "Jobs" },
+  { to: "/events", label: "Events" },
+  { to: "/deals", label: "Deals" },
+  { to: "/blog", label: "Blog" },
+] as const;
+
+export function SiteLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-dvh bg-background text-foreground">
+      <SiteHeader />
+      <main>{children}</main>
+      <SiteFooter />
+    </div>
+  );
+}
+
+function SiteHeader() {
+  const [open, setOpen] = useState(false);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  return (
+    <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
+      <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 md:px-6">
+        <Link to="/" className="flex items-baseline gap-1 shrink-0">
+          <span className="text-lg font-bold tracking-tight">Raipur</span>
+          <span className="font-serif italic text-lg text-accent">Deal</span>
+        </Link>
+        <nav className="hidden flex-1 items-center gap-1 lg:flex" aria-label="Primary">
+          {NAV.map((item) => {
+            const active = pathname.startsWith(item.to);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={cn(
+                  "rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
+                  active
+                    ? "bg-foreground text-background"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="ml-auto flex items-center gap-2">
+          <Link
+            to="/search"
+            className="grid size-10 place-items-center rounded-full border border-border bg-card text-foreground hover:border-foreground/20"
+            aria-label="Search"
+          >
+            <Search className="size-4" aria-hidden />
+          </Link>
+          <Link
+            to="/auth"
+            className="hidden rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background hover:bg-foreground/90 md:inline-flex"
+          >
+            Sign in
+          </Link>
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-label="Open menu"
+            className="grid size-10 place-items-center rounded-full border border-border bg-card lg:hidden"
+          >
+            {open ? <X className="size-4" /> : <Menu className="size-4" />}
+          </button>
+        </div>
+      </div>
+      {open && (
+        <div className="border-t border-border bg-background lg:hidden">
+          <nav
+            aria-label="Mobile"
+            className="mx-auto grid max-w-6xl grid-cols-2 gap-1 px-4 py-4"
+          >
+            {NAV.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={() => setOpen(false)}
+                className="rounded-2xl border border-border bg-card px-4 py-3 text-sm font-semibold text-foreground"
+              >
+                {item.label}
+              </Link>
+            ))}
+            <Link
+              to="/auth"
+              onClick={() => setOpen(false)}
+              className="col-span-2 rounded-2xl bg-foreground px-4 py-3 text-center text-sm font-semibold text-background"
+            >
+              Sign in
+            </Link>
+          </nav>
+        </div>
+      )}
+    </header>
+  );
+}
+
+function SiteFooter() {
+  return (
+    <footer className="mt-24 border-t border-border bg-card">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-4 md:px-6">
+        <div>
+          <div className="flex items-baseline gap-1">
+            <span className="text-lg font-bold">Raipur</span>
+            <span className="font-serif italic text-lg text-accent">Deal</span>
+          </div>
+          <p className="mt-3 text-sm text-muted-foreground">
+            The trusted local marketplace for Raipur — shop, hire, rent, eat and explore.
+          </p>
+        </div>
+        <FooterCol
+          title="Explore"
+          links={[
+            ["/marketplace", "Shop"],
+            ["/services", "Services"],
+            ["/property", "Property"],
+            ["/rentals", "Rentals"],
+            ["/buy-sell", "Buy & Sell"],
+          ]}
+        />
+        <FooterCol
+          title="City"
+          links={[
+            ["/restaurants", "Restaurants"],
+            ["/jobs", "Jobs"],
+            ["/events", "Events"],
+            ["/deals", "Deals"],
+            ["/blog", "Blog"],
+          ]}
+        />
+        <FooterCol
+          title="Company"
+          links={[
+            ["/about", "About"],
+            ["/contact", "Contact"],
+            ["/privacy", "Privacy"],
+            ["/terms", "Terms"],
+            ["/vendor", "For Business"],
+          ]}
+        />
+      </div>
+      <div className="border-t border-border">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground md:flex-row md:px-6">
+          <span>© {new Date().getFullYear()} Raipur Deal. Made with care in Chhattisgarh.</span>
+          <span>Raipur · Bhilai · Durg — coming soon to your city.</span>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+function FooterCol({
+  title,
+  links,
+}: {
+  title: string;
+  links: readonly (readonly [string, string])[];
+}) {
+  return (
+    <div>
+      <h4 className="mb-3 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-foreground">
+        {title}
+      </h4>
+      <ul className="space-y-2">
+        {links.map(([to, label]) => (
+          <li key={to}>
+            <Link
+              to={to}
+              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
