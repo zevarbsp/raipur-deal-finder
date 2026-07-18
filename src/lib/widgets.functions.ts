@@ -73,7 +73,7 @@ export const updateWidget = createServerFn({ method: "POST" })
       _role: "super_admin",
     });
     if (!isAdmin) throw new Error("Forbidden");
-    const patch: Record<string, unknown> = {};
+    const patch: { enabled?: boolean; position?: number } = {};
     if (data.enabled !== undefined) patch.enabled = data.enabled;
     if (data.position !== undefined) patch.position = data.position;
     const { error } = await context.supabase
