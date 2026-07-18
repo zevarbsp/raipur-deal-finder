@@ -79,7 +79,7 @@ function DealList({ items }: { items: typeof DEALS }) {
               {d.merchant}
             </span>
             <span className="shrink-0 font-mono text-[10px] uppercase tracking-tighter text-accent">
-              {formatINR(d.price)}
+              {formatINR(d.priceNow)}
             </span>
           </Link>
         </li>
