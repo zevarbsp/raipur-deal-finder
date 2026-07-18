@@ -49,6 +49,7 @@ import { Route as AuthenticatedShopsNewRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAdminWidgetsRouteImport } from './routes/_authenticated/admin.widgets'
 import { Route as AuthenticatedAdminApplicationsRouteImport } from './routes/_authenticated/admin.applications'
 import { Route as AuthenticatedAccountWishlistRouteImport } from './routes/_authenticated/account.wishlist'
+import { Route as AuthenticatedAccountSettingsRouteImport } from './routes/_authenticated/account.settings'
 import { Route as AuthenticatedAccountReviewsRouteImport } from './routes/_authenticated/account.reviews'
 import { Route as AuthenticatedAccountNotificationsRouteImport } from './routes/_authenticated/account.notifications'
 import { Route as AuthenticatedAccountAddressesRouteImport } from './routes/_authenticated/account.addresses'
@@ -260,6 +261,12 @@ const AuthenticatedAccountWishlistRoute =
     path: '/wishlist',
     getParentRoute: () => AuthenticatedAccountRoute,
   } as any)
+const AuthenticatedAccountSettingsRoute =
+  AuthenticatedAccountSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthenticatedAccountRoute,
+  } as any)
 const AuthenticatedAccountReviewsRoute =
   AuthenticatedAccountReviewsRouteImport.update({
     id: '/reviews',
@@ -327,6 +334,7 @@ export interface FileRoutesByFullPath {
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/account/reviews': typeof AuthenticatedAccountReviewsRoute
+  '/account/settings': typeof AuthenticatedAccountSettingsRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRouteWithChildren
   '/admin/widgets': typeof AuthenticatedAdminWidgetsRoute
@@ -372,6 +380,7 @@ export interface FileRoutesByTo {
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/account/reviews': typeof AuthenticatedAccountReviewsRoute
+  '/account/settings': typeof AuthenticatedAccountSettingsRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRouteWithChildren
   '/admin/widgets': typeof AuthenticatedAdminWidgetsRoute
@@ -420,6 +429,7 @@ export interface FileRoutesById {
   '/_authenticated/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/_authenticated/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/_authenticated/account/reviews': typeof AuthenticatedAccountReviewsRoute
+  '/_authenticated/account/settings': typeof AuthenticatedAccountSettingsRoute
   '/_authenticated/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/_authenticated/admin/applications': typeof AuthenticatedAdminApplicationsRouteWithChildren
   '/_authenticated/admin/widgets': typeof AuthenticatedAdminWidgetsRoute
@@ -468,6 +478,7 @@ export interface FileRouteTypes {
     | '/account/addresses'
     | '/account/notifications'
     | '/account/reviews'
+    | '/account/settings'
     | '/account/wishlist'
     | '/admin/applications'
     | '/admin/widgets'
@@ -513,6 +524,7 @@ export interface FileRouteTypes {
     | '/account/addresses'
     | '/account/notifications'
     | '/account/reviews'
+    | '/account/settings'
     | '/account/wishlist'
     | '/admin/applications'
     | '/admin/widgets'
@@ -560,6 +572,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account/addresses'
     | '/_authenticated/account/notifications'
     | '/_authenticated/account/reviews'
+    | '/_authenticated/account/settings'
     | '/_authenticated/account/wishlist'
     | '/_authenticated/admin/applications'
     | '/_authenticated/admin/widgets'
@@ -876,6 +889,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAccountWishlistRouteImport
       parentRoute: typeof AuthenticatedAccountRoute
     }
+    '/_authenticated/account/settings': {
+      id: '/_authenticated/account/settings'
+      path: '/settings'
+      fullPath: '/account/settings'
+      preLoaderRoute: typeof AuthenticatedAccountSettingsRouteImport
+      parentRoute: typeof AuthenticatedAccountRoute
+    }
     '/_authenticated/account/reviews': {
       id: '/_authenticated/account/reviews'
       path: '/reviews'
@@ -918,6 +938,7 @@ interface AuthenticatedAccountRouteChildren {
   AuthenticatedAccountAddressesRoute: typeof AuthenticatedAccountAddressesRoute
   AuthenticatedAccountNotificationsRoute: typeof AuthenticatedAccountNotificationsRoute
   AuthenticatedAccountReviewsRoute: typeof AuthenticatedAccountReviewsRoute
+  AuthenticatedAccountSettingsRoute: typeof AuthenticatedAccountSettingsRoute
   AuthenticatedAccountWishlistRoute: typeof AuthenticatedAccountWishlistRoute
   AuthenticatedAccountIndexRoute: typeof AuthenticatedAccountIndexRoute
 }
@@ -927,6 +948,7 @@ const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
   AuthenticatedAccountNotificationsRoute:
     AuthenticatedAccountNotificationsRoute,
   AuthenticatedAccountReviewsRoute: AuthenticatedAccountReviewsRoute,
+  AuthenticatedAccountSettingsRoute: AuthenticatedAccountSettingsRoute,
   AuthenticatedAccountWishlistRoute: AuthenticatedAccountWishlistRoute,
   AuthenticatedAccountIndexRoute: AuthenticatedAccountIndexRoute,
 }
