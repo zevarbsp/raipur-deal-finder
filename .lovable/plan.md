@@ -961,6 +961,230 @@ Contract for every job:
 - [ ] Multi-city / i18n / public-API seams verified (data-only flips)
 
 Ready to start Phase 1 platform scaffolding when you approve.
+
+---
+
+# Testing, QA & Deployment Strategy (Lightweight)
+
+Goal: catch regressions cheaply, gate releases automatically, ship confidently from a small team. Test where bugs actually happen (server fns, RLS, checkout, OTP, search) — skip snapshot-heavy UI tests that break on every design change.
+
+Guiding principles:
+- **Test pyramid, weighted for a marketplace:** many unit tests on server logic, focused integration on RLS/queues/payments, small E2E suite covering the 8 critical journeys.
+- **Every merge is releasable.** Trunk-based, feature-flagged, no long-lived branches.
+- **Three environments only:** Dev (Lovable preview) → Staging (mirror + test tenant) → Production. No hand-copied config between them.
+- **Automation over ceremony.** CI gates + smoke tests + health probes replace manual QA sign-off for routine changes.
+
+---
+
+## 1. Test Pyramid
+
+| Layer | Tool | What it covers | Target count Phase 1 |
+|---|---|---|---|
+| Unit | Vitest | Pure fns: pricing, commission, formatINR, slug, entitlements, rate-limit, Zod schemas | 200+ |
+| Component | Vitest + Testing Library | ListingCard, forms, AnswerBlock, FunnelStrip | 40+ |
+| Integration | Vitest + Supabase test container | RLS policies, server fns, `has_role`, `entitlements.check`, job handlers, webhook verifiers | 60+ |
+| Contract | Vitest | Provider interfaces (Payment/SMS/WA/Ai) against mock + record/replay | per provider |
+| E2E | Playwright | 8 critical user journeys (see §3) | 8 flows |
+| Perf | Lighthouse CI + k6 smoke | Bundle size, LCP/CLS/INP, API p95 | per PR + nightly |
+| Security | `security--run_security_scan` + npm audit + Semgrep | RLS gaps, secret leaks, deps, XSS patterns | every PR |
+
+RLS tests are non-negotiable — one per policy, asserting anon / wrong-role / right-role.
+
+---
+
+## 2. Functional Coverage Matrix
+
+| Area | Critical paths |
+|---|---|
+| Auth | OTP send/verify/expire/rate-limit; Google OAuth; email/pw + HIBP; session refresh; logout hygiene |
+| Vendor onboarding | Claim business → OTP → docs upload → admin approval → dashboard access |
+| Catalog | Create/edit/publish/unpublish listing per vertical; entitlement caps (free vs basic) |
+| Search | Text, filter, geo, near-me, zero-result fallback, pagination, cache invalidation on update |
+| Orders | Cart → checkout → Razorpay → webhook idempotent → order visible → refund flow |
+| Bookings | Request → vendor confirm → cancel → reschedule (each vertical) |
+| Notifications | Router picks WA→SMS→email; suppression respected; rate-limit + dedupe |
+| Payments | Amount enforced server-side; commission rule frozen on order; settlement compute; payout |
+| Admin | Approvals; role scoping (city admin sees only own city); audit row written |
+
+---
+
+## 3. E2E Suite (Playwright, 8 flows only)
+
+1. Anonymous browse: home → category → detail → click WhatsApp (verified deep link).
+2. Customer OTP signup → save listing → view saved.
+3. Vendor claim → docs → admin approve (test tenant) → publish listing.
+4. Vendor creates offer → appears on category page within 60s.
+5. Customer checkout → Razorpay test card → order paid → invoice downloadable.
+6. Refund request → admin approves → wallet credited.
+7. Search: "jewellery near me" → filter → open detail → back preserves scroll.
+8. Admin: block vendor → listings hidden immediately.
+
+Runs on: every PR (headless Chromium), nightly (Chromium + WebKit + Firefox mobile emulation).
+
+---
+
+## 4. UI / Responsive / Cross-Browser
+
+- Storybook not required MVP; use Playwright screenshot diff for 6 key pages × 3 viewports (390 / 768 / 1280).
+- Baseline browsers: Chromium (Chrome/Edge), WebKit (Safari iOS 16+), Firefox latest.
+- Mobile-first: every E2E runs at 390×844 default.
+- Dark theme deferred — Playwright skip tag ready.
+- A11y: axe-core assertions on every Playwright run; block PR on new critical violations.
+
+---
+
+## 5. Performance Testing
+
+- **Per-PR:** Lighthouse CI on Home, Category, Detail, Blog, Vendor Dashboard. Fail if LCP > 2.5s, CLS > 0.1, TBT > 200ms, JS bundle over budget.
+- **Nightly:** k6 smoke — 50 VU × 5 min against Staging on Search, Category, Merchant Detail, Health. Fail if p95 > 500ms or error rate > 1%.
+- **Weekly:** k6 load — 500 VU ramp for 15 min; dashboard captured to `perf/reports/`.
+- Realtime dashboard latency measured via synthetic clicks.
+
+---
+
+## 6. Security Testing
+
+- `security--run_security_scan` on every PR + weekly deep scan.
+- `bun audit` / Semgrep rules in CI: forbidden patterns (`dangerouslySetInnerHTML` on user input, raw `.rpc()` concat, `select('*')` on hot paths, `service_role` in `.functions.ts` module scope).
+- Manual RLS review checklist per new table.
+- Auth abuse suite (Vitest): OTP replay, JWT tampering, expired token, role escalation via header spoof, IDOR on merchant IDs.
+- File upload: reject SVG on public buckets, MIME sniff, oversize, path traversal.
+- Secrets scan (gitleaks) on every push.
+
+---
+
+## 7. Error Handling QA
+
+Verified via forced-fault E2E:
+- 404 page (unknown slug) — has search + popular links.
+- 500 page (server fn throws) — retry CTA, request-id shown.
+- Network offline (PWA) — cached shell + retry banner.
+- Razorpay webhook fail — order stays `pending`, cron retries, admin alert.
+- Invalid input — Zod error surfaced inline; no stack trace leaked.
+- Rate-limited — 429 with `Retry-After`; UI shows friendly countdown.
+
+---
+
+## 8. Environments & Data
+
+| Env | URL pattern | DB | Purpose |
+|---|---|---|---|
+| Dev | Lovable preview | Cloud dev branch | Every commit; realtime preview |
+| Staging | `project--<id>-dev.lovable.app` | Isolated staging DB (seeded weekly from prod anonymized dump) | UAT, nightly E2E, perf, security |
+| Production | `project--<id>.lovable.app` + custom domain | Prod DB with PITR | Live |
+
+Rules:
+- Same code artifact promoted Dev → Staging → Prod (no rebuild per env).
+- Env-specific config via `platform_settings` scope + Lovable Secrets — never in code.
+- Test data: seeded via migration for canonical rows; Playwright creates disposable rows tagged `qa=true`, cleaned nightly.
+- Prod anonymized dump for staging (PII scrubbed: phone → placeholder, email → hashed, addresses coarsened).
+
+---
+
+## 9. CI/CD Pipeline
+
+```text
+push → CI
+ ├─ install + typecheck + lint
+ ├─ unit + component tests (Vitest)
+ ├─ integration tests (Supabase container + RLS)
+ ├─ build + bundle-size check
+ ├─ Lighthouse CI (perf budgets)
+ ├─ Playwright E2E (headless Chromium, 8 flows)
+ ├─ security scan + gitleaks + audit
+ └─ deploy to Dev preview
+
+merge to main → auto-deploy Staging → nightly E2E cross-browser + k6 smoke
+manual promote → Production (requires green Staging + security scan clean)
+```
+
+Gates that block merge:
+- Any failing test, type error, or lint error
+- Bundle over budget
+- Lighthouse regression > 5 points
+- New critical security finding
+- Missing RLS test for new public table
+
+Feature flags let unfinished features ship dark; no long branches.
+
+---
+
+## 10. Release Process
+
+- Trunk-based; PRs squash-merged with linked ticket.
+- SemVer app version stamped on build; visible in footer + `x-app-version` header (helps triage).
+- Migrations: forward-only, reversible where possible; tested on staging clone first; run atomically before app deploy.
+- Rollback: previous artifact re-promoted (≤ 2 min); migrations rolled back via prepared down script only if strictly reversible, else forward-fix.
+- Post-deploy smoke: automated hit on `/api/public/health` + login + one search + one detail page; alert on any 5xx within 10 min window.
+
+---
+
+## 11. Monitoring in Production (QA-owned SLOs)
+
+- Uptime SLO: 99.5% monthly (excludes planned windows).
+- API p95 ≤ 500ms, error rate < 1%.
+- Payment success ≥ 98%, webhook delivery ≥ 99.9%.
+- Queue lag < 5 min for `critical` priority.
+- Alerts route to WhatsApp on-call channel (see Perf/Security doc §8).
+
+---
+
+## 12. Backup Verification
+
+- Nightly automated: `pg_restore --list` on latest snapshot → count-check against production row counts.
+- Weekly: restore to staging clone; run smoke tests; sign-off logged.
+- Quarterly DR drill: full restore to isolated project, timed; RPO/RTO recorded.
+- Media backup manifest reconciled weekly against `media_assets` count.
+
+---
+
+## 13. Launch Checklist (Go/No-Go for Production)
+
+**Product & QA**
+- [ ] All Phase-1 modules smoke-tested end-to-end on Staging
+- [ ] 8 E2E flows green on Chromium + WebKit
+- [ ] Zero known P0/P1 bugs; P2 triaged
+- [ ] A11y: no critical axe violations on top 10 routes
+
+**SEO / AI**
+- [ ] robots.txt, sitemap.xml, llms.txt reachable
+- [ ] Meta/OG/JSON-LD validated on category + detail + blog (Rich Results test)
+- [ ] GSC + Bing verification live
+- [ ] Canonicals self-reference; no template placeholder titles
+
+**Performance**
+- [ ] Lighthouse mobile ≥ 90 on Home/Category/Detail
+- [ ] LCP ≤ 2.5s, CLS ≤ 0.05, INP ≤ 200ms verified on real device
+- [ ] k6 smoke passes at target load
+
+**Security**
+- [ ] `security--run_security_scan` clean (no critical/high)
+- [ ] All tables RLS-enabled with tests
+- [ ] Rate limits configured; OTP abuse test passed
+- [ ] Secrets audit — no keys in code; HIBP on
+- [ ] CSP + security headers verified via securityheaders.com A grade
+
+**Payments & Notifications**
+- [ ] Razorpay live keys configured; webhook secret set; test purchase refunded
+- [ ] MSG91 / WA templates approved; OTP + order confirmation delivered in test
+- [ ] Email domain verified; from-address branded
+
+**Data & Ops**
+- [ ] Backups verified via test restore
+- [ ] Health endpoints green; uptime monitor configured
+- [ ] Alert recipients + on-call schedule set
+- [ ] `admin_audit_log`, `activity_log`, `security_events` writing
+- [ ] Analytics KPIs populating on Admin overview
+- [ ] Runbooks: incident, rollback, restore, key-rotation
+
+**Governance**
+- [ ] Terms, Privacy, Refund policy live and linked
+- [ ] Cookie/consent banner where required
+- [ ] Vendor + user support channel (WhatsApp + email) live
+
+---
+
+Ready to start Phase 1 QA + deploy scaffolding when you approve.
 # Raipur Deal — Engineering Rulebook
 
 Single source of truth for every module. If a rule here conflicts with a casual convention someone brings in, this document wins. No code, no schema, no components — just the standards every future feature must pass.
