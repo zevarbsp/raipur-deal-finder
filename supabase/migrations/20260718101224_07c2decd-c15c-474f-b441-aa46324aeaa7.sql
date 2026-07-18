@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.tg_addresses_single_default() FROM PUBLIC, anon, authenticated;
