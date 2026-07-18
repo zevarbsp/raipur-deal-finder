@@ -14,6 +14,7 @@ import { Route as DealsRouteImport } from './routes/deals'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ShopsSlugRouteImport } from './routes/shops.$slug'
 import { Route as DealsSlugRouteImport } from './routes/deals.$slug'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 
@@ -41,6 +42,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShopsSlugRoute = ShopsSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => ShopsRoute,
+} as any)
 const DealsSlugRoute = DealsSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
@@ -56,17 +62,19 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/deals': typeof DealsRouteWithChildren
-  '/shops': typeof ShopsRoute
+  '/shops': typeof ShopsRouteWithChildren
   '/profile': typeof AuthenticatedProfileRoute
   '/deals/$slug': typeof DealsSlugRoute
+  '/shops/$slug': typeof ShopsSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/deals': typeof DealsRouteWithChildren
-  '/shops': typeof ShopsRoute
+  '/shops': typeof ShopsRouteWithChildren
   '/profile': typeof AuthenticatedProfileRoute
   '/deals/$slug': typeof DealsSlugRoute
+  '/shops/$slug': typeof ShopsSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -74,15 +82,30 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/deals': typeof DealsRouteWithChildren
-  '/shops': typeof ShopsRoute
+  '/shops': typeof ShopsRouteWithChildren
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/deals/$slug': typeof DealsSlugRoute
+  '/shops/$slug': typeof ShopsSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/deals' | '/shops' | '/profile' | '/deals/$slug'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/deals'
+    | '/shops'
+    | '/profile'
+    | '/deals/$slug'
+    | '/shops/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/deals' | '/shops' | '/profile' | '/deals/$slug'
+  to:
+    | '/'
+    | '/auth'
+    | '/deals'
+    | '/shops'
+    | '/profile'
+    | '/deals/$slug'
+    | '/shops/$slug'
   id:
     | '__root__'
     | '/'
@@ -92,6 +115,7 @@ export interface FileRouteTypes {
     | '/shops'
     | '/_authenticated/profile'
     | '/deals/$slug'
+    | '/shops/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -99,7 +123,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   DealsRoute: typeof DealsRouteWithChildren
-  ShopsRoute: typeof ShopsRoute
+  ShopsRoute: typeof ShopsRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -139,6 +163,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/shops/$slug': {
+      id: '/shops/$slug'
+      path: '/$slug'
+      fullPath: '/shops/$slug'
+      preLoaderRoute: typeof ShopsSlugRouteImport
+      parentRoute: typeof ShopsRoute
+    }
     '/deals/$slug': {
       id: '/deals/$slug'
       path: '/$slug'
@@ -177,12 +208,22 @@ const DealsRouteChildren: DealsRouteChildren = {
 
 const DealsRouteWithChildren = DealsRoute._addFileChildren(DealsRouteChildren)
 
+interface ShopsRouteChildren {
+  ShopsSlugRoute: typeof ShopsSlugRoute
+}
+
+const ShopsRouteChildren: ShopsRouteChildren = {
+  ShopsSlugRoute: ShopsSlugRoute,
+}
+
+const ShopsRouteWithChildren = ShopsRoute._addFileChildren(ShopsRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   DealsRoute: DealsRouteWithChildren,
-  ShopsRoute: ShopsRoute,
+  ShopsRoute: ShopsRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

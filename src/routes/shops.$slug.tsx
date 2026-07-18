@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { getShopBySlug } from "@/lib/shops.functions";
-import type { MerchantDetail } from "@/lib/shops";
 
 const shopQO = (slug: string) =>
   queryOptions({
@@ -29,17 +28,61 @@ const shopQO = (slug: string) =>
 
 export const Route = createFileRoute("/shops/$slug")({
   loader: async ({ context, params }) => {
-    await context.queryClient.ensureQueryData(shopQO(params.slug));
+    const row = await context.queryClient.ensureQueryData(shopQO(params.slug));
+    return { shop: row };
   },
-  head: ({ loaderData: _ld, params }) => {
-    // loader data isn't threaded through Query -> we can't read here; use params only.
-    // Detail-specific SEO is applied via a per-component <HeadTags> below.
+  head: ({ loaderData }) => {
+    const shop = loaderData?.shop;
+    if (!shop) {
+      return {
+        meta: [{ title: "Shop — Raipur Deal" }],
+      };
+    }
+    const title = `${shop.name} — ${shop.area?.name ?? "Raipur"} | Raipur Deal`;
+    const desc =
+      shop.tagline ??
+      shop.description?.slice(0, 155) ??
+      `${shop.name} in ${shop.area?.name ?? "Raipur"}. Contact, address and reviews on Raipur Deal.`;
+    const image = shop.cover_image_url ?? shop.logo_url ?? undefined;
+    const meta = [
+      { title },
+      { name: "description", content: desc },
+      { property: "og:title", content: title },
+      { property: "og:description", content: desc },
+      { property: "og:type", content: "business.business" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ];
+    if (image) meta.push({ property: "og:image", content: image });
+    const jsonLd = {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      name: shop.name,
+      description: shop.description ?? shop.tagline ?? undefined,
+      image: image ?? undefined,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: shop.address ?? undefined,
+        addressLocality: shop.area?.name ?? shop.city,
+        addressRegion: "Chhattisgarh",
+        addressCountry: "IN",
+      },
+      telephone: shop.phone_e164 ?? undefined,
+      url: shop.website ?? undefined,
+      aggregateRating:
+        shop.rating_count > 0
+          ? {
+              "@type": "AggregateRating",
+              ratingValue: Number(shop.rating_avg),
+              reviewCount: shop.rating_count,
+            }
+          : undefined,
+    };
     return {
-      meta: [
-        { title: `${params.slug} — Raipur Deal` },
+      meta,
+      scripts: [
         {
-          name: "description",
-          content: "Local business profile on Raipur Deal.",
+          type: "application/ld+json",
+          children: JSON.stringify(jsonLd),
         },
       ],
     };
@@ -100,7 +143,6 @@ function ShopDetail() {
 
   return (
     <AppShell>
-      <HeadForShop shop={shop} />
       <div className="relative">
         <div className="relative h-64 w-full overflow-hidden bg-muted">
           <img
@@ -216,53 +258,5 @@ function ShopDetail() {
         </div>
       )}
     </AppShell>
-  );
-}
-
-function HeadForShop({ shop }: { shop: MerchantDetail }) {
-  const title = `${shop.name} — ${shop.area?.name ?? "Raipur"} | Raipur Deal`;
-  const desc =
-    shop.tagline ??
-    shop.description?.slice(0, 155) ??
-    `${shop.name} in ${shop.area?.name ?? "Raipur"}. Contact, address and reviews on Raipur Deal.`;
-  const image = shop.cover_image_url ?? shop.logo_url ?? undefined;
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "LocalBusiness",
-    name: shop.name,
-    description: shop.description ?? shop.tagline ?? undefined,
-    image: image ?? undefined,
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: shop.address ?? undefined,
-      addressLocality: shop.area?.name ?? shop.city,
-      addressRegion: "Chhattisgarh",
-      addressCountry: "IN",
-    },
-    telephone: shop.phone_e164 ?? undefined,
-    url: shop.website ?? undefined,
-    aggregateRating:
-      shop.rating_count > 0
-        ? {
-            "@type": "AggregateRating",
-            ratingValue: Number(shop.rating_avg),
-            reviewCount: shop.rating_count,
-          }
-        : undefined,
-  };
-  return (
-    <>
-      <title>{title}</title>
-      <meta name="description" content={desc} />
-      <meta property="og:title" content={title} />
-      <meta property="og:description" content={desc} />
-      <meta property="og:type" content="business.business" />
-      {image && <meta property="og:image" content={image} />}
-      <meta name="twitter:card" content="summary_large_image" />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
-    </>
   );
 }
