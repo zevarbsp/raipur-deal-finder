@@ -1,4 +1,288 @@
 
+---
+
+# SEO, Blog & AI Visibility Architecture (Lightweight)
+
+Goal: rank in Google + surface inside AI answers (AI Overview, ChatGPT, Gemini, Perplexity, Bing Copilot) for **every "X in Raipur" / "best X near me" query** — with an architecture that scales to 10+ cities without rewrites.
+
+Guiding principles:
+- **Content = database, not CMS pages.** Every listing, category, area and offer is a row → generates a URL, meta, schema, and AnswerBlock automatically.
+- **One SEO engine, all verticals.** No per-module meta code. A shared `seo/` module owns titles, descriptions, canonicals, breadcrumbs, JSON-LD.
+- **AI-first output.** Every commercial page ships a machine-readable AnswerBlock + JSON-LD + `llms.txt` entry so LLM crawlers can quote us without parsing JS.
+- **City-scoped by default.** `city` is a first-class URL segment and schema field — multi-city launch = seed rows, not new code.
+
+---
+
+## 1. URL Architecture (SEO-friendly, stable, city-scoped)
+
+Canonical URL patterns (all lowercase, hyphenated, no trailing slash, no query for indexable pages):
+
+```text
+/                                              → Home (Raipur default)
+/raipur                                        → City home (future multi-city)
+/raipur/<vertical>                             → Vertical index (shops, restaurants, services…)
+/raipur/<vertical>/<category-slug>             → Category landing  (jewellery-shops)
+/raipur/<vertical>/<category>/<area-slug>      → Category × Area  (jewellery-shops/civil-lines)
+/raipur/<vertical>/<category>/<merchant-slug>  → Merchant/listing detail
+/raipur/offers                                 → Offers hub
+/raipur/offers/<offer-slug>                    → Offer detail
+/raipur/events/<event-slug>                    → Event detail
+/raipur/near-me/<category-slug>                → Geo-intent landing (client-resolves area)
+/blog                                          → Blog index
+/blog/<category-slug>                          → Blog category
+/blog/<post-slug>                              → Blog post
+/best/<topic-slug>-in-raipur                   → Programmatic "Best of" pages
+```
+
+Rules:
+- Slugs are immutable once published; renames emit a `301` from old slug (slug_redirects table).
+- Filters (sort, price, open-now) use query params and are `noindex` unless the combo is curated.
+- Pagination uses `?page=N` with self-canonical + `rel="prev/next"` in `<head>`.
+- No duplicate hosts: `www` → apex 301; `http` → `https` 301.
+
+---
+
+## 2. Meta & Head Engine (shared, module-agnostic)
+
+Single helper `buildSeo({ type, entity, city })` returns `{ title, description, canonical, og, twitter, robots, jsonLd[] }` consumed by every route's `head()`.
+
+Title templates (≤60 chars, keyword-first, city-suffixed):
+- Category: `Best {Category} in {City} — {N}+ Verified | Raipur Deal`
+- Category × Area: `{Category} in {Area}, {City} — Reviews & Contact`
+- Merchant: `{Name} — {Category} in {Area}, {City} | Reviews, Hours, Offers`
+- Offer: `{Discount}% off at {Merchant} — {Category} Deal in {City}`
+- Blog: `{Post Title} ({Year}) | Raipur Deal`
+
+Description templates (≤155 chars): populated from entity attributes (rating, price band, hours, USP tags). Fallback template if fields missing — never empty, never "Lovable Generated Project".
+
+Canonical + og:url self-reference the route (leaf-only canonical per template rule). og:image is generated per entity (hero photo → OG variant); omitted if none — hosting fallback handles it.
+
+Robots: `index,follow` default. `noindex` for: search results, filter combos, staff/admin, thin/empty listings, unpublished drafts.
+
+---
+
+## 3. Schema Markup (JSON-LD, per page type)
+
+Emitted server-side via route `head().scripts`. One schema chosen per page; secondary schemas stack (Breadcrumb always stacks on deep routes).
+
+| Page type            | Primary schema             | Stacks with          |
+|----------------------|----------------------------|----------------------|
+| Root                 | Organization + WebSite     | SearchAction         |
+| City / Vertical hub  | CollectionPage             | BreadcrumbList       |
+| Category landing     | ItemList (LocalBusiness[]) | BreadcrumbList, FAQPage |
+| Merchant detail      | LocalBusiness (subtype)    | AggregateRating, Review, OpeningHoursSpec, GeoCoordinates, BreadcrumbList, FAQPage |
+| Product/service item | Product / Service          | Offer, AggregateRating |
+| Offer detail         | Offer + LocalBusiness ref  | BreadcrumbList       |
+| Event detail         | Event                      | Place, Offer         |
+| Blog post            | Article (+ HowTo if steps) | BreadcrumbList, FAQPage, Person (author) |
+| Job                  | JobPosting                 | LocalBusiness (hiringOrg) |
+| Property/Rental      | RealEstateListing / Product | Place                |
+
+Rules:
+- LocalBusiness `@type` picks the closest subtype (`Restaurant`, `JewelryStore`, `Plumber`, `RealEstateAgent`…) via category → schema map.
+- `aggregateRating` only when ≥3 verified reviews (prevents Google penalty).
+- FAQPage only when Q&A is on-page visible (Google requirement).
+- All schema built via a typed `schema/` builder — no hand-written JSON strings in components.
+
+---
+
+## 4. Business SEO (per-merchant fields)
+
+`merchants` table already carries name, category, city, area, hours, contact, geo. SEO layer adds:
+
+- `seo_title` (nullable, override; else template) — 60 char cap enforced.
+- `seo_description` (nullable override).
+- `keywords[]` — 3-8 curated tags used in JSON-LD `keywords` + AnswerBlock; NOT rendered as meta keywords tag.
+- `answer_block` — structured summary (what/where/price band/why-choose) rendered visibly + fed to LocalBusiness `description`.
+- `verification_status` — verified badge unlocks `LocalBusiness.hasCredential`.
+- Reviews (`reviews` table, verified only) → `AggregateRating` + up to 5 `Review` entries.
+
+Vendor dashboard exposes a single **SEO tab**: preview of Google snippet, AI-suggest button (future), keyword picker from taxonomy, character counters. No raw meta editing.
+
+---
+
+## 5. Blog Architecture
+
+Purpose: capture informational + "best of" intent that feeds transactional pages via internal links.
+
+Data model (reuse existing tables where possible):
+- `blog_posts` (slug, title, excerpt, body_mdx, cover_image, author_id, category_id, published_at, updated_at, city_id nullable, faq_jsonb, toc_jsonb, reading_minutes)
+- `blog_categories` (slug, name, description)
+- `blog_tags` + `blog_post_tags` (M:N)
+- `authors` reuses `profiles` with `is_author=true`.
+
+Post page must render:
+- H1 = post title (single); Author + updated date + reading time; Cover image with `alt`.
+- **Table of Contents** auto-built from H2/H3 (anchor links, sticky on desktop).
+- **FAQ Section** at bottom (3-6 Q&A) → FAQPage schema.
+- **Related Posts** — 3 by shared tags + same city.
+- **Internal links** — every mention of a category/merchant auto-linkifies to its landing page (entity linker).
+- **Related Listings widget** — pulls 3-5 merchants matching post's primary category+city (converts info → transaction).
+
+Seed content roadmap (Phase 1 — 20 posts):
+- Best {Category} in Raipur ×10 (jewellery, restaurants, salons, gyms, plumbers, electricians, wedding venues, coaching, hospitals, PGs)
+- Top Wedding Venues in Raipur, Best Deals This Week, Best Restaurants in Civil Lines, Best Plumbers Near Me, etc.
+- Refreshed monthly via `updated_at` bump + AI-assist draft.
+
+---
+
+## 6. Programmatic Landing Pages
+
+Auto-generated from taxonomy — zero manual authoring. Cut-line: only publish pages with ≥5 listings (else `noindex` until threshold met).
+
+Templates (all served by shared `<CategoryLanding>` component):
+- `/raipur/<vertical>/<category>` — "Best {Category} in Raipur"
+- `/raipur/<vertical>/<category>/<area>` — "Best {Category} in {Area}, Raipur"
+- `/raipur/near-me/<category>` — geo-personalized (client) + city fallback for crawlers
+- `/raipur/offers/<category>` — "{Category} Offers in Raipur"
+- `/best/<topic>-in-raipur` — curated editorial (top-10 lists, ranked by score)
+
+Each landing page contains:
+1. H1 with primary keyword + city.
+2. AnswerBlock (2-3 sentence direct answer) — feeds AI Overview.
+3. Filtered ItemList (top N by score) with ListingCard.
+4. Local context strip (top areas, avg price band, count).
+5. FAQ (3-6 auto-generated Q&A from category template).
+6. Internal links to sibling categories, areas, related blog posts.
+7. BreadcrumbList + ItemList + FAQPage schema.
+
+Sitemap partitions: `/sitemap.xml` index → `sitemap-core.xml`, `sitemap-merchants.xml`, `sitemap-categories.xml`, `sitemap-blog.xml`, `sitemap-offers.xml`. Each ≤50k URLs, gzipped. Regenerated hourly via cron on `/api/public/sitemap/rebuild`.
+
+---
+
+## 7. AI Visibility Layer
+
+**AnswerBlock** — the single most important primitive. A visible on-page component (also emitted as `speakable` JSON-LD) that gives a direct, sourced answer in ≤80 words. Present on every commercial + blog route. Contents:
+- 1-sentence direct answer (e.g. "The top-rated jewellery shops in Raipur are Tanishq (Pandri), Kalyan (Shankar Nagar), and PC Jeweller (VIP Road).")
+- 3-5 bullet facts (price band, hours, verified count, last updated).
+- Source line ("Based on {N} verified reviews · Updated {date}").
+
+**llms.txt + llms-full.txt** at `/llms.txt`:
+- `/llms.txt` — H1 + summary + curated H2 sections linking top hubs (categories, best-of, offers). Under 5KB.
+- `/llms-full.txt` — full content dump of category + best-of + blog pages (markdown, no chrome) for LLM ingestion. Regenerated hourly.
+
+**Public JSON APIs (crawler-friendly, no auth):**
+- `GET /api/public/search.json?q=&city=` — top 20 results (name, category, area, rating, url).
+- `GET /api/public/merchants/<slug>.json` — full LocalBusiness JSON.
+- `GET /api/public/categories/<slug>.json` — ItemList.
+
+**Entity-based SEO:**
+- Every merchant, category, area is an **entity** with a stable ID + `sameAs` links (Google Maps, official site, social).
+- Internal linking always uses entity anchor text ("Tanishq Raipur" not "click here").
+- Wikidata `sameAs` for well-known brands where applicable.
+
+**Helpful content signals:**
+- Author bylines + `Person` schema on blog.
+- `dateModified` bumped on real content changes.
+- No AI slop: AI-drafted content requires human review + is flagged `reviewed_by`.
+- "Last verified {date}" badge on merchant pages.
+
+**Semantic search readiness:**
+- Embeddings (Lovable AI Gateway) for merchants + posts stored in `pgvector` — powers on-site semantic search and future "answer engine" endpoint. Phase 2.
+
+---
+
+## 8. robots.txt & Crawler Access
+
+```text
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /vendor
+Disallow: /account
+Disallow: /api/
+Allow: /api/public/
+
+# AI crawlers explicitly allowed
+User-agent: GPTBot
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+User-agent: Google-Extended
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: CCBot
+Allow: /
+
+Sitemap: https://raipurdeal.com/sitemap.xml
+```
+
+(Sitemap directive added once domain is live; until then, keep placeholder-free per rules.)
+
+---
+
+## 9. Performance & Core Web Vitals (SEO ranking factor)
+
+Budgets enforced in CI (already in Engineering Rulebook):
+- LCP ≤ 2.0s (4G), CLS ≤ 0.05, INP ≤ 200ms.
+- Category/detail pages SSR-rendered; images `loading="lazy"` + AVIF/WebP + explicit width/height.
+- Preload hero image + font subset.
+- No client-side redirects on indexable routes.
+
+---
+
+## 10. Future-Ready AI Features (feature-flagged, Phase 2+)
+
+| Feature                  | Trigger                                     | Model / Cost control                     |
+|--------------------------|---------------------------------------------|------------------------------------------|
+| AI Generated Meta        | Vendor onboards; blog author saves draft    | Gemini Flash via AI Gateway; cached      |
+| AI Blog Assistant        | Author "Draft with AI" button               | Gemini Pro; human review mandatory       |
+| AI Keyword Suggestions   | Vendor SEO tab; blog editor                 | Pulls trending terms from search_log     |
+| AI Internal Linking      | Nightly job on new/updated posts            | Entity linker + embeddings; auto-PR queue|
+| AI Review Reply Drafts   | Vendor inbox                                | Templates + Flash; vendor edits + sends  |
+| Semantic Search          | `/search` semantic mode toggle              | pgvector + Gemini embed-004              |
+
+All AI outputs are drafts by default — never auto-published to public pages.
+
+---
+
+## 11. Measurement
+
+- GSC + Bing Webmaster verified via meta tag in root `head()`.
+- Weekly rollup `seo_metrics_daily` (impressions, clicks, avg position, CTR per URL cluster).
+- AI-referrer tracking: parse `Referer` + UA for `chat.openai.com`, `perplexity.ai`, `gemini.google.com`, `copilot.microsoft.com` → `ai_referrals` table → dashboard.
+- Rank tracking for top 100 keywords (Semrush connector Phase 2).
+
+---
+
+## 12. MVP Cut-Line
+
+**In Phase 1 (ship):**
+- URL architecture + slug redirects
+- Shared `buildSeo()` + head() on all public routes
+- JSON-LD: Organization, WebSite, LocalBusiness, ItemList, Breadcrumb, FAQPage, Article, Offer, Event
+- Sitemap index (core + merchants + blog + offers) + robots.txt
+- Category + Category×Area + "Best of" programmatic pages
+- AnswerBlock on every commercial + blog page
+- Blog with TOC, FAQ, related posts, entity linker
+- `/llms.txt` + `/llms-full.txt` + `/api/public/*.json`
+- GSC / Bing verification
+
+**Deferred:**
+- pgvector semantic search
+- AI meta / blog / linking automation (behind flags)
+- Multi-city rollout (data-only; no code)
+- Rank tracking dashboard
+
+---
+
+## 13. Pre-Build Checklist
+
+- [ ] URL patterns approved + slug redirect table designed
+- [ ] `buildSeo()` API signed off (inputs, outputs, per-type templates)
+- [ ] Category → LocalBusiness subtype map complete
+- [ ] AnswerBlock component spec (visible + `speakable` schema)
+- [ ] Sitemap partition strategy + rebuild cron endpoint
+- [ ] robots.txt AI crawler allowlist confirmed
+- [ ] Blog schema (posts, categories, tags, authors, FAQ, TOC) finalized
+- [ ] Programmatic landing thresholds (≥5 listings) enforced
+- [ ] llms.txt / llms-full.txt generator spec
+- [ ] Public JSON endpoints (search, merchant, category) spec + rate limits
+- [ ] GSC + Bing verification tokens added to secrets
+- [ ] Perf budgets wired to CI for new routes
+
+Ready to start Phase 1 SEO scaffolding when you approve.
 # Raipur Deal — Engineering Rulebook
 
 Single source of truth for every module. If a rule here conflicts with a casual convention someone brings in, this document wins. No code, no schema, no components — just the standards every future feature must pass.
