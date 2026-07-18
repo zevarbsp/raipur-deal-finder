@@ -479,6 +479,213 @@ All AI outputs are advisory drafts; no auto-actions.
 - [ ] PII audit — no email/phone/IP in events
 
 Ready to start Phase 1 analytics scaffolding when you approve.
+
+---
+
+# Platform Settings & Configuration Architecture (Lightweight)
+
+Goal: one centralized, versioned, cache-backed settings spine that powers every module — no hardcoded config, no scattered "constants" files, zero code changes for common ops tasks (add a category, tweak commission, toggle a module, rotate a key).
+
+Guiding principles:
+- **Config-as-data.** Every knob lives in a database row, not code. Code reads a typed `settings.get(key)` API.
+- **Namespaced key/value + typed taxonomies.** `platform_settings` (KV) for scalars/JSON. Dedicated tables for taxonomies (categories, plans, commissions, cities) that need FKs and RLS.
+- **Cached + versioned.** In-memory + edge cache, invalidated by `settings_version` bump. Every change writes to `settings_audit`.
+- **Scoped overrides.** Global → City → Vendor → per-Listing (last one wins). Same resolver for commission, feature flags, subscription limits.
+- **Super Admin only.** All writes gated by `has_role('super_admin')` (or `city_admin` for city-scoped subset). Every read is public-safe (secrets redacted).
+
+---
+
+## 1. Storage Model
+
+```text
+platform_settings (key TEXT PK, value JSONB, scope, scope_id, is_secret, updated_by, updated_at)
+settings_audit    (key, old_value, new_value, actor_id, changed_at, reason)
+
+-- Taxonomies (typed, FK-backed)
+cities            (id, slug, name, state, country, timezone, is_active, launch_date)
+areas             (id, city_id, slug, name, lat, lng)
+categories        (id, vertical, parent_id, slug, name, icon, sort, is_active, seo jsonb)
+
+-- Commercial config
+subscription_plans (id, code, name, price_inr, billing_cycle, is_active, limits jsonb, features jsonb)
+commission_rules  (id, scope, scope_id, category_id nullable, vertical, percent, flat_fee, effective_from, effective_to)
+
+-- Feature control
+feature_flags     (key PK, enabled bool, rollout_percent, allowed_cities[], allowed_roles[], updated_at)
+```
+
+`platform_settings.scope` ∈ `global | city | vendor`. Resolver merges in that order.
+
+---
+
+## 2. Settings Namespaces (all under `platform_settings`)
+
+| Namespace | Example keys |
+|---|---|
+| `brand.*` | `brand.name`, `brand.logo_url`, `brand.favicon_url`, `brand.tagline` |
+| `contact.*` | `contact.email`, `contact.phone`, `contact.address`, `contact.whatsapp` |
+| `social.*` | `social.instagram`, `social.facebook`, `social.youtube`, `social.x` |
+| `locale.*` | `locale.default_country=IN`, `locale.default_currency=INR`, `locale.default_timezone=Asia/Kolkata`, `locale.default_lang=en`, `locale.supported_langs=[en,hi]` |
+| `payments.*` | `payments.gateway=razorpay`, `payments.settlement_cycle_days=2`, `payments.min_payout_inr=500`, `payments.tax.gst_percent=18`, `payments.invoice.prefix`, `payments.invoice.footer` |
+| `comm.*` | `comm.email_provider=lovable`, `comm.sms_provider=msg91`, `comm.wa_provider=msg91`, `comm.push_provider=fcm`, `comm.sender_name`, `comm.reply_to` |
+| `seo.*` | `seo.default_title_suffix`, `seo.default_description`, `seo.default_og_image`, `seo.robots_extra`, `seo.schema.org_name`, `seo.schema.org_logo` |
+| `security.*` | `security.otp.length=6`, `security.otp.ttl_sec=300`, `security.otp.max_per_hour=5`, `security.pw.min_len=8`, `security.pw.require_mixed=true`, `security.login.max_attempts=5`, `security.login.lockout_min=15`, `security.session.ttl_min=60`, `security.session.refresh_days=30`, `security.2fa.enabled=false` |
+| `ops.*` | `ops.maintenance_mode=false`, `ops.maintenance_message`, `ops.status_page_url` |
+| `ai.*` | `ai.enabled=true`, `ai.model.default`, `ai.monthly_budget_inr`, `ai.features.meta_gen=false` |
+| `integrations.*` | opaque handle per integration, actual secrets live in Lovable Secrets |
+
+Secrets never stored in `platform_settings` — only a boolean `is_configured` flag + Lovable Secret name reference. The Settings UI shows "Configured / Not configured" and links to the secret form.
+
+---
+
+## 3. Feature Toggles
+
+`feature_flags` is the single source for module on/off:
+
+```text
+modules.marketplace, modules.qcommerce, modules.services, modules.property,
+modules.rentals, modules.buysell, modules.restaurants, modules.jobs,
+modules.events, modules.blog, modules.offers
+```
+
+Rules:
+- Every module route + nav item checks `flags.isEnabled('modules.X', { city, role })` — hidden when off, 404 when accessed.
+- `rollout_percent` for gradual launches (hash on user_id).
+- `allowed_cities[]` for city-by-city rollout (empty = all).
+- `allowed_roles[]` for staff-only previews.
+- All flag reads client-side come from a single SSR-hydrated `<FeatureFlagsProvider>` — no round-trips.
+
+---
+
+## 4. Subscription Plans
+
+Plans defined as rows, not enums. Each plan carries:
+
+```jsonc
+{
+  "limits": {
+    "listings": 5, "featured_listings": 0, "products": 20, "services": 5,
+    "staff": 1, "photos_per_listing": 5, "leads_per_month": 50
+  },
+  "features": {
+    "analytics": "basic",     // none | basic | advanced
+    "crm": false,
+    "whatsapp_inbox": false,
+    "ai_replies": false,
+    "priority_support": false
+  }
+}
+```
+
+Ships: `free`, `basic`, `premium`, `enterprise`. Plan changes never touch code — vendor sees updated limits on next request. Enforcement lives in one `entitlements.check(merchantId, action)` helper called by every write path (add listing, invite staff, etc.).
+
+---
+
+## 5. Commission Rules (scoped resolver)
+
+Precedence (most specific wins):
+1. Vendor override (`scope='vendor'`, `scope_id=merchant_id`)
+2. Category rule (`category_id` set)
+3. Vertical rule (`vertical` set)
+4. Global default (`scope='global'`)
+
+Each rule has `percent`, optional `flat_fee`, and `effective_from/to` for scheduled changes. Historical orders always use the rule active at `order.created_at` (immutable — stored on the order row).
+
+---
+
+## 6. Localization & Taxonomies
+
+- `cities` seeded with Raipur only for MVP; Super Admin adds new cities (no code change).
+- `areas` per city — used by URL slugs, listing address, near-me search.
+- `categories` per vertical, 2-level (parent/child) max — drives navigation, SEO landing pages, commission scoping.
+- Language: `en` default, `hi` scaffolded (i18n keys wired, translations Phase 2).
+- Currency + timezone: single value MVP (INR / IST); resolver ready for per-city override.
+
+---
+
+## 7. Settings Resolver & Caching
+
+```text
+settings.get(key, { city?, vendor? }) → typed value
+flags.isEnabled(key, ctx) → bool
+entitlements.check(merchantId, action) → { allowed, reason, upgrade_to? }
+commission.for(order) → { percent, flat_fee, rule_id }
+```
+
+Cache strategy:
+- Server: in-memory LRU per worker, TTL 5 min, hard-invalidated when `settings_version` (single row in `platform_meta`) bumps on any write.
+- Client: SSR-injected snapshot in root loader (`__root.tsx`) → available synchronously in every component.
+- Realtime bump via Supabase Realtime channel `settings_version` — dashboards refresh without reload.
+
+---
+
+## 8. Admin Settings UI (one shell, sectioned)
+
+Single `/admin/settings` page, left nav = sections above (General, Localization, Categories, Commission, Plans, Payments, Communication, SEO, Security, Features, Integrations, Maintenance). Each section is a form driven by a shared `<SettingsSection schema={zod}>` component — no bespoke pages. Every save:
+1. Zod validates.
+2. Writes to `platform_settings` (or typed table).
+3. Bumps `settings_version`.
+4. Appends `settings_audit` with actor + reason.
+5. Shows toast + diff preview.
+
+Preview mode: "Save as draft" for risky settings (SEO defaults, commission) with 24h staging before promote.
+
+---
+
+## 9. Maintenance Mode
+
+`ops.maintenance_mode=true` → root middleware returns 503 with `ops.maintenance_message`, except for `/admin/*` and `/api/public/health`. Vendor + customer sessions preserved; auto-recovers when flag flipped.
+
+---
+
+## 10. Security & Audit
+
+- Writes: Super Admin only; City Admin gets scoped subset (own city settings, own city categories/areas, city-scoped flags).
+- RLS on every settings/taxonomy table.
+- `settings_audit` immutable, exportable, retained 3 years.
+- Secret rotations logged (metadata only, never the value).
+- Rate-limited: 30 setting writes / admin / hour.
+
+---
+
+## 11. MVP Cut-Line
+
+**Ship in Phase 1:**
+- `platform_settings` KV + resolver + SSR snapshot + audit
+- `cities`, `areas`, `categories` tables + seed for Raipur
+- `subscription_plans` (free + basic) + `entitlements.check`
+- `commission_rules` with global + category scope
+- `feature_flags` with module toggles (all modules default off except Phase 1 set)
+- Admin Settings UI: General, Localization, Categories, Commission, Plans (view-only), Features, Maintenance
+- Secret references (payments, SMS, WA) — actual values via Lovable Secrets
+- SEO defaults + robots/sitemap generators reading from settings
+
+**Defer:**
+- Vendor-specific commission overrides
+- Multi-language translations (i18n keys ship; strings later)
+- Per-city settings overrides UI (resolver ready)
+- Draft/staging for settings
+- 2FA, advanced password policy
+- AI configuration UI (flags ship; UI later)
+
+---
+
+## 12. Pre-Build Checklist
+
+- [ ] Settings namespace + key registry approved (with Zod schema per key)
+- [ ] `platform_settings` + `settings_audit` + `platform_meta.settings_version` migration
+- [ ] Taxonomy tables (`cities`, `areas`, `categories`) with slugs + RLS
+- [ ] `subscription_plans` + `commission_rules` + `feature_flags` migrations
+- [ ] `settings.get` / `flags.isEnabled` / `entitlements.check` / `commission.for` helpers
+- [ ] SSR snapshot injection in `__root.tsx` loader
+- [ ] Realtime `settings_version` channel wired
+- [ ] Shared `<SettingsSection>` form component
+- [ ] RLS + rate limits + audit on all writes
+- [ ] Maintenance-mode middleware
+- [ ] Secret reference pattern (name-only, value via Lovable Secrets) documented
+- [ ] Seed data: Raipur city + areas + Phase-1 categories + free/basic plans + default commission
+
+Ready to start Phase 1 settings scaffolding when you approve.
 # Raipur Deal — Engineering Rulebook
 
 Single source of truth for every module. If a rule here conflicts with a casual convention someone brings in, this document wins. No code, no schema, no components — just the standards every future feature must pass.
