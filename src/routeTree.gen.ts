@@ -42,6 +42,7 @@ import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated/vendor'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
+import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authenticated/account.index'
 import { Route as AuthenticatedVendorShopsRouteImport } from './routes/_authenticated/vendor.shops'
 import { Route as AuthenticatedVendorOnboardingRouteImport } from './routes/_authenticated/vendor.onboarding'
 import { Route as AuthenticatedShopsNewRouteImport } from './routes/_authenticated/shops.new'
@@ -214,6 +215,12 @@ const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAccountIndexRoute =
+  AuthenticatedAccountIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedAccountRoute,
+  } as any)
 const AuthenticatedVendorShopsRoute =
   AuthenticatedVendorShopsRouteImport.update({
     id: '/shops',
@@ -276,7 +283,7 @@ export interface FileRoutesByFullPath {
   '/services': typeof ServicesRouteWithChildren
   '/shops': typeof ShopsRouteWithChildren
   '/terms': typeof TermsRoute
-  '/account': typeof AuthenticatedAccountRoute
+  '/account': typeof AuthenticatedAccountRouteWithChildren
   '/profile': typeof AuthenticatedProfileRoute
   '/vendor': typeof AuthenticatedVendorRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
@@ -294,6 +301,7 @@ export interface FileRoutesByFullPath {
   '/shops/new': typeof AuthenticatedShopsNewRoute
   '/vendor/onboarding': typeof AuthenticatedVendorOnboardingRoute
   '/vendor/shops': typeof AuthenticatedVendorShopsRouteWithChildren
+  '/account/': typeof AuthenticatedAccountIndexRoute
   '/admin/applications/$id': typeof AuthenticatedAdminApplicationsIdRoute
   '/vendor/shops/$id': typeof AuthenticatedVendorShopsIdRoute
 }
@@ -317,7 +325,6 @@ export interface FileRoutesByTo {
   '/services': typeof ServicesRouteWithChildren
   '/shops': typeof ShopsRouteWithChildren
   '/terms': typeof TermsRoute
-  '/account': typeof AuthenticatedAccountRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/vendor': typeof AuthenticatedVendorRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
@@ -335,6 +342,7 @@ export interface FileRoutesByTo {
   '/shops/new': typeof AuthenticatedShopsNewRoute
   '/vendor/onboarding': typeof AuthenticatedVendorOnboardingRoute
   '/vendor/shops': typeof AuthenticatedVendorShopsRouteWithChildren
+  '/account': typeof AuthenticatedAccountIndexRoute
   '/admin/applications/$id': typeof AuthenticatedAdminApplicationsIdRoute
   '/vendor/shops/$id': typeof AuthenticatedVendorShopsIdRoute
 }
@@ -360,7 +368,7 @@ export interface FileRoutesById {
   '/services': typeof ServicesRouteWithChildren
   '/shops': typeof ShopsRouteWithChildren
   '/terms': typeof TermsRoute
-  '/_authenticated/account': typeof AuthenticatedAccountRoute
+  '/_authenticated/account': typeof AuthenticatedAccountRouteWithChildren
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/vendor': typeof AuthenticatedVendorRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
@@ -378,6 +386,7 @@ export interface FileRoutesById {
   '/_authenticated/shops/new': typeof AuthenticatedShopsNewRoute
   '/_authenticated/vendor/onboarding': typeof AuthenticatedVendorOnboardingRoute
   '/_authenticated/vendor/shops': typeof AuthenticatedVendorShopsRouteWithChildren
+  '/_authenticated/account/': typeof AuthenticatedAccountIndexRoute
   '/_authenticated/admin/applications/$id': typeof AuthenticatedAdminApplicationsIdRoute
   '/_authenticated/vendor/shops/$id': typeof AuthenticatedVendorShopsIdRoute
 }
@@ -421,6 +430,7 @@ export interface FileRouteTypes {
     | '/shops/new'
     | '/vendor/onboarding'
     | '/vendor/shops'
+    | '/account/'
     | '/admin/applications/$id'
     | '/vendor/shops/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -444,7 +454,6 @@ export interface FileRouteTypes {
     | '/services'
     | '/shops'
     | '/terms'
-    | '/account'
     | '/profile'
     | '/vendor'
     | '/blog/$slug'
@@ -462,6 +471,7 @@ export interface FileRouteTypes {
     | '/shops/new'
     | '/vendor/onboarding'
     | '/vendor/shops'
+    | '/account'
     | '/admin/applications/$id'
     | '/vendor/shops/$id'
   id:
@@ -504,6 +514,7 @@ export interface FileRouteTypes {
     | '/_authenticated/shops/new'
     | '/_authenticated/vendor/onboarding'
     | '/_authenticated/vendor/shops'
+    | '/_authenticated/account/'
     | '/_authenticated/admin/applications/$id'
     | '/_authenticated/vendor/shops/$id'
   fileRoutesById: FileRoutesById
@@ -764,6 +775,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAccountRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/account/': {
+      id: '/_authenticated/account/'
+      path: '/'
+      fullPath: '/account/'
+      preLoaderRoute: typeof AuthenticatedAccountIndexRouteImport
+      parentRoute: typeof AuthenticatedAccountRoute
+    }
     '/_authenticated/vendor/shops': {
       id: '/_authenticated/vendor/shops'
       path: '/shops'
@@ -816,6 +834,17 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedAccountRouteChildren {
+  AuthenticatedAccountIndexRoute: typeof AuthenticatedAccountIndexRoute
+}
+
+const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
+  AuthenticatedAccountIndexRoute: AuthenticatedAccountIndexRoute,
+}
+
+const AuthenticatedAccountRouteWithChildren =
+  AuthenticatedAccountRoute._addFileChildren(AuthenticatedAccountRouteChildren)
+
 interface AuthenticatedVendorShopsRouteChildren {
   AuthenticatedVendorShopsIdRoute: typeof AuthenticatedVendorShopsIdRoute
 }
@@ -859,7 +888,7 @@ const AuthenticatedAdminApplicationsRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
+  AuthenticatedAccountRoute: typeof AuthenticatedAccountRouteWithChildren
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedVendorRoute: typeof AuthenticatedVendorRouteWithChildren
   AuthenticatedAdminApplicationsRoute: typeof AuthenticatedAdminApplicationsRouteWithChildren
@@ -868,7 +897,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedAccountRoute: AuthenticatedAccountRoute,
+  AuthenticatedAccountRoute: AuthenticatedAccountRouteWithChildren,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedVendorRoute: AuthenticatedVendorRouteWithChildren,
   AuthenticatedAdminApplicationsRoute:
