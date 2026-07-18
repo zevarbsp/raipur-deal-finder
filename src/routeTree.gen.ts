@@ -50,6 +50,7 @@ import { Route as AuthenticatedAdminWidgetsRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminApplicationsRouteImport } from './routes/_authenticated/admin.applications'
 import { Route as AuthenticatedAccountWishlistRouteImport } from './routes/_authenticated/account.wishlist'
 import { Route as AuthenticatedAccountReviewsRouteImport } from './routes/_authenticated/account.reviews'
+import { Route as AuthenticatedAccountNotificationsRouteImport } from './routes/_authenticated/account.notifications'
 import { Route as AuthenticatedAccountAddressesRouteImport } from './routes/_authenticated/account.addresses'
 import { Route as AuthenticatedVendorShopsIdRouteImport } from './routes/_authenticated/vendor.shops.$id'
 import { Route as AuthenticatedAdminApplicationsIdRouteImport } from './routes/_authenticated/admin.applications.$id'
@@ -265,6 +266,12 @@ const AuthenticatedAccountReviewsRoute =
     path: '/reviews',
     getParentRoute: () => AuthenticatedAccountRoute,
   } as any)
+const AuthenticatedAccountNotificationsRoute =
+  AuthenticatedAccountNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => AuthenticatedAccountRoute,
+  } as any)
 const AuthenticatedAccountAddressesRoute =
   AuthenticatedAccountAddressesRouteImport.update({
     id: '/addresses',
@@ -318,6 +325,7 @@ export interface FileRoutesByFullPath {
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
+  '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/account/reviews': typeof AuthenticatedAccountReviewsRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRouteWithChildren
@@ -362,6 +370,7 @@ export interface FileRoutesByTo {
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
+  '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/account/reviews': typeof AuthenticatedAccountReviewsRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRouteWithChildren
@@ -409,6 +418,7 @@ export interface FileRoutesById {
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
   '/_authenticated/account/addresses': typeof AuthenticatedAccountAddressesRoute
+  '/_authenticated/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/_authenticated/account/reviews': typeof AuthenticatedAccountReviewsRoute
   '/_authenticated/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/_authenticated/admin/applications': typeof AuthenticatedAdminApplicationsRouteWithChildren
@@ -456,6 +466,7 @@ export interface FileRouteTypes {
     | '/services/$slug'
     | '/shops/$slug'
     | '/account/addresses'
+    | '/account/notifications'
     | '/account/reviews'
     | '/account/wishlist'
     | '/admin/applications'
@@ -500,6 +511,7 @@ export interface FileRouteTypes {
     | '/services/$slug'
     | '/shops/$slug'
     | '/account/addresses'
+    | '/account/notifications'
     | '/account/reviews'
     | '/account/wishlist'
     | '/admin/applications'
@@ -546,6 +558,7 @@ export interface FileRouteTypes {
     | '/services/$slug'
     | '/shops/$slug'
     | '/_authenticated/account/addresses'
+    | '/_authenticated/account/notifications'
     | '/_authenticated/account/reviews'
     | '/_authenticated/account/wishlist'
     | '/_authenticated/admin/applications'
@@ -870,6 +883,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAccountReviewsRouteImport
       parentRoute: typeof AuthenticatedAccountRoute
     }
+    '/_authenticated/account/notifications': {
+      id: '/_authenticated/account/notifications'
+      path: '/notifications'
+      fullPath: '/account/notifications'
+      preLoaderRoute: typeof AuthenticatedAccountNotificationsRouteImport
+      parentRoute: typeof AuthenticatedAccountRoute
+    }
     '/_authenticated/account/addresses': {
       id: '/_authenticated/account/addresses'
       path: '/addresses'
@@ -896,6 +916,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAccountRouteChildren {
   AuthenticatedAccountAddressesRoute: typeof AuthenticatedAccountAddressesRoute
+  AuthenticatedAccountNotificationsRoute: typeof AuthenticatedAccountNotificationsRoute
   AuthenticatedAccountReviewsRoute: typeof AuthenticatedAccountReviewsRoute
   AuthenticatedAccountWishlistRoute: typeof AuthenticatedAccountWishlistRoute
   AuthenticatedAccountIndexRoute: typeof AuthenticatedAccountIndexRoute
@@ -903,6 +924,8 @@ interface AuthenticatedAccountRouteChildren {
 
 const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
   AuthenticatedAccountAddressesRoute: AuthenticatedAccountAddressesRoute,
+  AuthenticatedAccountNotificationsRoute:
+    AuthenticatedAccountNotificationsRoute,
   AuthenticatedAccountReviewsRoute: AuthenticatedAccountReviewsRoute,
   AuthenticatedAccountWishlistRoute: AuthenticatedAccountWishlistRoute,
   AuthenticatedAccountIndexRoute: AuthenticatedAccountIndexRoute,
