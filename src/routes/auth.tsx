@@ -216,6 +216,16 @@ function AuthPage() {
           </Button>
         </form>
 
+        {mode === "signin" && (
+          <button
+            type="button"
+            onClick={handleForgot}
+            className="mt-4 w-full text-center text-xs text-muted-foreground hover:text-foreground"
+          >
+            Forgot password?
+          </button>
+        )}
+
         <button
           type="button"
           onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
