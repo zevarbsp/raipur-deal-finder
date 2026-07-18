@@ -1057,3 +1057,214 @@ City is a mandatory param on every search call. Adding Bhilai = insert `city` ro
 - [ ] Analytics events wired
 - [ ] `llms.txt` + `llms-full.txt` generator (nightly cron via `pg_net` → server route)
 - [ ] JSON-LD emitters for LocalBusiness / Product / Restaurant / Property / Job / Event / Offer / Article
+
+
+---
+
+# Vendor Dashboard & CRM Architecture (Lightweight)
+
+Guiding rule: **one dashboard, module-agnostic.** A single vendor UI serves shop owners, restaurants, service pros, property agents, employers, and event organisers. Modules light up based on the merchant's enabled verticals. No per-vertical dashboard.
+
+## Information Architecture
+
+```text
+/vendor
+├── Overview                (today snapshot, action items)
+├── Business                (profile, hours, delivery areas, photos, staff)
+├── Catalog                 (listings/products/services/menu/rooms — kind-driven)
+├── Inbox                   (leads + chat + WhatsApp threads, unified)
+├── Orders & Bookings       (only shown if module enabled)
+├── Customers (CRM)         (contacts, notes, tasks, follow-ups)
+├── Reviews                 (list, reply, flag)
+├── Marketing               (offers, coupons, featured, campaigns)
+├── Analytics               (visitors → conversion funnel)
+├── Notifications           (feed + preferences)
+└── Settings                (payments, subscription, integrations, team)
+```
+
+Navigation: left sidebar on desktop (collapsible), bottom-tab (Home · Inbox · Catalog · Sales · More) on mobile. Sticky "+ Add" FAB opens contextual creator (offer / listing / product / staff).
+
+## Overview (the home screen)
+
+Above-the-fold, one screen, no scroll on mobile:
+- **Today strip:** Views · Calls · WhatsApp clicks · Leads · Orders · Revenue (₹). Each is tap-through.
+- **3 action cards (max):** "2 reviews awaiting reply", "1 offer expires today", "5 new leads unread". Dismissible.
+- **This week sparkline** (views vs leads).
+- **Quick actions:** Create offer · Add listing · Post story photo · Boost featured.
+- **Setup progress bar** until profile score = 100% (photos, hours, description, verified badge, first offer).
+
+## Business Profile
+
+One editable page with sections; auto-saves per field.
+- Basics: name, category, tagline, description (with AI-suggest button, P2).
+- Location: address, map pin, service radius (Services), delivery zones (Restaurants/QCommerce).
+- Working hours: 7-day grid + holidays + "Closed today" toggle.
+- Media: cover, logo, gallery (drag-reorder, 20 max), menu PDF.
+- Contact: phone (verified), WhatsApp number, email, website, social.
+- Trust: verified badge (submitted docs status), claim status, GST optional.
+
+## Catalog (single primitive, per-module facets)
+
+One list view + one editor drives every kind: `listing | product | service | menu_item | room | property | rental_item | job_post | event`. The editor renders fields from the same `attribute_schema` (Zod) the public site uses — no duplicate forms.
+
+Row: photo · title · price · status (Draft/Live/Paused/Expired) · views (7d) · CTA.
+Bulk: publish/pause/delete, price ±%, duplicate to another category.
+Import: CSV for products, Google Business Profile pull for basics.
+
+## Inbox (unified leads + chat)
+
+Single thread list, filters: All · Unread · WhatsApp · Call · Chat · Booking · Order.
+Every lead event auto-creates or appends to a thread keyed by phone:
+- Call button click → "Missed call lead" row.
+- WhatsApp click → "WA opened" row + prefilled message log.
+- Chat message (Buy&Sell/Services) → real-time thread.
+- Contact form → row with message.
+Actions per thread: Reply (in-app or WA deep-link), Mark done, Assign to staff, Add note, Set follow-up, Convert to Customer.
+Reply templates: 6 defaults + custom, `{{name}} {{business}} {{price}}` variables.
+
+## Orders & Bookings
+
+Shown only when Marketplace / QCommerce / Restaurants / Services / Rentals / Events is enabled.
+Kanban columns per module: `New → Confirmed → In progress → Ready → Completed → Cancelled`. Drag to move; each move fires WhatsApp/SMS to customer (template configurable).
+Row: order#, customer name+phone, items summary, ₹, ETA, source (web/WA/call).
+Detail: itemized, timeline, refund action, print bill (58mm/80mm thermal-ready), reassign staff.
+
+## CRM (essentials only)
+
+Not Salesforce. Just enough to never lose a lead.
+
+Entities:
+- **Contact** — auto-created from any lead event. Fields: name, phone, WA, email, tags, source, city, lifetime value, first/last interaction.
+- **Note** — freeform, timestamped, per contact.
+- **Task** — title, due date, assignee, done flag.
+- **Follow-up** — task with `remind_at` → WhatsApp/push reminder to vendor.
+- **Call log** — auto from tel: clicks + manual entry (duration, outcome).
+- **WhatsApp log** — every WA CTA click logged; template used stored.
+- **Email history** — transactional + manual sends (P2 for campaigns).
+- **Lead status** — `new · contacted · qualified · won · lost` (5 values, hardcoded).
+
+Views:
+- **Customer list** — search, filter by status/tag/source, CSV export.
+- **Contact detail** — timeline of every touch (calls, WA, orders, reviews, bookings, notes, tasks).
+- **Follow-ups today** — top-of-inbox banner.
+
+No sales pipelines/deals/opportunities in MVP. Add when > 5% of vendors ask.
+
+## Sales
+
+- Cards: Today · This week · This month · vs previous period (Δ%).
+- Bar chart: daily revenue, last 30 days.
+- Tables: Top 10 products · Top 10 services · Top staff (if orders assigned).
+- Filters: date range, source (web/WA/call), staff, category.
+- Export CSV; print daybook.
+
+All data comes from `order`, `booking`, and `lead_event` — no separate sales DB.
+
+## Marketing
+
+- **Offers** — create from template (flat/%/BOGO/coupon), expiry, per-user cap, applies to (all/list). Preview + publish. Live status.
+- **Coupons** — code, discount, min order, usage cap, per-user cap, expiry, applicable listings.
+- **Featured Listings** — paid slot booking: pick listing → pick surface (home rail / category top / neighborhood) → pick days → pay → live. Slots are limited & priced per city.
+- **WhatsApp Campaign** (P2) — template picker, audience (all customers / by tag / by last-order-days), scheduled send via Gupshup/MSG91. Opt-in required.
+- **Email Campaign** (P2) — same shape, Resend/SES.
+- **Story Photos** (small win) — 24h photo posts on storefront + neighborhood feed. Free.
+
+## Analytics (funnel-first, not vanity)
+
+Single funnel per listing and per merchant:
+`Impressions → Views → Actions (call/WA/save/directions) → Leads/Orders → Revenue`.
+
+Cards: Visitors, Views, CTR, Actions, Leads, Orders, Revenue, Conversion %.
+Charts: 30-day line, source split (organic/search/social/paid), device split.
+Tables: Top listings, top search queries that surfaced me, top neighborhoods sending traffic.
+Insights strip (rule-based MVP, AI in P2): "Your Fri–Sun views dropped 22%", "3 competitors added offers this week", "Adding photos boosts leads 35%".
+
+## Notifications
+
+Feed + preferences (per channel: WA / push / email / in-app):
+- Lead received
+- Review posted / reply approved
+- Order status change
+- Offer expiring in 24h
+- Featured slot ending
+- Payment received / payout
+- Weekly summary email (Mon 9 AM)
+
+Regulatory (payments, KYC, policy) always on.
+
+## Settings
+
+- **Business details** (same as profile; convenience link).
+- **Working hours & holidays.**
+- **Delivery / service areas** (polygon on map or pincode list).
+- **Payments** — payout account (bank/UPI), GST toggle, invoice prefix. Razorpay/UPI as gateway (P2).
+- **Subscription** — Free / Growth / Pro plan; feature gates (listings limit, staff seats, campaign quotas). Managed via `subscription` table + Razorpay/Chargebee (Chargebee connector available). Grace period + dunning.
+- **Staff Management** — invite via phone, role (Owner/Manager/Staff), scoped to this merchant only (see Auth plan). Max seats per plan.
+- **Integrations** — WhatsApp Business number, Google Business Profile, Instagram (P2), webhooks (P3).
+- **Danger zone** — export data, delete business.
+
+## Roles inside Vendor UI
+
+Reuses `vendor_owner` + `vendor_staff` from Auth plan. Staff perms:
+- Owner: everything, incl. billing & staff.
+- Manager: catalog, orders, marketing, CRM. No billing, no staff.
+- Staff: inbox, orders (their assignments), CRM notes. No pricing, no marketing.
+All enforced by RLS `merchant_members(merchant_id, user_id, role)` + `has_role()`.
+
+## AI Features (Future-Ready hooks, off by default)
+
+Wire the surfaces now, ship behind feature flag:
+- **AI Product Description** — button in catalog editor → Lovable AI Gateway (`google/gemini-3-flash-preview`) → suggest 2 variants → vendor edits/accepts.
+- **AI SEO Suggestions** — analyses listing title + description + top city queries → suggests better title, tags, FAQ answers.
+- **AI Reply to Reviews** — one-click draft, tone selector (Grateful / Apologetic / Professional). Never auto-send.
+- **AI Business Insights** — weekly summary email in plain Hindi + English, generated from analytics deltas.
+All AI calls server-side via `createServerFn`, rate-limited per merchant, cost capped monthly.
+
+## Data Model Additions (thin)
+
+```text
+merchant                (existing)
+merchant_members        (existing — for staff scoping)
+listing / product / ... (existing — catalog kinds)
+lead_event              (existing — every call/WA/form/chat click)
+thread + message        (existing — chat & inbox unified)
+contact                 (NEW — CRM entity, keyed by phone, per merchant)
+note                    (NEW — freeform per contact)
+task                    (NEW — assignee, due, done)
+call_log, wa_log        (NEW — thin logs; can be views over lead_event)
+offer, coupon           (existing)
+featured_slot           (NEW — surface × dates × price)
+subscription, invoice   (NEW — plan + billing)
+notification            (NEW — feed rows)
+```
+
+Analytics uses materialized views over `page_view + lead_event + order + booking`, refreshed every 15 min. No separate analytics DB in MVP.
+
+## Performance & UX Budgets
+
+- Overview page ≤ 150KB JS, TTI ≤ 2.5s on 3G.
+- Every table paginated at 25 rows, virtualized above 100.
+- Optimistic updates for status changes, offer publish, task done.
+- Offline-safe write queue for Inbox replies (retries when online).
+- Mobile: bottom-sheet editors, sticky primary CTA, single-hand thumb zone.
+
+## What We Deliberately Skip (MVP)
+
+Full sales pipeline / deals, custom fields on contacts, workflow automations, form builder, integrations marketplace, in-app phone calling, video KYC, loyalty programs, POS integration, multi-outlet consolidation (single outlet per merchant in MVP; multi-outlet via `outlet` table in P2), advanced RBAC beyond 3 roles, custom dashboards.
+
+## Pre-Build Checklist (Vendor module)
+
+- [ ] `_authenticated/vendor` layout with role check (`vendor_owner|vendor_staff`)
+- [ ] Merchant switcher (staff of multiple merchants)
+- [ ] Overview page with today snapshot server-fn
+- [ ] Catalog list + editor driven by `attribute_schema`
+- [ ] Inbox: thread list + detail, WhatsApp deep-link, templates
+- [ ] Orders/Bookings kanban (module-gated)
+- [ ] CRM: contact / note / task / follow-up tables + RLS
+- [ ] Sales cards + 30-day chart from materialized view
+- [ ] Offers/Coupons/Featured creators
+- [ ] Analytics funnel per listing + per merchant
+- [ ] Notification feed + per-channel prefs
+- [ ] Settings: hours, areas, payouts, staff invites, subscription
+- [ ] AI action buttons wired to server-fn, gated by feature flag
+- [ ] All tables have RLS scoped by `merchant_members`; Zod on every mutation; rate limits on invites, campaigns, AI calls
