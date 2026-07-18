@@ -258,6 +258,9 @@ export type Database = {
           name: string
           owner_user_id: string | null
           phone_e164: string | null
+          plan_expires_at: string | null
+          plan_id: string | null
+          plan_started_at: string | null
           rating_avg: number
           rating_count: number
           slug: string
@@ -288,6 +291,9 @@ export type Database = {
           name: string
           owner_user_id?: string | null
           phone_e164?: string | null
+          plan_expires_at?: string | null
+          plan_id?: string | null
+          plan_started_at?: string | null
           rating_avg?: number
           rating_count?: number
           slug: string
@@ -318,6 +324,9 @@ export type Database = {
           name?: string
           owner_user_id?: string | null
           phone_e164?: string | null
+          plan_expires_at?: string | null
+          plan_id?: string | null
+          plan_started_at?: string | null
           rating_avg?: number
           rating_count?: number
           slug?: string
@@ -341,6 +350,13 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "merchants_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
             referencedColumns: ["id"]
           },
         ]
@@ -455,6 +471,48 @@ export type Database = {
         }
         Relationships: []
       }
+      subscription_plans: {
+        Row: {
+          created_at: string
+          duration_days: number
+          features: Json
+          id: string
+          is_active: boolean
+          name: string
+          price_inr: number
+          slug: string
+          sort: number
+          tagline: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          duration_days?: number
+          features?: Json
+          id?: string
+          is_active?: boolean
+          name: string
+          price_inr?: number
+          slug: string
+          sort?: number
+          tagline?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          duration_days?: number
+          features?: Json
+          id?: string
+          is_active?: boolean
+          name?: string
+          price_inr?: number
+          slug?: string
+          sort?: number
+          tagline?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -475,6 +533,129 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      vendor_applications: {
+        Row: {
+          admin_notes: string | null
+          category_id: string | null
+          created_at: string
+          current_step: number
+          id: string
+          merchant_id: string | null
+          owner_user_id: string
+          payload: Json
+          plan_id: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["application_status"]
+          submitted_at: string | null
+          updated_at: string
+          vertical: Database["public"]["Enums"]["vertical"]
+        }
+        Insert: {
+          admin_notes?: string | null
+          category_id?: string | null
+          created_at?: string
+          current_step?: number
+          id?: string
+          merchant_id?: string | null
+          owner_user_id: string
+          payload?: Json
+          plan_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["application_status"]
+          submitted_at?: string | null
+          updated_at?: string
+          vertical: Database["public"]["Enums"]["vertical"]
+        }
+        Update: {
+          admin_notes?: string | null
+          category_id?: string | null
+          created_at?: string
+          current_step?: number
+          id?: string
+          merchant_id?: string | null
+          owner_user_id?: string
+          payload?: Json
+          plan_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["application_status"]
+          submitted_at?: string | null
+          updated_at?: string
+          vertical?: Database["public"]["Enums"]["vertical"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_applications_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_applications_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_applications_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_documents: {
+        Row: {
+          application_id: string
+          created_at: string
+          file_path: string | null
+          id: string
+          kind: Database["public"]["Enums"]["vendor_doc_kind"]
+          mime: string | null
+          number: string | null
+          size_bytes: number | null
+          status: Database["public"]["Enums"]["merchant_status"]
+          updated_at: string
+        }
+        Insert: {
+          application_id: string
+          created_at?: string
+          file_path?: string | null
+          id?: string
+          kind: Database["public"]["Enums"]["vendor_doc_kind"]
+          mime?: string | null
+          number?: string | null
+          size_bytes?: number | null
+          status?: Database["public"]["Enums"]["merchant_status"]
+          updated_at?: string
+        }
+        Update: {
+          application_id?: string
+          created_at?: string
+          file_path?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["vendor_doc_kind"]
+          mime?: string | null
+          number?: string | null
+          size_bytes?: number | null
+          status?: Database["public"]["Enums"]["merchant_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_documents_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_applications"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       wishlist: {
         Row: {
@@ -526,6 +707,12 @@ export type Database = {
         | "delivery"
         | "city_admin"
         | "super_admin"
+      application_status:
+        | "draft"
+        | "submitted"
+        | "in_review"
+        | "approved"
+        | "rejected"
       listing_type:
         | "product"
         | "service"
@@ -536,6 +723,15 @@ export type Database = {
         | "event"
         | "menu_item"
       merchant_status: "pending" | "approved" | "rejected" | "suspended"
+      vendor_doc_kind:
+        | "gst"
+        | "pan"
+        | "aadhaar"
+        | "license"
+        | "fssai"
+        | "rera"
+        | "trade_license"
+        | "other"
       vertical:
         | "shops"
         | "restaurants"
@@ -683,6 +879,13 @@ export const Constants = {
         "city_admin",
         "super_admin",
       ],
+      application_status: [
+        "draft",
+        "submitted",
+        "in_review",
+        "approved",
+        "rejected",
+      ],
       listing_type: [
         "product",
         "service",
@@ -694,6 +897,16 @@ export const Constants = {
         "menu_item",
       ],
       merchant_status: ["pending", "approved", "rejected", "suspended"],
+      vendor_doc_kind: [
+        "gst",
+        "pan",
+        "aadhaar",
+        "license",
+        "fssai",
+        "rera",
+        "trade_license",
+        "other",
+      ],
       vertical: [
         "shops",
         "restaurants",
