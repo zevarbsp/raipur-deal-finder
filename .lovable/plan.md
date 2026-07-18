@@ -303,3 +303,298 @@ src/
 - [ ] Rollback plan in PR description for schema/auth changes
 
 If any box is unchecked without a written justification in the PR, the PR is blocked. No exceptions during Phase 1.
+
+
+---
+
+# Raipur Deal — Design System & UX Blueprint v1
+
+_Reference doc. No code. Every future module must conform._
+
+---
+
+## 1. Brand Design Language
+
+**Personality:** Local, warm, credible, fast. "Editorial hyperlocal." Feels like a curated city guide, not a coupon dump.
+**Voice:** Direct, plain-Hindi-friendly, never salesy. Numbers over adjectives ("Save ₹240", not "Huge discount!").
+**Visual identity:**
+- Off-white paper canvas + deep ink type = editorial weight.
+- Single saturated brand accent (Ember Orange) reserved for CTAs & savings — never decorative.
+- Photography-forward: real Raipur streets, real thalis, real shopfronts. No stock, no gradients as hero.
+- Rounded 12–16px radii; hairline 1px borders; soft, low-spread shadows.
+**Trust signals (must appear on every commercial surface):** Verified badge, "Visited by N locals this week", real review count + date, distance from user, "Claim/Report" link, business phone visible without login.
+**Premium feel drivers:** generous whitespace, Playfair display headings + Inter body, restrained color, 60fps interactions, zero layout shift, offline-tolerant images.
+**Emotional arc:** Land → recognize a neighborhood → trust a face/photo → tap once → save money in <10s.
+
+---
+
+## 2. Color System (semantic tokens)
+
+All tokens live in `src/styles.css` as OKLCH. Never hardcode hex in components.
+
+| Token | Light | Use |
+|---|---|---|
+| `--background` | Warm paper #FAF7F2 | Page canvas |
+| `--surface` | Pure white | Cards, sheets, inputs |
+| `--surface-muted` | #F2EEE7 | Section bands, skeletons |
+| `--foreground` | Ink #14110F | Primary text, headings |
+| `--muted-foreground` | #6B6560 | Secondary text, meta |
+| `--border` | #E8E2D8 | Hairlines, dividers, input borders |
+| `--primary` (Ember) | oklch(0.66 0.19 40) | CTAs, price savings, active nav |
+| `--primary-foreground` | White | Text on primary |
+| `--secondary` (Deep Teal) | oklch(0.42 0.09 200) | Links, category chips selected, info |
+| `--success` | oklch(0.62 0.15 155) | Verified, "In stock", confirmations |
+| `--warning` | oklch(0.78 0.16 75) | "Closing soon", limited stock |
+| `--destructive` | oklch(0.58 0.22 25) | Errors, expired, delete |
+| `--rating` | oklch(0.78 0.16 85) | Star fills only |
+| `--overlay` | rgba(20,17,15,.55) | Sheets, dialogs backdrop |
+
+Rules: Primary Ember appears max once per viewport as CTA. Success/Warning/Error never used decoratively. Dark mode inverts background/foreground; accents desaturate ~10%.
+
+---
+
+## 3. Typography
+
+- **Display:** Playfair Display (600/700) — headings, hero, section titles.
+- **UI/Body:** Inter (400/500/600) — everything else.
+- **Numeric:** Inter tabular-nums for prices, ratings, distance.
+
+**Mobile scale (base 16):** 12 caption / 14 body-sm / 16 body / 18 lead / 22 h4 / 26 h3 / 32 h2 / 40 h1.
+**Desktop scale:** 12 / 14 / 16 / 18 / 22 / 28 / 40 / 56.
+Line height 1.5 body, 1.15 display. Max line length 68ch. Never all-caps except 11px eyebrow labels with 0.08em tracking.
+
+---
+
+## 4. Spacing (4px grid)
+
+Scale: 4, 8, 12, 16, 20, 24, 32, 40, 56, 72, 96.
+- Card inner padding: 16 mobile / 20 desktop.
+- Rail gap: 12 mobile / 16 desktop.
+- Section vertical rhythm: 40 mobile / 72 desktop.
+- Page gutter: 16 mobile / 24 tablet / 32 desktop, max content width 1200px.
+- Tap targets ≥ 44×44. Sticky bottom CTA reserves 88px safe area.
+
+---
+
+## 5. Component Library (single source of truth)
+
+Every card variant below is ONE `ListingCard` primitive with a `kind` prop — no duplicates.
+
+- **Button:** primary (Ember fill), secondary (ink outline), ghost, destructive, icon. Sizes sm/md/lg. Loading = spinner replaces label, width locked.
+- **ListingCard** kinds: `deal | business | restaurant | service | property | job | product | event`. Layouts: `rail` (240px), `grid`, `list`. Always shows: image (4:3), title, 1-line meta, price/offer, rating, distance, verified badge, save-heart.
+- **OfferCard:** strike price, new price in Ember, savings pill, expiry countdown ("Ends in 2d"), redeem CTA.
+- **Badge:** verified (teal check), featured (ink), new, limited, closed. Pill shape, 11px.
+- **Rating:** star + numeric + count `(4.6 · 218)`. Tap opens reviews.
+- **Price block:** ₹ tabular, "Was ₹X" strikethrough, "Save ₹Y (Z%)".
+- **Search:** single global box, inline scope switcher (All / Deals / Food / Services / Jobs), voice mic, recent + trending suggestions, Hindi transliteration hint.
+- **Input / Select / Checkbox / Radio / Switch:** 44px height, floating label optional, inline error under field, success tick on blur.
+- **Tabs:** underline on desktop, segmented pill on mobile, swipeable.
+- **Nav (desktop):** sticky slim header — logo, city switcher, mega-search, category mega-menu, Sell/List CTA, saved, profile.
+- **Bottom Nav (mobile):** Home · Explore · Search (center FAB) · Saved · Account. 5 items max, active in Ember.
+- **Sidebar:** dashboards only.
+- **Filters:** bottom sheet on mobile, left rail on desktop. Applied filters as removable chips above results. "Apply (N results)" sticky CTA in sheet.
+- **Dialogs:** centered ≤480px, dismiss on backdrop + esc + swipe-down mobile.
+- **Toast:** bottom-center mobile, bottom-right desktop, 4s, single-line, one action.
+- **Loading:** skeletons match final layout exactly (no spinners for page loads). Spinner only for <button> actions.
+- **Empty state:** illustration + one-line reason + one primary action + one secondary link.
+- **Error state:** ink icon, retry button, "Report issue" text link, error id.
+- **Pagination:** infinite scroll on mobile with "Load more" fallback; numbered on desktop for SEO pages.
+- **Breadcrumb:** desktop only, drives BreadcrumbList schema.
+- **FAQ:** accordion, one open at a time, drives FAQPage schema.
+- **Trust section:** verified count, reviews count, years serving Raipur, press logos.
+- **Reviews:** photo, name, date, star, verified-purchase badge, "Helpful" counter, owner reply thread.
+- **Map preview:** static tile with pin; tap → full map sheet with directions CTA.
+- **Gallery:** 1-up hero + 2×2 thumbs on desktop, swipeable pager on mobile.
+- **Media viewer:** pinch-zoom, swipe-down dismiss, counter, share.
+- **Share sheet:** native OS share on mobile; WhatsApp + Copy + X on desktop.
+
+---
+
+## 6. Homepage Sections (mobile-first order)
+
+1. **Header:** city switcher (Raipur ▾), search, saved.
+2. **Hero:** editorial headline of the day + 1 curated deal ("Today in Raipur"). _Why: sets editorial trust, not a carousel._
+3. **Search:** sticky on scroll. _Why: primary conversion._
+4. **Category chips:** horizontal scroll — Food, Salon, Gyms, Doctors, Repair, Property, Jobs, Events, Buy/Sell. _Why: fastest scoped intent._
+5. **Today's Deals rail.** _Why: urgency + reason to return daily._
+6. **Trending Nearby rail** (uses geo). _Why: relevance beats popularity._
+7. **By Neighborhood grid** (Shankar Nagar, Pandri, Telibandha…). _Why: local mental model._
+8. **Featured Businesses** (paid + editorial). _Why: monetization + variety._
+9. **Restaurants** rail with cuisine chips.
+10. **Services** grid (top 8 use-cases).
+11. **Property** teaser (rent + buy tabs).
+12. **Jobs** teaser (top 5 nearby).
+13. **Buy & Sell** rail (thumbnails).
+14. **Events this week** rail.
+15. **From the Blog** — "Best of Raipur" editorial (SEO + AI-search fuel).
+16. **Trust strip:** verified count, reviews, WhatsApp support.
+17. **Footer:** city links, category links, about, legal, app links, language switcher.
+
+Each section: eyebrow label, H2, right-side "See all" link, horizontal rail on mobile / grid on desktop.
+
+---
+
+## 7. Navigation UX
+
+- **Desktop:** slim sticky top bar, mega-menu on category hover (grouped by vertical + top neighborhoods + editorial links).
+- **Tablet:** same top bar, mega-menu becomes drawer.
+- **Mobile:** top bar collapses to logo + search icon + saved; primary nav is bottom.
+- **Bottom nav:** Home / Explore / [+ Search FAB] / Saved / Account. Center FAB opens full-screen search.
+- **Quick actions (long-press FAB):** Call last-viewed business, WhatsApp support, Scan QR at store.
+- **Back:** always visible top-left on detail pages, uses history not hard-home.
+
+---
+
+## 8. Listing Pages (shared skeleton, vertical-specific facets)
+
+Common: sticky search + filter bar, applied-filter chips, sort dropdown, result count + map toggle, grid of ListingCards, infinite scroll, SEO H1 + intro paragraph + FAQ block at bottom.
+
+Vertical facets:
+- Business: category, neighborhood, open-now, rating, verified.
+- Restaurant: cuisine, veg/non-veg/jain, price ₹–₹₹₹₹, dine-in/delivery, open-now.
+- Service: sub-service, at-home/at-shop, price range, availability today.
+- Property: buy/rent, BHK, budget, furnishing, locality, amenities.
+- Rental: category, deposit, duration.
+- Buy & Sell: category, price, condition, posted-within.
+- Jobs: role, experience, salary, full/part-time, locality.
+- Events: date, category, free/paid.
+- Products: category, brand, price, rating, in-stock.
+
+Map toggle: split view desktop, full-screen sheet mobile with card carousel synced to pins.
+
+---
+
+## 9. Detail Pages (shared anatomy)
+
+Order: gallery → title + verified + rating + distance → primary CTA (Call / WhatsApp / Claim / Apply / Book) sticky on mobile → key facts strip → offer/price block → description → **AnswerBlock** (structured Q&A for AI search) → amenities/menu/specs → map + directions → hours → reviews → owner reply → related items rail → FAQ → report/claim.
+
+Vertical specifics:
+- Business/Restaurant: menu tab, photos tab, timings, popular items.
+- Service: pricing table, "Book slot" calendar.
+- Offer: countdown, redemption steps, T&Cs, "Show at store" QR.
+- Product: variants, delivery ETA, return policy.
+- Property: floor plan, EMI calc, owner/agent tag, site-visit CTA.
+- Rental: available dates picker, deposit breakdown.
+- Job: apply-with-profile, JD, company card, similar jobs.
+- Event: date, venue map, ticket tiers, add-to-calendar.
+
+Primary CTA rule: exactly one Ember button per detail page.
+
+---
+
+## 10. Dashboards
+
+**Customer:** Saved, Claimed offers (with QR), Bookings, Reviews I wrote, Addresses, Notifications, Language, Logout. Card-based, one column mobile.
+**Vendor:** Today snapshot (views, calls, WhatsApp clicks, claims), Listings, Offers, Photos, Reviews & replies, Leads inbox, Billing, Team, Insights (search terms → me). Sidebar desktop, bottom-tab mobile.
+**Admin:** Moderation queue, Claims verification, Vendor KYC, Content (blog/editorial), Cities, Categories, Feature flags, Rate-limits, Audit log, Revenue.
+
+---
+
+## 11. Micro-interactions
+
+- Hover: elevation +1 shadow, 120ms.
+- Press: scale 0.98, 80ms.
+- Save-heart: fill + soft haptic + confetti-free bounce.
+- Success: inline tick, no modal.
+- Error: shake 2×, 6px.
+- Toast enter: slide-up 200ms ease-out.
+- Skeleton shimmer: 1.4s linear, disabled if `prefers-reduced-motion`.
+- Swipe-down: dismisses sheets, viewer, dialogs.
+- Pull-to-refresh on home & listings.
+
+---
+
+## 12. Mobile UX
+
+- All primary actions in bottom thumb zone (lower 40% of screen).
+- Sticky CTA on every detail page.
+- Sticky search on home after 200px scroll.
+- Bottom sheets for filters, sort, share, city switch.
+- Single-hand: no top-right destructive actions.
+- WhatsApp CTA opens `wa.me` with prefilled localized message.
+- Tel: CTA logs event before dial for analytics.
+
+---
+
+## 13. Accessibility
+
+- WCAG 2.2 AA minimum. Contrast ≥ 4.5:1 body, 3:1 large.
+- Focus ring: 2px Ember outline + 2px offset, always visible on keyboard.
+- All icon buttons `aria-label`ed.
+- Screen-reader landmarks: one `<main>`, nav/aside/footer semantic.
+- Forms: label + error + description linked via `aria-describedby`.
+- Motion: honor `prefers-reduced-motion`.
+- Touch target ≥ 44×44. Hindi/English lang attribute switches per string.
+
+---
+
+## 14. Performance-friendly Design
+
+- Two fonts max, subset Latin + Devanagari, `font-display: swap`.
+- Image `aspect-ratio` reserved → zero CLS.
+- Skeletons mirror final DOM.
+- Rails use CSS scroll-snap, not JS carousels.
+- Animations GPU-only (transform/opacity).
+- No parallax, no autoplay video on home.
+- Route budget: Home ≤180KB JS, Listing ≤160KB, Detail ≤140KB.
+
+---
+
+## 15. UX Improvements (click-reduction wins)
+
+- Phone/WhatsApp visible **without login** — biggest conversion lift.
+- One-tap "Claim offer" → generates QR; no form.
+- "Call & Save" combo button on business cards (long-press = save).
+- Persistent city + neighborhood so filters pre-apply next visit.
+- Search understands "salon near me under 500" (NL parser → filters).
+- Recently viewed rail on home for returning users.
+- WhatsApp login as primary, OTP fallback — removes password + email friction.
+- Vendor "reply to review" via WhatsApp deep-link, no dashboard login needed.
+- Auto-fill address from map pin; never ask pincode manually.
+- Show live "N people viewing" only when true — trust > vanity.
+
+---
+
+## Screen Inventory (Phase 1)
+
+Home · Explore · Search results · Category listing (×9 verticals) · Neighborhood listing · Detail (×9 verticals) · Offer detail · Reviews list · Write review · Save list · Claimed offers · Auth (WhatsApp/OTP) · Profile · Settings · Language · City switcher · Vendor onboarding (5 steps) · Vendor dashboard (8 screens) · Admin (10 screens) · Blog index · Blog article · Best-of programmatic page · About · Contact · Legal (3) · 404 · 500 · Offline.
+
+## Component Inventory
+
+Button, IconButton, Link, Badge, Chip, Tag, Avatar, Rating, PriceBlock, OfferPill, CountdownTimer, Input, Textarea, Select, Combobox, Checkbox, Radio, Switch, Slider, DatePicker, TimePicker, FileUpload, PhoneInput, OTPInput, SearchBar, FilterSheet, SortMenu, Tabs, SegmentedControl, Accordion, Breadcrumb, Pagination, Card, ListingCard, OfferCard, ReviewCard, VendorCard, Gallery, MediaViewer, MapPreview, MapFull, ShareSheet, Dialog, Sheet, Drawer, Toast, Alert, Banner, Skeleton, Spinner, EmptyState, ErrorState, FAQ, AnswerBlock, TrustStrip, Footer, TopNav, BottomNav, Sidebar, MegaMenu, CityPicker, LanguageSwitcher, StickyCTA, FAB.
+
+## UX Checklist (per screen)
+
+- [ ] Primary action reachable in thumb zone
+- [ ] ≤ 3 taps from home to conversion
+- [ ] Skeleton matches final layout
+- [ ] Empty + error + offline states designed
+- [ ] All CTAs have loading state
+- [ ] Sticky CTA on detail pages
+- [ ] No layout shift on image load
+- [ ] Works one-handed on 360px width
+- [ ] Phone/WhatsApp visible pre-login
+- [ ] Analytics event on every CTA
+
+## Design Consistency Checklist
+
+- [ ] Uses semantic tokens only, no hex/hardcoded colors
+- [ ] Uses ListingCard primitive, no bespoke card
+- [ ] Ember used exactly once per viewport
+- [ ] Spacing on 4px grid
+- [ ] Type from defined scale only
+- [ ] Radius 12 or 16, shadows from token set
+- [ ] Icons from single set (Lucide), 20/24px
+- [ ] Copy tone: direct, local, no exclamation marks
+- [ ] Hindi + English strings both defined
+
+## Future Design Guidelines
+
+- New vertical = new facet config + card kind, not new card component.
+- New city = data change only; no design change.
+- Never add carousels with auto-advance.
+- Never add modal on landing.
+- Every new commercial page ships with AnswerBlock + FAQ + Breadcrumb schema.
+- Dark mode ships when 30% of DAU opt in — not before.
+- Motion budget: max 1 hero motion per screen.
+- Any new component must land in Storybook + tokens doc before use.
