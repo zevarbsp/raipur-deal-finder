@@ -75,9 +75,9 @@ function BlogDetailPage() {
             className="mt-8 w-full rounded-2xl"
           />
         )}
-        {post.content_md && (
+        {post.body && (
           <div className="prose prose-neutral mt-8 max-w-none whitespace-pre-line text-base leading-relaxed">
-            {post.content_md}
+            {post.body}
           </div>
         )}
 

@@ -20,6 +20,7 @@ import { Route as JobsRouteImport } from './routes/jobs'
 import { Route as EventsRouteImport } from './routes/events'
 import { Route as DealsRouteImport } from './routes/deals'
 import { Route as BuySellRouteImport } from './routes/buy-sell'
+import { Route as BlogRouteImport } from './routes/blog'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
@@ -32,6 +33,7 @@ import { Route as JobsSlugRouteImport } from './routes/jobs.$slug'
 import { Route as EventsSlugRouteImport } from './routes/events.$slug'
 import { Route as DealsSlugRouteImport } from './routes/deals.$slug'
 import { Route as BuySellSlugRouteImport } from './routes/buy-sell.$slug'
+import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated/vendor'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedVendorShopsRouteImport } from './routes/_authenticated/vendor.shops'
@@ -93,6 +95,11 @@ const BuySellRoute = BuySellRouteImport.update({
   path: '/buy-sell',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BlogRoute = BlogRouteImport.update({
+  id: '/blog',
+  path: '/blog',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
@@ -152,6 +159,11 @@ const BuySellSlugRoute = BuySellSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => BuySellRoute,
 } as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => BlogRoute,
+} as any)
 const AuthenticatedVendorRoute = AuthenticatedVendorRouteImport.update({
   id: '/vendor',
   path: '/vendor',
@@ -183,6 +195,7 @@ const AuthenticatedVendorShopsIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/blog': typeof BlogRouteWithChildren
   '/buy-sell': typeof BuySellRouteWithChildren
   '/deals': typeof DealsRouteWithChildren
   '/events': typeof EventsRouteWithChildren
@@ -196,6 +209,7 @@ export interface FileRoutesByFullPath {
   '/shops': typeof ShopsRouteWithChildren
   '/profile': typeof AuthenticatedProfileRoute
   '/vendor': typeof AuthenticatedVendorRouteWithChildren
+  '/blog/$slug': typeof BlogSlugRoute
   '/buy-sell/$slug': typeof BuySellSlugRoute
   '/deals/$slug': typeof DealsSlugRoute
   '/events/$slug': typeof EventsSlugRoute
@@ -212,6 +226,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/blog': typeof BlogRouteWithChildren
   '/buy-sell': typeof BuySellRouteWithChildren
   '/deals': typeof DealsRouteWithChildren
   '/events': typeof EventsRouteWithChildren
@@ -225,6 +240,7 @@ export interface FileRoutesByTo {
   '/shops': typeof ShopsRouteWithChildren
   '/profile': typeof AuthenticatedProfileRoute
   '/vendor': typeof AuthenticatedVendorRouteWithChildren
+  '/blog/$slug': typeof BlogSlugRoute
   '/buy-sell/$slug': typeof BuySellSlugRoute
   '/deals/$slug': typeof DealsSlugRoute
   '/events/$slug': typeof EventsSlugRoute
@@ -243,6 +259,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/blog': typeof BlogRouteWithChildren
   '/buy-sell': typeof BuySellRouteWithChildren
   '/deals': typeof DealsRouteWithChildren
   '/events': typeof EventsRouteWithChildren
@@ -256,6 +273,7 @@ export interface FileRoutesById {
   '/shops': typeof ShopsRouteWithChildren
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/vendor': typeof AuthenticatedVendorRouteWithChildren
+  '/blog/$slug': typeof BlogSlugRoute
   '/buy-sell/$slug': typeof BuySellSlugRoute
   '/deals/$slug': typeof DealsSlugRoute
   '/events/$slug': typeof EventsSlugRoute
@@ -274,6 +292,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/blog'
     | '/buy-sell'
     | '/deals'
     | '/events'
@@ -287,6 +306,7 @@ export interface FileRouteTypes {
     | '/shops'
     | '/profile'
     | '/vendor'
+    | '/blog/$slug'
     | '/buy-sell/$slug'
     | '/deals/$slug'
     | '/events/$slug'
@@ -303,6 +323,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/blog'
     | '/buy-sell'
     | '/deals'
     | '/events'
@@ -316,6 +337,7 @@ export interface FileRouteTypes {
     | '/shops'
     | '/profile'
     | '/vendor'
+    | '/blog/$slug'
     | '/buy-sell/$slug'
     | '/deals/$slug'
     | '/events/$slug'
@@ -333,6 +355,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/blog'
     | '/buy-sell'
     | '/deals'
     | '/events'
@@ -346,6 +369,7 @@ export interface FileRouteTypes {
     | '/shops'
     | '/_authenticated/profile'
     | '/_authenticated/vendor'
+    | '/blog/$slug'
     | '/buy-sell/$slug'
     | '/deals/$slug'
     | '/events/$slug'
@@ -364,6 +388,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  BlogRoute: typeof BlogRouteWithChildren
   BuySellRoute: typeof BuySellRouteWithChildren
   DealsRoute: typeof DealsRouteWithChildren
   EventsRoute: typeof EventsRouteWithChildren
@@ -456,6 +481,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BuySellRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/blog': {
+      id: '/blog'
+      path: '/blog'
+      fullPath: '/blog'
+      preLoaderRoute: typeof BlogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
@@ -540,6 +572,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BuySellSlugRouteImport
       parentRoute: typeof BuySellRoute
     }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof BlogRoute
+    }
     '/_authenticated/vendor': {
       id: '/_authenticated/vendor'
       path: '/vendor'
@@ -617,6 +656,16 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
+interface BlogRouteChildren {
+  BlogSlugRoute: typeof BlogSlugRoute
+}
+
+const BlogRouteChildren: BlogRouteChildren = {
+  BlogSlugRoute: BlogSlugRoute,
+}
+
+const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
 
 interface BuySellRouteChildren {
   BuySellSlugRoute: typeof BuySellSlugRoute
@@ -721,6 +770,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  BlogRoute: BlogRouteWithChildren,
   BuySellRoute: BuySellRouteWithChildren,
   DealsRoute: DealsRouteWithChildren,
   EventsRoute: EventsRouteWithChildren,
