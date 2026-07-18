@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.tg_vendor_applications_guard() FROM PUBLIC, anon, authenticated;
