@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Search, Menu, X } from "lucide-react";
+import { Search, Menu, X, Heart, Bell, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { RightSidebar } from "@/components/sidebar/RightSidebar";
@@ -70,6 +70,28 @@ function SiteHeader() {
             aria-label="Search"
           >
             <Search className="size-4" aria-hidden />
+          </Link>
+          <Link
+            to="/deals"
+            aria-label="Wishlist"
+            className="hidden size-10 place-items-center rounded-full border border-border bg-card text-foreground hover:border-foreground/20 sm:grid"
+          >
+            <Heart className="size-4" aria-hidden />
+          </Link>
+          <Link
+            to="/deals"
+            aria-label="Notifications"
+            className="relative hidden size-10 place-items-center rounded-full border border-border bg-card text-foreground hover:border-foreground/20 sm:grid"
+          >
+            <Bell className="size-4" aria-hidden />
+            <span className="absolute right-2 top-2 size-1.5 rounded-full bg-accent" />
+          </Link>
+          <Link
+            to="/marketplace"
+            aria-label="Cart"
+            className="hidden size-10 place-items-center rounded-full border border-border bg-card text-foreground hover:border-foreground/20 sm:grid"
+          >
+            <ShoppingBag className="size-4" aria-hidden />
           </Link>
           <Link
             to="/auth"
