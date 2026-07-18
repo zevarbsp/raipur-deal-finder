@@ -1808,3 +1808,183 @@ Admin server functions live under `admin.*` namespace, all re-check `has_role('p
 - [ ] Every admin money action writes to `admin_audit_log`.
 - [ ] RLS verified: user cannot read other users' orders/intents/ledger; vendor scoped by `merchant_members`.
 - [ ] Reconciliation report (PSP payout vs ledger) runnable on demand from Admin.
+
+---
+
+# Notification & Communication Architecture (Lightweight)
+
+Goal: one notification spine that fans out any event to the right channels (In-App, Push, Email, SMS, WhatsApp) with per-user preferences, retries, and audit — no per-feature bespoke send code. Optimized for Tier-2 India where WhatsApp is the default rail and SMS is fallback.
+
+## 1. Principles
+
+- **Event-in, channel-out.** Feature code emits a semantic event (`order.paid`, `listing.approved`) — never picks a channel or writes copy. The notification service resolves recipient + preferences + template + channel priority.
+- **Single template registry.** One template per event × channel, versioned. No inline strings scattered in server functions.
+- **Preferences are enforced at fan-out, not at call-site.** Feature code cannot bypass a user opt-out.
+- **WhatsApp-first, SMS fallback, Email for records.** Push is progressive-enhancement (P2). In-app is always on.
+- **Idempotent.** Every send carries `event_id + channel + recipient` unique key — retries never double-send.
+- **Transactional vs Marketing separated.** Marketing consent is a distinct flag; DND (21:00–08:00 IST) applies to marketing only.
+
+## 2. Channels & Vendors (MVP)
+
+| Channel   | Provider (MVP)                  | Use for                                    | Cost note                     |
+| --------- | ------------------------------- | ------------------------------------------ | ----------------------------- |
+| In-App    | Own `notifications` table + realtime (Supabase) | Everything — always on            | Free                          |
+| WhatsApp  | MSG91 / Gupshup (BSP)           | Order/booking/lead alerts, OTP fallback    | ~₹0.35/utility, ~₹0.80/marketing |
+| SMS       | MSG91 (India DLT-registered)    | OTP primary, WhatsApp fallback             | ~₹0.15                        |
+| Email     | Lovable Emails (managed)        | Receipts, invoices, weekly digests         | Included                      |
+| Push      | FCM (web + Android), APNs later | Re-engagement, price drop, order updates   | Free                          |
+
+Wrap each behind a `ChannelProvider` interface so MSG91 → Gupshup swap is a config change.
+
+## 3. Event Taxonomy
+
+Every notification starts as a typed event. Namespaced: `<domain>.<verb>`.
+
+- **Auth**: `auth.otp_requested`, `auth.login_alert`, `auth.password_reset`
+- **Orders**: `order.paid`, `order.confirmed`, `order.out_for_delivery`, `order.delivered`, `order.cancelled`, `order.refunded`
+- **Bookings**: `booking.created`, `booking.confirmed`, `booking.reminder_24h`, `booking.reminder_2h`
+- **Payments**: `payment.success`, `payment.failed`, `refund.initiated`, `refund.completed`
+- **Vendor**: `vendor.new_order`, `vendor.new_booking`, `vendor.new_lead`, `vendor.new_review`, `vendor.low_stock`, `vendor.payout_sent`, `vendor.listing_approved`, `vendor.listing_rejected`
+- **Admin**: `admin.new_vendor_signup`, `admin.approval_pending_24h`, `admin.report_filed`, `admin.payment_failed_spike`, `admin.refund_requested`, `admin.system_alert`
+- **Marketing** (opt-in only): `mkt.price_drop`, `mkt.new_offer`, `mkt.review_request`, `mkt.reactivation`
+
+Event schema: `{ event_id, type, actor_id?, subject_ref, payload, city_id, created_at }`.
+
+## 4. Routing Rules
+
+Each event type has a `routing_config` row (seeded, admin-editable):
+
+```
+event_type → {
+  channels: [in_app, whatsapp, email],   // ordered priority
+  fallback: { whatsapp → sms },          // if primary fails/opted-out
+  category: transactional | marketing,   // gates DND + consent
+  template_key: order.paid.v1,
+  audience_resolver: order_customer      // fn → recipient user_id
+}
+```
+
+Router pipeline per event:
+1. Resolve audience → user_ids.
+2. Load `notification_preferences` per user.
+3. Filter channels by category (transactional bypasses opt-out for auth/order/refund; marketing respects it).
+4. Apply DND for marketing (queue for 08:00 IST).
+5. Render template per channel with payload.
+6. Enqueue send jobs, one per (user, channel).
+
+## 5. Template Registry
+
+- **In-App**: `{ icon, title, body, cta_label, cta_url, badge_color }` — rendered by React component.
+- **WhatsApp**: pre-approved BSP template ID + variables. Utility category for transactional; Marketing category for promos (needs 24h session or opted-in template).
+- **SMS**: DLT-registered template ID (India regulatory requirement) + variables. Max 160 chars.
+- **Email**: React Email component in `src/lib/email-templates/` per Lovable Emails guide.
+- **Push**: `{ title, body, icon, deep_link, tag }`.
+
+Versioning: `order.paid.v1`, `order.paid.v2`. Old versions kept for audit; new sends use latest.
+
+## 6. Data Model
+
+- `notification_events` — raw event log (append-only, source of truth).
+- `notifications` — per-user in-app notifications: `id, user_id, type, title, body, cta_url, read_at, deleted_at, created_at`. Indexed on `(user_id, created_at DESC)`, partial index on `read_at IS NULL`.
+- `notification_deliveries` — one row per (event, user, channel): `status ∈ {queued, sent, delivered, failed, skipped_preference, skipped_dnd, suppressed}`, `provider_ref`, `error`, `attempts`, `idempotency_key`.
+- `notification_preferences` — one row per user: booleans per channel × category (transactional/marketing), quiet hours override, language.
+- `push_tokens` — FCM/APNs tokens per user × device.
+- `whatsapp_optins` — timestamped consent, source, template acceptance status.
+
+RLS: users see only their own `notifications` + `preferences` + `push_tokens`; vendors see their own via `merchant_members`; admins gated by `has_role('platform_admin')`.
+
+## 7. Fan-out Service
+
+Single server function `emitEvent({ type, payload })` — called from every feature. Runs synchronously for in-app write (so the UI updates instantly), enqueues external channels for async delivery.
+
+External delivery: a server route `/api/public/cron/notification-worker` (bearer-guarded, runs every 1 min via pg_cron) drains `notification_deliveries` in `queued` state, calls the channel provider, updates status. Retries with exponential backoff (1m, 5m, 30m); max 3 attempts, then `failed`.
+
+Provider webhooks (`/api/public/webhooks/msg91`, `/api/public/webhooks/gupshup`, Lovable Emails events at `/lovable/email/events`) update `delivery_status` → `delivered/bounced/read`. Signature verification mandatory.
+
+## 8. Notification Center (Customer + Vendor)
+
+Same UI component, different `audience` filter.
+
+- **List**: infinite scroll, grouped by day. Unread has ember-orange left border + dot.
+- **Filters**: All / Unread / Orders / Offers / System (chips).
+- **Actions per row**: tap → deep link (via `cta_url`), swipe-left to delete, long-press to mark read/unread.
+- **Bulk**: "Mark all read" button in header. Delete is soft (`deleted_at`).
+- **Search**: full-text on `title + body` (Postgres FTS on `notifications`).
+- **Realtime**: Supabase realtime subscription on `notifications` where `user_id = auth.uid()` — new rows push into the list without refresh.
+- **Badge**: unread count on bottom-nav bell icon, driven by the same realtime channel.
+
+History retention: 90 days for customers, 180 days for vendors, indefinite for admins (audit).
+
+## 9. User Preferences Screen
+
+Single screen under Profile → Notifications:
+- Toggle per channel: Push, Email, SMS, WhatsApp.
+- Toggle per category: Order updates, Booking reminders, Offers & promotions, Price drops, Weekly digest.
+- Language: Hindi / English (drives template variant).
+- Quiet hours override (marketing only).
+
+Copy: "You'll always receive critical updates (OTP, payment, refund) even if channel is off." — legal + trust anchor.
+
+Unsubscribe:
+- Email: Lovable-hosted unsubscribe link (do NOT build our own).
+- WhatsApp: STOP keyword → BSP marks opt-out → we mirror into `notification_preferences.whatsapp_marketing = false`.
+- SMS: STOP keyword handled by DLT operator.
+
+## 10. Vendor Notifications
+
+Same event bus, different audience. Key vendor events default to WhatsApp + In-App (staff members respect `merchant_members` fan-out — e.g., "New order" goes to Owner + all Staff with `role ∈ {owner, manager, front_desk}`).
+
+Low-stock alert: batched daily 09:00 IST digest (not real-time) to avoid alert fatigue.
+
+Payout / listing approval / rejection: Email (record) + WhatsApp (immediate).
+
+## 11. Admin Notifications
+
+- In-App admin bell + optional WhatsApp group webhook (single Gupshup group per city).
+- Rate-limited: no more than 1 alert per (event_type × 5 min) via dedupe key.
+- `admin.system_alert` (payment provider down, webhook backlog > 1000) → immediate WhatsApp + Email to on-call.
+
+## 12. Rate Limits & Anti-Spam
+
+- Per-user, per-category: max 10 marketing sends / day; transactional uncapped.
+- Per-event dedupe: `(event_type, subject_ref, user_id, channel)` unique within 5 min → dropped as duplicate.
+- Global provider cap: soft-throttle at 80% of MSG91 hourly allowance; queue overflow.
+- Suppression list (bounces, complaints, STOP): mirrored from providers into `notification_deliveries` as `suppressed`.
+
+## 13. Future Ready (P2/P3)
+
+- **Scheduled Notifications**: `scheduled_at` column on `notification_deliveries` — worker respects it. Enables booking reminders (already MVP) and campaign scheduling.
+- **Broadcast**: admin UI creates one `notification_event` with `audience_resolver: segment_query` → fan-out job chunks recipients (10k/batch).
+- **Automated Campaigns**: trigger definitions ("user abandoned cart 4h ago", "no order in 30 days") stored as SQL predicates + cron; reuse the same event bus.
+- **AI Suggestions**: server fn `suggestCampaign` uses Lovable AI Gateway to draft copy from event context; admin approves before send. Behind feature flag.
+- **Segmentation engine**: materialized view of user cohorts; broadcast picks a segment.
+- **Push (FCM)**: `push_tokens` + service worker; feature flag `push_enabled`.
+
+## 14. MVP Cut-Line
+
+**Ship P0:**
+- In-App notifications table + realtime + bell + Notification Center (customer + vendor)
+- WhatsApp (MSG91) for transactional templates: OTP, order.paid, order.confirmed, booking.confirmed, refund.completed, vendor.new_order, vendor.new_lead, vendor.listing_approved/rejected
+- SMS fallback for OTP only
+- Email for invoices + weekly vendor digest via Lovable Emails
+- `notification_preferences` screen (toggle per channel, transactional cannot be disabled)
+- `emitEvent` server fn + template registry + delivery worker cron + retry
+- Provider webhooks for delivery status
+- Admin bell + WhatsApp on-call alerts
+- Dedupe + rate limits
+
+**Defer to P1/P2:** Push (FCM), broadcast/campaign UI, segmentation, AI copy suggestions, in-app rich media, Hindi template variants (add after MVP data confirms need), read receipts on WhatsApp templates dashboard.
+
+## 15. Pre-Build Checklist
+
+- [ ] MSG91 (or Gupshup) BSP account provisioned; utility templates submitted for Meta approval BEFORE build (48h lead time).
+- [ ] DLT registration for SMS templates completed (India regulatory, ~7 days).
+- [ ] `emitEvent` is the ONLY way feature code triggers a notification — grep gate in CI.
+- [ ] `notification_deliveries` unique index on `(event_id, user_id, channel)` for idempotency.
+- [ ] Provider webhooks (`/api/public/webhooks/msg91`, `/gupshup`) with HMAC signature verification.
+- [ ] `notification_preferences` row auto-created on user signup with sensible defaults (all transactional ON, marketing OFF).
+- [ ] Realtime subscription on `notifications` scoped by RLS to `auth.uid()`.
+- [ ] Cron job registered: notification worker every 1 min, retry sweep every 5 min.
+- [ ] Rate-limit + dedupe applied at `emitEvent` entry.
+- [ ] Admin route to inspect deliveries + resend + suppress recipient.
+- [ ] Legal: T&Cs updated for WhatsApp opt-in; DPDP-compliant preference log.
