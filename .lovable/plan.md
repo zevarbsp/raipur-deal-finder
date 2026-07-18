@@ -283,6 +283,202 @@ All AI outputs are drafts by default — never auto-published to public pages.
 - [ ] Perf budgets wired to CI for new routes
 
 Ready to start Phase 1 SEO scaffolding when you approve.
+
+---
+
+# Analytics & Reporting Architecture (Lightweight)
+
+Goal: one event pipeline → pre-aggregated rollups → three role-scoped dashboards (Admin, Vendor, Customer-lite). No third-party analytics dependency for core KPIs; GA4/Umami stay for marketing-only.
+
+Guiding principles:
+- **One events table, many views.** All app signals write to `events` (append-only). Dashboards read from nightly + hourly rollups, never raw events.
+- **Funnel-first, not vanity-first.** Every module ships Impressions → Engagement → Lead/Order → Revenue. No orphan counters.
+- **Pre-aggregated.** Dashboards query rollup tables (≤50ms). Raw events kept 90d hot, then archived.
+- **Role-scoped by RLS.** Vendor sees only own merchant IDs; City Admin sees own city; Super Admin sees all.
+- **Real-time only where it matters.** Overview tiles (today's orders, new leads) use Postgres LISTEN/realtime; historical charts poll rollups.
+
+---
+
+## 1. Event Model (single spine)
+
+```text
+events (
+  id, occurred_at, event_name, actor_type, actor_id,
+  merchant_id, listing_id, city_id, vertical,
+  session_id, device, referrer, utm jsonb,
+  props jsonb
+)
+```
+
+Canonical event names (fixed registry, versioned):
+- Discovery: `page_view`, `search_performed`, `filter_applied`, `listing_impression`
+- Engagement: `listing_view`, `profile_view`, `photo_view`, `call_click`, `whatsapp_click`, `website_click`, `direction_click`, `share_click`, `save_toggle`
+- Commerce: `add_to_cart`, `cart_abandoned`, `checkout_started`, `order_placed`, `order_paid`, `order_cancelled`, `refund_issued`
+- Bookings: `booking_requested`, `booking_confirmed`, `booking_completed`, `booking_cancelled`, `visit_scheduled`
+- Jobs/Property: `job_view`, `job_saved`, `job_applied`, `property_view`, `property_contact`, `property_saved`
+- Vendor: `lead_created`, `lead_replied`, `review_posted`, `listing_published`
+- Auth: `signup`, `login`, `otp_sent`
+
+Rules: fixed enum; new events require a migration + docs entry. `props` holds vertical-specific extras only. PII never in `props`.
+
+---
+
+## 2. Storage & Rollup Strategy
+
+Layers:
+1. **`events`** — append-only, partitioned monthly, 90d hot retention → cold storage after.
+2. **Hourly rollups** — `stats_hourly_{scope}` refreshed every 5 min via cron on `/api/public/rollups/hourly`.
+3. **Daily rollups** — `stats_daily_{scope}` refreshed nightly at 02:00 IST.
+4. **Realtime tiles** — direct COUNT over last 24h with covering index (`idx_events_recent`).
+
+Rollup tables (all keyed by `date`, `city_id`, and scope id):
+- `stats_daily_platform` — users, vendors, listings, orders, gmv, commission, refunds
+- `stats_daily_merchant` — per merchant: impressions, views, calls, whatsapp, website, leads, orders, revenue
+- `stats_daily_listing` — per listing: impressions, views, ctr, saves, conversions
+- `stats_daily_category` — per (vertical, category, city): views, orders, top merchants
+- `stats_daily_search` — top queries, zero-result queries, click-through
+
+Refresh strategy: incremental (only touched date+scope tuples) — full rebuild only for schema migration.
+
+---
+
+## 3. Dashboards (three surfaces, one component library)
+
+All dashboards share `<KpiTile>`, `<TrendChart>`, `<FunnelStrip>`, `<TopList>`, `<DateRangePicker>`, `<ExportMenu>`.
+
+### 3.1 Admin Dashboard
+
+Home (queue-first, KPIs second):
+- Approval queues (vendors, listings, refunds, reports) — realtime counts.
+- Today tiles: New Users, Active Users (24h), New Vendors, Orders, GMV, Commission, Refunds.
+- 30d trend: GMV, Orders, Signups, Active Vendors.
+- Top: cities, categories, vendors, listings.
+- Health: failed payments, webhook failures, error rate.
+
+City Admin: same view auto-filtered to their `city_id` (RLS).
+
+### 3.2 Vendor Dashboard
+
+Home:
+- Today: profile views, listing views, calls, WhatsApp, leads, orders, revenue.
+- 30d funnel: Impressions → Views → Contact clicks (call+wa+web) → Leads → Orders → Revenue with conversion % between each step.
+- Top listings (by views, by conversion, by revenue).
+- Response health: avg lead reply time, unreplied leads.
+- Vertical-specific block (auto-picked by merchant vertical):
+  - Shop/Marketplace: best-selling products, wishlist count, cart-abandonment %.
+  - Service: booking requests, completed, cancelled, top categories.
+  - Property: contact requests, visits scheduled, saved count.
+  - Jobs: views, applications, saved.
+  - Restaurant: reservations, popular items, peak hours.
+
+Sub-pages: Listings analytics, Orders/Bookings analytics, Reviews analytics, Marketing (offer/coupon performance).
+
+### 3.3 Customer-lite (Phase 2)
+Simple "your activity" — saved items, orders, wallet — read from own rows, no rollups needed.
+
+---
+
+## 4. Reports & Exports
+
+Date ranges: Today, Yesterday, Last 7d, Last 30d, MTD, QTD, YTD, Custom.
+
+Report types (shared engine, driven by `report_definition` config):
+- Sales report (vendor + admin)
+- Orders report
+- Bookings report
+- Commission & payout report (admin + vendor)
+- Refund report
+- Traffic report (per listing/category)
+- Lead report (vendor)
+
+Exports:
+- **CSV** — server-streamed from rollup query, immediate.
+- **Excel (xlsx)** — same query, styled headers, one sheet per section.
+- **PDF** — server-rendered summary (KPI grid + top-5 tables + trend chart PNG), branded footer. Heavy; queued via `/api/public/exports/enqueue` → email link when ready.
+
+Rules: exports respect RLS scope (vendor cannot export other merchants). Max range 366 days. Rate-limited (10/hour/user). Every export logged in `export_audit`.
+
+---
+
+## 5. Real-Time & Performance
+
+- Overview tiles use Supabase Realtime on `stats_hourly_merchant` (vendor) and `stats_hourly_platform` (admin) — updates within 5 min.
+- Charts SSR the initial payload from rollups (≤200ms TTFB budget).
+- No dashboard query touches `events` directly.
+- Covering indexes on rollup tables (`date, city_id, scope_id`).
+- Client charts use Recharts with virtualized top-lists; skeleton loaders under 100ms.
+
+---
+
+## 6. Security & Privacy
+
+- RLS on every rollup table using `merchant_members` (vendor) and `has_role` (admin).
+- No PII in events (`actor_id` is opaque uuid; no email/phone in `props`).
+- IP hashed with daily salt for unique-visitor counts; raw IP never stored.
+- DND / consent respected — anonymous mode disables `actor_id` linking.
+- Export audit + rate limits (see §4).
+
+---
+
+## 7. Instrumentation Discipline
+
+- Single `track(event, props)` helper — no ad-hoc DB inserts.
+- Server events emitted from server functions (order placed, refund) — never trusted from client.
+- Client events (impressions, clicks) batched (5s / 20 events) → `/api/public/events/ingest` with HMAC session token.
+- Impression events sampled at 25% on high-traffic pages (weight applied in rollups).
+- Event registry lives in `analytics/events.ts` with Zod schemas per event.
+
+---
+
+## 8. Future-Ready (Phase 2+, feature-flagged)
+
+| Feature | How | Cost control |
+|---|---|---|
+| AI Business Insights | Weekly Gemini Flash summary over vendor rollups → "3 things to fix" | 1 call/vendor/week |
+| Sales Forecast | Prophet-style linear model on 90d GMV per merchant | Nightly batch |
+| Growth Prediction | Cohort retention + churn score for admin | Nightly batch |
+| Smart Recommendations | "Raise price", "Add photos", "Reply faster" — rule engine + AI reasoning | Deterministic rules first, AI reasoning behind flag |
+| Anomaly alerts | Z-score on daily rollups → WhatsApp/email | Server-side, no per-user cost |
+
+All AI outputs are advisory drafts; no auto-actions.
+
+---
+
+## 9. MVP Cut-Line
+
+**Ship in Phase 1:**
+- `events` table + `track()` helper + server-side critical events
+- `stats_daily_platform`, `stats_daily_merchant`, `stats_daily_listing`
+- Admin overview + Vendor overview (KPIs, 30d trend, top lists, funnel)
+- CSV + Excel export
+- Date range picker (Today → 90d)
+- Realtime tiles for today's counts
+
+**Defer:**
+- PDF exports (queue infra)
+- Hourly rollups (5-min freshness)
+- Search analytics dashboard
+- Cohort/retention views
+- AI insights, forecasting, anomaly alerts
+- Third-party (GA4/Umami) — only if marketing team asks
+
+---
+
+## 10. Pre-Build Checklist
+
+- [ ] Event registry (names + Zod schemas + owner) approved
+- [ ] `events` table + monthly partition + retention job
+- [ ] Rollup tables + refresh functions + cron endpoints
+- [ ] RLS policies on all rollup tables (vendor scope, city scope, admin)
+- [ ] `track()` client helper + `/api/public/events/ingest` with HMAC + rate limit
+- [ ] Server-side critical event emission (orders, payments, refunds, leads)
+- [ ] Shared dashboard component library (KpiTile, TrendChart, FunnelStrip, TopList, DateRangePicker, ExportMenu)
+- [ ] Admin overview + Vendor overview specs signed off
+- [ ] Export engine (CSV/Excel) + audit log + rate limits
+- [ ] Performance budget (dashboard TTFB ≤ 200ms) wired to CI
+- [ ] PII audit — no email/phone/IP in events
+
+Ready to start Phase 1 analytics scaffolding when you approve.
 # Raipur Deal — Engineering Rulebook
 
 Single source of truth for every module. If a rule here conflicts with a casual convention someone brings in, this document wins. No code, no schema, no components — just the standards every future feature must pass.
