@@ -47,6 +47,54 @@ export type Database = {
         }
         Relationships: []
       }
+      blog_posts: {
+        Row: {
+          author_name: string
+          body: string
+          category: string | null
+          cover_image_url: string | null
+          created_at: string
+          excerpt: string | null
+          id: string
+          is_published: boolean
+          published_at: string
+          slug: string
+          tags: string[]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          author_name?: string
+          body: string
+          category?: string | null
+          cover_image_url?: string | null
+          created_at?: string
+          excerpt?: string | null
+          id?: string
+          is_published?: boolean
+          published_at?: string
+          slug: string
+          tags?: string[]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author_name?: string
+          body?: string
+          category?: string | null
+          cover_image_url?: string | null
+          created_at?: string
+          excerpt?: string | null
+          id?: string
+          is_published?: boolean
+          published_at?: string
+          slug?: string
+          tags?: string[]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           created_at: string
@@ -82,6 +130,112 @@ export type Database = {
           vertical?: Database["public"]["Enums"]["vertical"]
         }
         Relationships: []
+      }
+      listings: {
+        Row: {
+          area_id: string | null
+          category_id: string | null
+          cover_image_url: string | null
+          created_at: string
+          currency: string
+          deleted_at: string | null
+          description: string | null
+          facets: Json
+          gallery: Json
+          id: string
+          is_featured: boolean
+          is_published: boolean
+          merchant_id: string
+          original_price: number | null
+          price: number | null
+          price_unit: string | null
+          rating_avg: number
+          rating_count: number
+          slug: string
+          status: Database["public"]["Enums"]["merchant_status"]
+          summary: string | null
+          title: string
+          type: Database["public"]["Enums"]["listing_type"]
+          updated_at: string
+          view_count: number
+        }
+        Insert: {
+          area_id?: string | null
+          category_id?: string | null
+          cover_image_url?: string | null
+          created_at?: string
+          currency?: string
+          deleted_at?: string | null
+          description?: string | null
+          facets?: Json
+          gallery?: Json
+          id?: string
+          is_featured?: boolean
+          is_published?: boolean
+          merchant_id: string
+          original_price?: number | null
+          price?: number | null
+          price_unit?: string | null
+          rating_avg?: number
+          rating_count?: number
+          slug: string
+          status?: Database["public"]["Enums"]["merchant_status"]
+          summary?: string | null
+          title: string
+          type: Database["public"]["Enums"]["listing_type"]
+          updated_at?: string
+          view_count?: number
+        }
+        Update: {
+          area_id?: string | null
+          category_id?: string | null
+          cover_image_url?: string | null
+          created_at?: string
+          currency?: string
+          deleted_at?: string | null
+          description?: string | null
+          facets?: Json
+          gallery?: Json
+          id?: string
+          is_featured?: boolean
+          is_published?: boolean
+          merchant_id?: string
+          original_price?: number | null
+          price?: number | null
+          price_unit?: string | null
+          rating_avg?: number
+          rating_count?: number
+          slug?: string
+          status?: Database["public"]["Enums"]["merchant_status"]
+          summary?: string | null
+          title?: string
+          type?: Database["public"]["Enums"]["listing_type"]
+          updated_at?: string
+          view_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listings_area_id_fkey"
+            columns: ["area_id"]
+            isOneToOne: false
+            referencedRelation: "areas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listings_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listings_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       merchants: {
         Row: {
@@ -221,6 +375,50 @@ export type Database = {
         }
         Relationships: []
       }
+      reviews: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          is_approved: boolean
+          merchant_id: string
+          rating: number
+          title: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          is_approved?: boolean
+          merchant_id: string
+          rating: number
+          title?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          is_approved?: boolean
+          merchant_id?: string
+          rating?: number
+          title?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -241,6 +439,35 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      wishlist: {
+        Row: {
+          created_at: string
+          id: string
+          listing_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          listing_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          listing_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wishlist_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -263,6 +490,15 @@ export type Database = {
         | "delivery"
         | "city_admin"
         | "super_admin"
+      listing_type:
+        | "product"
+        | "service"
+        | "property"
+        | "rental"
+        | "classified"
+        | "job"
+        | "event"
+        | "menu_item"
       merchant_status: "pending" | "approved" | "rejected" | "suspended"
       vertical:
         | "shops"
@@ -274,6 +510,8 @@ export type Database = {
         | "rentals"
         | "buy_sell"
         | "offers"
+        | "marketplace"
+        | "classifieds"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -409,6 +647,16 @@ export const Constants = {
         "city_admin",
         "super_admin",
       ],
+      listing_type: [
+        "product",
+        "service",
+        "property",
+        "rental",
+        "classified",
+        "job",
+        "event",
+        "menu_item",
+      ],
       merchant_status: ["pending", "approved", "rejected", "suspended"],
       vertical: [
         "shops",
@@ -420,6 +668,8 @@ export const Constants = {
         "rentals",
         "buy_sell",
         "offers",
+        "marketplace",
+        "classifieds",
       ],
     },
   },
