@@ -1268,3 +1268,191 @@ Full sales pipeline / deals, custom fields on contacts, workflow automations, fo
 - [ ] Settings: hours, areas, payouts, staff invites, subscription
 - [ ] AI action buttons wired to server-fn, gated by feature flag
 - [ ] All tables have RLS scoped by `merchant_members`; Zod on every mutation; rate limits on invites, campaigns, AI calls
+
+---
+
+# Vendor Dashboard & CRM v2 — Detailed Blueprint
+
+## 0. Design Principles
+- **One dashboard, many verticals.** Same shell for Shop, Restaurant, Service, Property, Job — sections toggle by `merchant.vertical` + capability flags.
+- **Mobile-first.** Vendor is on a phone in the shop. Bottom-tab nav on mobile; left-rail on desktop. Every primary action ≤ 2 taps from `/dashboard`.
+- **Lightweight.** No pipelines, no Kanban, no email builder in MVP. WhatsApp is the primary rail.
+- **Reuse.** Same `ListingCard`, `DataTable`, `EmptyState`, `MetricCard`, `Sheet`, `FilterBar` used across all sections.
+- **Progressive disclosure.** Overview → drill-down. No section > 1 screen of primary info.
+
+---
+
+## 1. Information Architecture
+
+Bottom-tab (mobile) / left-rail (desktop) — 5 tabs only, everything nests inside:
+
+```
+Home        → /dashboard              (Overview)
+Catalog     → /dashboard/catalog      (Listings/Products/Services/Rooms — vertical-aware)
+Inbox       → /dashboard/inbox        (Leads + WhatsApp + Chat + Reviews to reply)
+Orders      → /dashboard/orders       (Orders + Bookings unified)
+More        → /dashboard/more         (CRM, Sales, Marketing, Analytics, Settings, Staff, Subscription)
+```
+
+Why 5: matches consumer app pattern; vendor learns nothing new. All 14 requested sections live inside these five without duplication.
+
+---
+
+## 2. Section-by-Section
+
+### 2.1 Overview (`/dashboard`)
+Above-the-fold on a phone:
+- **Today snapshot**: New leads, unread messages, pending orders, today's revenue (4 `MetricCard`s).
+- **Action queue**: "Reply to 3 leads", "Confirm 2 bookings", "Approve review reply" — tap → deep-links into Inbox/Orders.
+- **Weekly sparkline**: Views · Leads · Revenue (single chart, tab-switch metric).
+- **Nudges**: profile completion %, "Add 3 more photos to rank higher", subscription expiry.
+
+No vanity KPIs. Every card links to an action.
+
+### 2.2 Business Profile → lives inside Settings
+- Name, category, address (map pin), hours, photos, description, contact, social, GST.
+- **Verification badge state**: Unverified → Pending → Verified.
+- Editable in one long form split into accordions; autosave per field.
+
+### 2.3 Catalog (`/dashboard/catalog`)
+One unified CRUD for the merchant's "sellable things":
+- Vertical decides label: **Products** (shop/marketplace), **Services** (services/salon), **Menu items** (restaurant), **Listings** (property/rentals/jobs/events), **Rooms** (hotel).
+- Table on desktop, card list on mobile. Bulk actions: publish, unpublish, feature, delete.
+- Row → sheet with all fields (title, price, photos, availability, attributes JSONB, SEO slug).
+- Import CSV in Phase 2; single-form only in MVP.
+
+### 2.4 Orders + Bookings (`/dashboard/orders`)
+Same table, `type` column distinguishes.
+- Filters: status (new/confirmed/ready/completed/cancelled), date range, channel (web / WhatsApp / phone).
+- Row → detail sheet with customer, items, amount, notes, status timeline.
+- Status change → WhatsApp template auto-sent to customer.
+- MVP does not include payment capture — mark as "Paid offline" toggle.
+
+### 2.5 Inbox (`/dashboard/inbox`) — the CRM's front door
+Unified thread list combining:
+- **Leads** (contact form / "Get quote" / "Check availability")
+- **WhatsApp** messages (via BSP webhook)
+- **Review reply queue**
+Left: thread list with unread badge. Right: conversation + right-side **Contact panel** (name, phone, past orders, tags, notes, tasks). This IS the CRM UI — no separate CRM screen.
+
+### 2.6 CRM (inside More → `/dashboard/crm`)
+Thin layer, three tabs:
+- **Contacts**: searchable list, source, last activity, tags, lifetime value.
+- **Follow-ups**: contacts with a `next_follow_up_at` — today / this week / overdue.
+- **Tasks**: simple todo tied to a contact ("Call Ravi Tue 4pm").
+Notes, call logs, and email history are shown on the Contact detail page, not as separate top-level screens.
+
+**Explicitly OUT of MVP**: pipeline stages, deal amounts, custom fields, automations. Add only if 20%+ vendors ask.
+
+### 2.7 Reviews (inside Inbox tab or `/dashboard/reviews`)
+- List with filter: unanswered / low-rating / flagged.
+- Reply inline. AI-suggested reply behind feature flag.
+
+### 2.8 Marketing (`/dashboard/marketing`)
+Three cards only:
+- **Offers** — create % or ₹ off, valid dates, applicable items, redemption cap.
+- **Coupons** — code-based (share on WhatsApp/social).
+- **Featured Listings** — pay to boost a listing in home rail / category top.
+WhatsApp/Email campaigns explicitly marked **Phase 2** with "Coming soon" state.
+
+### 2.9 Sales (`/dashboard/sales`)
+One page, tab-switch: Day / Week / Month.
+- Revenue, orders, AOV, top 5 products, top 5 services.
+- Export CSV. No cohort / retention charts in MVP.
+
+### 2.10 Analytics (`/dashboard/analytics`)
+Funnel-first, not chart-zoo:
+```
+Impressions → Profile views → Contact clicks → Leads → Orders → Revenue
+```
+- Conversion rate at each step.
+- Popular listings table (views, CTR, conversion).
+- Traffic sources (Search, Direct, WhatsApp, Social) — read-only.
+- Date-range picker; compare-to-previous toggle.
+
+### 2.11 Settings (`/dashboard/settings`)
+Accordion list — each is a small form:
+- Business details · Working hours (with holiday overrides) · Delivery areas (polygon or radius) · Payment settings (UPI VPA, bank for later payouts) · Staff · Subscription · Notifications preferences.
+
+### 2.12 Staff Management (`/dashboard/settings/staff`)
+- Invite by phone → OTP → joins as `vendor_staff` under this merchant only.
+- Roles: Owner, Manager, Staff (view-only). Backed by `merchant_members(role)` + RLS.
+- Activity log for auditability.
+
+### 2.13 Subscription (`/dashboard/settings/subscription`)
+- Free / Pro / Growth tiers. Feature-gates: number of listings, featured slots, AI credits, staff seats.
+- Payment via Razorpay/Stripe in Phase 2; manual invoice in MVP.
+
+### 2.14 Notifications (`/dashboard/notifications` + bell icon)
+- In-app feed + push (Web Push / FCM) + WhatsApp fallback.
+- Events: new lead, new order, low stock, review, subscription events.
+- Per-event channel preference.
+
+---
+
+## 3. Data Model (delta over existing)
+
+Reuse existing merchant/listing tables. Add only:
+- `contacts(id, merchant_id, phone, name, email, source, tags[], first_seen_at, last_activity_at, ltv, notes_count)`
+- `interactions(id, merchant_id, contact_id, type[lead|order|whatsapp|call|email|note|task], payload jsonb, occurred_at)`
+- `tasks(id, merchant_id, contact_id, title, due_at, status, assignee_user_id)`
+- `offers`, `coupons`, `featured_slots` — as per existing plan.
+- `merchant_members(merchant_id, user_id, role, created_at)` — scoping.
+- `notifications(id, user_id, merchant_id, kind, payload, read_at)`.
+
+All new tables: RLS via `has_merchant_access(auth.uid(), merchant_id)` security-definer. `GRANT` blocks per rulebook.
+
+---
+
+## 4. AI Hooks (Feature-Flagged, Phase 2)
+- `ai.description` — generate product/service copy from title + attributes.
+- `ai.seo` — suggest slug, meta, tags.
+- `ai.review_reply` — draft reply matching tone; vendor edits before send.
+- `ai.insights` — weekly digest ("Bookings dropped 18% — 2 competitors added lunch offers").
+All routed via Lovable AI Gateway; each call metered against subscription AI credits.
+
+---
+
+## 5. Reusable Components (add to Design System)
+`MetricCard`, `ActionQueueItem`, `ThreadList`, `ContactPanel`, `StatusPill`, `SectionAccordion`, `FunnelChart`, `TimeRangeTabs`, `EmptyState` (with vertical-specific illustration), `FeatureLockedCard` (for gated tiers).
+
+No new primitives — all compose from existing shadcn + `ListingCard` variants.
+
+---
+
+## 6. Performance & Scale Rules
+- Dashboard shell code-split from public app (`/dashboard/*` chunk ≤ 200KB gz).
+- Server-driven pagination (25/page) on every list. Cursor-based, not offset.
+- All metrics read from **daily rollup tables** (`merchant_daily_stats`) — never aggregate raw events at request time.
+- Realtime only on Inbox threads; everything else polls on focus.
+
+---
+
+## 7. Security & Multi-tenancy
+- Every server fn: `requireSupabaseAuth` + `has_merchant_access(auth.uid(), :merchant_id)` guard.
+- Staff scoped: `merchant_members.role = 'staff'` gets read-only on Orders/Analytics, no Settings/Subscription.
+- Rate limits: coupon creation 50/day, WhatsApp sends per BSP quota, review replies 100/day.
+- Audit log for Settings, Subscription, Staff changes.
+
+---
+
+## 8. MVP Cut-line
+
+**In MVP**: Overview, Catalog (single vertical per merchant), Orders (manual status), Inbox (Leads + WhatsApp inbound), Reviews reply, Offers, Coupons, Sales (day/week/month), Analytics (funnel + popular listings), Settings (profile/hours/staff), Notifications (in-app + push).
+
+**Phase 2**: Featured Listings payments, Subscription billing, WhatsApp/Email campaigns, AI features, CSV import, delivery-area polygons, payouts.
+
+**Phase 3**: Multi-outlet under one merchant, franchise console, API access.
+
+---
+
+## 9. Build Checklist (before coding dashboard)
+- [ ] `merchant_members` + `has_merchant_access()` shipped and tested.
+- [ ] `contacts` + `interactions` schema with RLS + grants.
+- [ ] `merchant_daily_stats` rollup job scheduled.
+- [ ] `/dashboard` route under `_authenticated` with 5-tab shell (mobile + desktop).
+- [ ] `MetricCard`, `ThreadList`, `ContactPanel`, `FunnelChart` added to component library.
+- [ ] WhatsApp BSP webhook route `/api/public/webhooks/whatsapp` with signature verify.
+- [ ] Notification fan-out server fn (in-app + push + WhatsApp fallback).
+- [ ] Feature-flag registry for AI hooks + Phase 2 items (locked-state UI ready).
+- [ ] Vendor onboarding lands on Overview with empty-state action queue ("Add first listing", "Add hours", "Invite staff").
