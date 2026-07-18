@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { listMyShops } from "@/lib/shops.functions";
 
-export const Route = createFileRoute("/_authenticated/vendor/")({
+export const Route = createFileRoute("/_authenticated/vendor")({
   head: () => ({
     meta: [
       { title: "Vendor dashboard — Raipur Deal" },
