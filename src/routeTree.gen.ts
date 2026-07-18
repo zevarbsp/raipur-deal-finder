@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as DealsRouteImport } from './routes/deals'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DealsSlugRouteImport } from './routes/deals.$slug'
 
 const DealsRoute = DealsRouteImport.update({
   id: '/deals',
@@ -22,31 +23,39 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DealsSlugRoute = DealsSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => DealsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/deals': typeof DealsRoute
+  '/deals': typeof DealsRouteWithChildren
+  '/deals/$slug': typeof DealsSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/deals': typeof DealsRoute
+  '/deals': typeof DealsRouteWithChildren
+  '/deals/$slug': typeof DealsSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/deals': typeof DealsRoute
+  '/deals': typeof DealsRouteWithChildren
+  '/deals/$slug': typeof DealsSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/deals'
+  fullPaths: '/' | '/deals' | '/deals/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/deals'
-  id: '__root__' | '/' | '/deals'
+  to: '/' | '/deals' | '/deals/$slug'
+  id: '__root__' | '/' | '/deals' | '/deals/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  DealsRoute: typeof DealsRoute
+  DealsRoute: typeof DealsRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +74,29 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/deals/$slug': {
+      id: '/deals/$slug'
+      path: '/$slug'
+      fullPath: '/deals/$slug'
+      preLoaderRoute: typeof DealsSlugRouteImport
+      parentRoute: typeof DealsRoute
+    }
   }
 }
 
+interface DealsRouteChildren {
+  DealsSlugRoute: typeof DealsSlugRoute
+}
+
+const DealsRouteChildren: DealsRouteChildren = {
+  DealsSlugRoute: DealsSlugRoute,
+}
+
+const DealsRouteWithChildren = DealsRoute._addFileChildren(DealsRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  DealsRoute: DealsRoute,
+  DealsRoute: DealsRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
