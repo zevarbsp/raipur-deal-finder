@@ -14,6 +14,7 @@ import { Route as ShopsRouteImport } from './routes/shops'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as RestaurantsRouteImport } from './routes/restaurants'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RentalsRouteImport } from './routes/rentals'
 import { Route as PropertyRouteImport } from './routes/property'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -71,6 +72,11 @@ const SearchRoute = SearchRouteImport.update({
 const RestaurantsRoute = RestaurantsRouteImport.update({
   id: '/restaurants',
   path: '/restaurants',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RentalsRoute = RentalsRouteImport.update({
@@ -258,6 +264,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/property': typeof PropertyRouteWithChildren
   '/rentals': typeof RentalsRouteWithChildren
+  '/reset-password': typeof ResetPasswordRoute
   '/restaurants': typeof RestaurantsRoute
   '/search': typeof SearchRoute
   '/services': typeof ServicesRouteWithChildren
@@ -297,6 +304,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/property': typeof PropertyRouteWithChildren
   '/rentals': typeof RentalsRouteWithChildren
+  '/reset-password': typeof ResetPasswordRoute
   '/restaurants': typeof RestaurantsRoute
   '/search': typeof SearchRoute
   '/services': typeof ServicesRouteWithChildren
@@ -338,6 +346,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/property': typeof PropertyRouteWithChildren
   '/rentals': typeof RentalsRouteWithChildren
+  '/reset-password': typeof ResetPasswordRoute
   '/restaurants': typeof RestaurantsRoute
   '/search': typeof SearchRoute
   '/services': typeof ServicesRouteWithChildren
@@ -379,6 +388,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/property'
     | '/rentals'
+    | '/reset-password'
     | '/restaurants'
     | '/search'
     | '/services'
@@ -418,6 +428,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/property'
     | '/rentals'
+    | '/reset-password'
     | '/restaurants'
     | '/search'
     | '/services'
@@ -458,6 +469,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/property'
     | '/rentals'
+    | '/reset-password'
     | '/restaurants'
     | '/search'
     | '/services'
@@ -499,6 +511,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   PropertyRoute: typeof PropertyRouteWithChildren
   RentalsRoute: typeof RentalsRouteWithChildren
+  ResetPasswordRoute: typeof ResetPasswordRoute
   RestaurantsRoute: typeof RestaurantsRoute
   SearchRoute: typeof SearchRoute
   ServicesRoute: typeof ServicesRouteWithChildren
@@ -541,6 +554,13 @@ declare module '@tanstack/react-router' {
       path: '/restaurants'
       fullPath: '/restaurants'
       preLoaderRoute: typeof RestaurantsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rentals': {
@@ -963,6 +983,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   PropertyRoute: PropertyRouteWithChildren,
   RentalsRoute: RentalsRouteWithChildren,
+  ResetPasswordRoute: ResetPasswordRoute,
   RestaurantsRoute: RestaurantsRoute,
   SearchRoute: SearchRoute,
   ServicesRoute: ServicesRouteWithChildren,
