@@ -12,7 +12,13 @@ import {
 import { AppShell } from "@/components/layout/AppShell";
 import { cn } from "@/lib/utils";
 
-const nav = [
+type NavItem = {
+  to: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  exact?: boolean;
+};
+const nav: NavItem[] = [
   { to: "/account", label: "Overview", icon: LayoutDashboard, exact: true },
   { to: "/profile", label: "Profile", icon: UserIcon },
   { to: "/account/addresses", label: "Addresses", icon: MapPin },
@@ -20,7 +26,7 @@ const nav = [
   { to: "/account/reviews", label: "Reviews", icon: MessageSquare },
   { to: "/account/notifications", label: "Alerts", icon: Bell },
   { to: "/account/settings", label: "Settings", icon: Settings },
-] as const;
+];
 
 export function AccountShell({
   title,
@@ -58,7 +64,7 @@ export function AccountShell({
               return (
                 <Link
                   key={item.to}
-                  to={item.to}
+                  to={item.to as "/account"}
                   className={cn(
                     "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
                     active
