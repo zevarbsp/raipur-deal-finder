@@ -133,3 +133,23 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@utility input-base {
+  width: 100%;
+  border-radius: 1rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-card);
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  color: var(--color-foreground);
+  outline: none;
+  &:focus {
+    box-shadow: 0 0 0 2px var(--color-ring);
+  }
+  &:disabled {
+    opacity: 0.6;
+  }
+  &::placeholder {
+    color: var(--color-muted-foreground);
+  }
+}

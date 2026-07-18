@@ -1,20 +1,20 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, Tag, Heart, User } from "lucide-react";
+import { Home, Tag, Store, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const items = [
   { to: "/", label: "Home", icon: Home, match: (p: string) => p === "/" },
   {
+    to: "/shops",
+    label: "Shops",
+    icon: Store,
+    match: (p: string) => p.startsWith("/shops"),
+  },
+  {
     to: "/deals",
     label: "Deals",
     icon: Tag,
     match: (p: string) => p.startsWith("/deals"),
-  },
-  {
-    to: "/saved",
-    label: "Saves",
-    icon: Heart,
-    match: (p: string) => p.startsWith("/saved"),
   },
   {
     to: "/profile",

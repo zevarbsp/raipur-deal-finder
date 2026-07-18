@@ -14,6 +14,180 @@ export type Database = {
   }
   public: {
     Tables: {
+      areas: {
+        Row: {
+          city: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          city?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          city?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      categories: {
+        Row: {
+          created_at: string
+          icon: string | null
+          id: string
+          is_active: boolean
+          name: string
+          slug: string
+          sort_order: number
+          updated_at: string
+          vertical: Database["public"]["Enums"]["vertical"]
+        }
+        Insert: {
+          created_at?: string
+          icon?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          slug: string
+          sort_order?: number
+          updated_at?: string
+          vertical: Database["public"]["Enums"]["vertical"]
+        }
+        Update: {
+          created_at?: string
+          icon?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+          vertical?: Database["public"]["Enums"]["vertical"]
+        }
+        Relationships: []
+      }
+      merchants: {
+        Row: {
+          address: string | null
+          area_id: string | null
+          category_id: string | null
+          city: string
+          cover_image_url: string | null
+          created_at: string
+          description: string | null
+          email: string | null
+          facets: Json
+          id: string
+          is_published: boolean
+          is_verified: boolean
+          lat: number | null
+          lng: number | null
+          logo_url: string | null
+          name: string
+          owner_user_id: string | null
+          phone_e164: string | null
+          rating_avg: number
+          rating_count: number
+          slug: string
+          status: Database["public"]["Enums"]["merchant_status"]
+          tagline: string | null
+          updated_at: string
+          vertical: Database["public"]["Enums"]["vertical"]
+          website: string | null
+          whatsapp_e164: string | null
+        }
+        Insert: {
+          address?: string | null
+          area_id?: string | null
+          category_id?: string | null
+          city?: string
+          cover_image_url?: string | null
+          created_at?: string
+          description?: string | null
+          email?: string | null
+          facets?: Json
+          id?: string
+          is_published?: boolean
+          is_verified?: boolean
+          lat?: number | null
+          lng?: number | null
+          logo_url?: string | null
+          name: string
+          owner_user_id?: string | null
+          phone_e164?: string | null
+          rating_avg?: number
+          rating_count?: number
+          slug: string
+          status?: Database["public"]["Enums"]["merchant_status"]
+          tagline?: string | null
+          updated_at?: string
+          vertical?: Database["public"]["Enums"]["vertical"]
+          website?: string | null
+          whatsapp_e164?: string | null
+        }
+        Update: {
+          address?: string | null
+          area_id?: string | null
+          category_id?: string | null
+          city?: string
+          cover_image_url?: string | null
+          created_at?: string
+          description?: string | null
+          email?: string | null
+          facets?: Json
+          id?: string
+          is_published?: boolean
+          is_verified?: boolean
+          lat?: number | null
+          lng?: number | null
+          logo_url?: string | null
+          name?: string
+          owner_user_id?: string | null
+          phone_e164?: string | null
+          rating_avg?: number
+          rating_count?: number
+          slug?: string
+          status?: Database["public"]["Enums"]["merchant_status"]
+          tagline?: string | null
+          updated_at?: string
+          vertical?: Database["public"]["Enums"]["vertical"]
+          website?: string | null
+          whatsapp_e164?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "merchants_area_id_fkey"
+            columns: ["area_id"]
+            isOneToOne: false
+            referencedRelation: "areas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "merchants_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -86,6 +260,17 @@ export type Database = {
         | "delivery"
         | "city_admin"
         | "super_admin"
+      merchant_status: "pending" | "approved" | "rejected" | "suspended"
+      vertical:
+        | "shops"
+        | "restaurants"
+        | "services"
+        | "jobs"
+        | "events"
+        | "property"
+        | "rentals"
+        | "buy_sell"
+        | "offers"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -220,6 +405,18 @@ export const Constants = {
         "delivery",
         "city_admin",
         "super_admin",
+      ],
+      merchant_status: ["pending", "approved", "rejected", "suspended"],
+      vertical: [
+        "shops",
+        "restaurants",
+        "services",
+        "jobs",
+        "events",
+        "property",
+        "rentals",
+        "buy_sell",
+        "offers",
       ],
     },
   },
