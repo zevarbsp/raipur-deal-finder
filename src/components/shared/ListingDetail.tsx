@@ -39,7 +39,7 @@ export function ListingDetailView({
     <SiteLayout>
       <div className="mx-auto max-w-6xl px-4 pb-16 pt-6 md:px-6">
         <Link
-          to={backTo}
+          to={backTo as never}
           className="mb-6 inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground"
         >
           <ChevronLeft className="size-3" aria-hidden /> Back to {config.title}
