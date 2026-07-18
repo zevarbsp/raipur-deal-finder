@@ -41,9 +41,12 @@ import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated/vendor'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedVendorShopsRouteImport } from './routes/_authenticated/vendor.shops'
+import { Route as AuthenticatedVendorOnboardingRouteImport } from './routes/_authenticated/vendor.onboarding'
 import { Route as AuthenticatedShopsNewRouteImport } from './routes/_authenticated/shops.new'
 import { Route as AuthenticatedAdminWidgetsRouteImport } from './routes/_authenticated/admin.widgets'
+import { Route as AuthenticatedAdminApplicationsRouteImport } from './routes/_authenticated/admin.applications'
 import { Route as AuthenticatedVendorShopsIdRouteImport } from './routes/_authenticated/vendor.shops.$id'
+import { Route as AuthenticatedAdminApplicationsIdRouteImport } from './routes/_authenticated/admin.applications.$id'
 
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
@@ -205,6 +208,12 @@ const AuthenticatedVendorShopsRoute =
     path: '/shops',
     getParentRoute: () => AuthenticatedVendorRoute,
   } as any)
+const AuthenticatedVendorOnboardingRoute =
+  AuthenticatedVendorOnboardingRouteImport.update({
+    id: '/onboarding',
+    path: '/onboarding',
+    getParentRoute: () => AuthenticatedVendorRoute,
+  } as any)
 const AuthenticatedShopsNewRoute = AuthenticatedShopsNewRouteImport.update({
   id: '/shops/new',
   path: '/shops/new',
@@ -216,11 +225,23 @@ const AuthenticatedAdminWidgetsRoute =
     path: '/admin/widgets',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminApplicationsRoute =
+  AuthenticatedAdminApplicationsRouteImport.update({
+    id: '/admin/applications',
+    path: '/admin/applications',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedVendorShopsIdRoute =
   AuthenticatedVendorShopsIdRouteImport.update({
     id: '/$id',
     path: '/$id',
     getParentRoute: () => AuthenticatedVendorShopsRoute,
+  } as any)
+const AuthenticatedAdminApplicationsIdRoute =
+  AuthenticatedAdminApplicationsIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedAdminApplicationsRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -254,9 +275,12 @@ export interface FileRoutesByFullPath {
   '/rentals/$slug': typeof RentalsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
+  '/admin/applications': typeof AuthenticatedAdminApplicationsRouteWithChildren
   '/admin/widgets': typeof AuthenticatedAdminWidgetsRoute
   '/shops/new': typeof AuthenticatedShopsNewRoute
+  '/vendor/onboarding': typeof AuthenticatedVendorOnboardingRoute
   '/vendor/shops': typeof AuthenticatedVendorShopsRouteWithChildren
+  '/admin/applications/$id': typeof AuthenticatedAdminApplicationsIdRoute
   '/vendor/shops/$id': typeof AuthenticatedVendorShopsIdRoute
 }
 export interface FileRoutesByTo {
@@ -290,9 +314,12 @@ export interface FileRoutesByTo {
   '/rentals/$slug': typeof RentalsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
+  '/admin/applications': typeof AuthenticatedAdminApplicationsRouteWithChildren
   '/admin/widgets': typeof AuthenticatedAdminWidgetsRoute
   '/shops/new': typeof AuthenticatedShopsNewRoute
+  '/vendor/onboarding': typeof AuthenticatedVendorOnboardingRoute
   '/vendor/shops': typeof AuthenticatedVendorShopsRouteWithChildren
+  '/admin/applications/$id': typeof AuthenticatedAdminApplicationsIdRoute
   '/vendor/shops/$id': typeof AuthenticatedVendorShopsIdRoute
 }
 export interface FileRoutesById {
@@ -328,9 +355,12 @@ export interface FileRoutesById {
   '/rentals/$slug': typeof RentalsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
+  '/_authenticated/admin/applications': typeof AuthenticatedAdminApplicationsRouteWithChildren
   '/_authenticated/admin/widgets': typeof AuthenticatedAdminWidgetsRoute
   '/_authenticated/shops/new': typeof AuthenticatedShopsNewRoute
+  '/_authenticated/vendor/onboarding': typeof AuthenticatedVendorOnboardingRoute
   '/_authenticated/vendor/shops': typeof AuthenticatedVendorShopsRouteWithChildren
+  '/_authenticated/admin/applications/$id': typeof AuthenticatedAdminApplicationsIdRoute
   '/_authenticated/vendor/shops/$id': typeof AuthenticatedVendorShopsIdRoute
 }
 export interface FileRouteTypes {
@@ -366,9 +396,12 @@ export interface FileRouteTypes {
     | '/rentals/$slug'
     | '/services/$slug'
     | '/shops/$slug'
+    | '/admin/applications'
     | '/admin/widgets'
     | '/shops/new'
+    | '/vendor/onboarding'
     | '/vendor/shops'
+    | '/admin/applications/$id'
     | '/vendor/shops/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -402,9 +435,12 @@ export interface FileRouteTypes {
     | '/rentals/$slug'
     | '/services/$slug'
     | '/shops/$slug'
+    | '/admin/applications'
     | '/admin/widgets'
     | '/shops/new'
+    | '/vendor/onboarding'
     | '/vendor/shops'
+    | '/admin/applications/$id'
     | '/vendor/shops/$id'
   id:
     | '__root__'
@@ -439,9 +475,12 @@ export interface FileRouteTypes {
     | '/rentals/$slug'
     | '/services/$slug'
     | '/shops/$slug'
+    | '/_authenticated/admin/applications'
     | '/_authenticated/admin/widgets'
     | '/_authenticated/shops/new'
+    | '/_authenticated/vendor/onboarding'
     | '/_authenticated/vendor/shops'
+    | '/_authenticated/admin/applications/$id'
     | '/_authenticated/vendor/shops/$id'
   fileRoutesById: FileRoutesById
 }
@@ -693,6 +732,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedVendorShopsRouteImport
       parentRoute: typeof AuthenticatedVendorRoute
     }
+    '/_authenticated/vendor/onboarding': {
+      id: '/_authenticated/vendor/onboarding'
+      path: '/onboarding'
+      fullPath: '/vendor/onboarding'
+      preLoaderRoute: typeof AuthenticatedVendorOnboardingRouteImport
+      parentRoute: typeof AuthenticatedVendorRoute
+    }
     '/_authenticated/shops/new': {
       id: '/_authenticated/shops/new'
       path: '/shops/new'
@@ -707,12 +753,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminWidgetsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/applications': {
+      id: '/_authenticated/admin/applications'
+      path: '/admin/applications'
+      fullPath: '/admin/applications'
+      preLoaderRoute: typeof AuthenticatedAdminApplicationsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/vendor/shops/$id': {
       id: '/_authenticated/vendor/shops/$id'
       path: '/$id'
       fullPath: '/vendor/shops/$id'
       preLoaderRoute: typeof AuthenticatedVendorShopsIdRouteImport
       parentRoute: typeof AuthenticatedVendorShopsRoute
+    }
+    '/_authenticated/admin/applications/$id': {
+      id: '/_authenticated/admin/applications/$id'
+      path: '/$id'
+      fullPath: '/admin/applications/$id'
+      preLoaderRoute: typeof AuthenticatedAdminApplicationsIdRouteImport
+      parentRoute: typeof AuthenticatedAdminApplicationsRoute
     }
   }
 }
@@ -732,19 +792,37 @@ const AuthenticatedVendorShopsRouteWithChildren =
   )
 
 interface AuthenticatedVendorRouteChildren {
+  AuthenticatedVendorOnboardingRoute: typeof AuthenticatedVendorOnboardingRoute
   AuthenticatedVendorShopsRoute: typeof AuthenticatedVendorShopsRouteWithChildren
 }
 
 const AuthenticatedVendorRouteChildren: AuthenticatedVendorRouteChildren = {
+  AuthenticatedVendorOnboardingRoute: AuthenticatedVendorOnboardingRoute,
   AuthenticatedVendorShopsRoute: AuthenticatedVendorShopsRouteWithChildren,
 }
 
 const AuthenticatedVendorRouteWithChildren =
   AuthenticatedVendorRoute._addFileChildren(AuthenticatedVendorRouteChildren)
 
+interface AuthenticatedAdminApplicationsRouteChildren {
+  AuthenticatedAdminApplicationsIdRoute: typeof AuthenticatedAdminApplicationsIdRoute
+}
+
+const AuthenticatedAdminApplicationsRouteChildren: AuthenticatedAdminApplicationsRouteChildren =
+  {
+    AuthenticatedAdminApplicationsIdRoute:
+      AuthenticatedAdminApplicationsIdRoute,
+  }
+
+const AuthenticatedAdminApplicationsRouteWithChildren =
+  AuthenticatedAdminApplicationsRoute._addFileChildren(
+    AuthenticatedAdminApplicationsRouteChildren,
+  )
+
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedVendorRoute: typeof AuthenticatedVendorRouteWithChildren
+  AuthenticatedAdminApplicationsRoute: typeof AuthenticatedAdminApplicationsRouteWithChildren
   AuthenticatedAdminWidgetsRoute: typeof AuthenticatedAdminWidgetsRoute
   AuthenticatedShopsNewRoute: typeof AuthenticatedShopsNewRoute
 }
@@ -752,6 +830,8 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedVendorRoute: AuthenticatedVendorRouteWithChildren,
+  AuthenticatedAdminApplicationsRoute:
+    AuthenticatedAdminApplicationsRouteWithChildren,
   AuthenticatedAdminWidgetsRoute: AuthenticatedAdminWidgetsRoute,
   AuthenticatedShopsNewRoute: AuthenticatedShopsNewRoute,
 }
@@ -892,13 +972,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

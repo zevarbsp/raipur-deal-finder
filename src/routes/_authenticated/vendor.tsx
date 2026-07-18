@@ -1,12 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Store, Clock, CheckCircle2, AlertCircle } from "lucide-react";
+import { Plus, Store, Clock, CheckCircle2, AlertCircle, FileText } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { listMyShops } from "@/lib/shops.functions";
+import { listMyApplications } from "@/lib/onboarding.functions";
+import { getVerticalConfig, type Vertical } from "@/lib/onboarding/config";
 
 export const Route = createFileRoute("/_authenticated/vendor")({
   head: () => ({
@@ -31,6 +33,17 @@ function VendorHome() {
     queryKey: ["vendor", "shops"],
     queryFn: () => load(),
   });
+  const loadApps = useServerFn(listMyApplications);
+  const apps = useQuery({
+    queryKey: ["vendor", "applications"],
+    queryFn: () => loadApps(),
+  });
+  const drafts = (apps.data ?? []).filter(
+    (a) => a.status === "draft" || a.status === "rejected",
+  );
+  const pending = (apps.data ?? []).filter(
+    (a) => a.status === "submitted" || a.status === "in_review",
+  );
 
   const stats: Stat[] = [
     {
@@ -127,18 +140,61 @@ function VendorHome() {
 
             <div className="mt-8 grid gap-3">
               <Button asChild className="h-12 rounded-2xl">
-                <Link to="/vendor/shops">Manage businesses</Link>
-              </Button>
-              <Button asChild variant="outline" className="h-12 rounded-2xl">
-                <Link to="/shops/new">
+                <Link to="/vendor/onboarding">
                   <Plus className="mr-1.5 size-4" aria-hidden />
-                  Add new business
+                  Register a new business
                 </Link>
               </Button>
+              <Button asChild variant="outline" className="h-12 rounded-2xl">
+                <Link to="/vendor/shops">Manage approved businesses</Link>
+              </Button>
             </div>
+
+            {(drafts.length > 0 || pending.length > 0) && (
+              <div className="mt-10">
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                  Applications
+                </p>
+                <ul className="mt-3 space-y-2">
+                  {[...pending, ...drafts].map((a) => {
+                    const cfg = getVerticalConfig(a.vertical as Vertical);
+                    return (
+                      <li key={a.id}>
+                        <Link
+                          to="/vendor/onboarding"
+                          search={{ id: a.id, step: a.current_step ?? 0 }}
+                          className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 transition hover:border-foreground/40"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-foreground">
+                              {a.payload.business?.name ?? "Untitled draft"}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {cfg.emoji} {cfg.label} · {statusLabel(a.status)}
+                            </p>
+                          </div>
+                          <FileText className="size-4 text-muted-foreground" aria-hidden />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
           </>
         )}
       </main>
     </AppShell>
   );
+}
+
+function statusLabel(s: string) {
+  switch (s) {
+    case "draft": return "Draft — resume";
+    case "submitted": return "Submitted — under review";
+    case "in_review": return "In review";
+    case "rejected": return "Changes requested";
+    case "approved": return "Approved";
+    default: return s;
+  }
 }
