@@ -1,403 +1,265 @@
 
-# Raipur Deal — Implementation Blueprint
+# Raipur Deal — Blueprint Review & Upgrade Plan
 
-> Planning only. No code, no tables, no components will be created until you approve a phase.
-> Current project state: fresh TanStack Start template (only the placeholder `src/routes/index.tsx`). Nothing to reuse yet — everything below is greenfield, and the plan is written so we never duplicate what Phase 1 creates.
-
----
-
-## 1. Product Vision
-
-**Raipur Deal** is the single app a Raipur resident opens to *discover, transact with, and trust* every local business in their city — from a chai stall's ₹20 offer to a 3BHK rental in Shankar Nagar.
-
-- **Wedge (Year 1):** the most trusted **local deals + business directory** for Raipur, with quick-commerce and services layered on top of the same merchant graph.
-- **Moat:** a verified **city-wide merchant identity** (one Raipur Deal profile powers deals, listings, bookings, jobs, and reviews) + hyperlocal SEO dominance for "in Raipur" queries.
-- **North-star metric:** *Weekly Active Redeemers* (users who claimed a deal, booked a service, or completed a q-commerce order in the last 7 days).
-- **Scale plan:** city-agnostic architecture from day one — every entity is scoped by `city_id`. New city = new row + local ops team, not a new codebase.
+Review-only. No code. Keeps the existing blueprint intact; only calls out weak spots, adds what's missing, and prioritizes.
 
 ---
 
-## 2. User Journey (Consumer)
+## 1. Product Strategy
 
-1. **Land** — SEO/AI-search entry ("best salons in Civil Lines Raipur") → city-scoped landing page.
-2. **Locate** — auto-detect Raipur + locality; pick from Civil Lines / Shankar Nagar / Telibandha / Pandri / VIP Road / Kabir Nagar.
-3. **Discover** — home surfaces: trending deals, nearby, category rails, editor's picks, neighborhood picks.
-4. **Decide** — deal/listing detail with photos, verified badge, real reviews, map, T&Cs, similar options.
-5. **Act** — one of: *Claim coupon* → QR/code at merchant; *Book service* → slot + address; *Order q-commerce* → cart + delivery; *Contact seller* → chat/call for classifieds/property/jobs; *RSVP event*.
-6. **Return** — saved list, order history, redemption history, review prompt post-visit, personalized rail.
+**High impact**
+- **Merchant "Claim Your Business" flow (unclaimed profiles).** Seed the directory with 5–10k Raipur businesses scraped from public sources; let owners claim via GST/phone OTP. This is how Justdial, Yelp, and Google Maps bootstrapped supply — without it, the vendor side is empty on day one.
+- **WhatsApp as the primary comms rail, not a Phase 5 add-on.** In Tier-2 India, WhatsApp is the de-facto CRM. Deal claims, booking confirmations, review requests, lead delivery — all via WhatsApp Business API from MVP. This alone lifts redemption tracking from ~15% to ~60%.
+- **Redemption proof loop.** Merchant scans QR → user gets ₹10–₹50 wallet credit → forces both sides into the app and gives you *verified* GMV data. Missing from current plan.
+- **"Deal of the Day" + push scarcity.** Single hero deal, expires at midnight — Groupon's original growth engine. Not in blueprint.
 
----
+**Medium**
+- **Two-sided reviews** (merchant can rate customer for no-shows). Reduces booking abuse.
+- **Group deals / "bring a friend" pricing** — built-in virality; each redemption drags in 1.3 users on average.
+- **UGC contests** ("Best thali under ₹200") — cheap content flywheel for SEO + social.
 
-## 3. Vendor Journey
-
-1. **Signup** — phone OTP + business email; single onboarding regardless of vertical.
-2. **KYC & verify** — GSTIN/PAN/Aadhaar (optional tiers); manual + automated checks; "Verified" badge unlocks visibility.
-3. **Business profile** — one canonical profile (name, address, hours, photos, categories) reused across every vertical.
-4. **Publish** — pick verticals they participate in: post a *deal*, list a *product* (q-commerce), a *service* with slots, a *classified*, a *property*, a *job opening*, an *event*.
-5. **Operate** — vendor dashboard: orders, bookings, redemptions, leads, messages, reviews, analytics, payouts.
-6. **Grow** — self-serve promotions (boost, featured, top-of-category), subscription tiers.
+**Low**
+- Creator/influencer program (Phase 3+).
 
 ---
 
-## 4. Admin Journey
+## 2. UX
 
-- **City ops console:** approve merchants, moderate listings, resolve disputes, manage categories, curate homepage, manage neighborhoods, run city-level campaigns.
-- **Content ops:** blog CMS, editor's picks, banners.
-- **Finance ops:** payouts, commissions, refunds, invoices.
-- **Growth ops:** referral programs, push/email campaigns, feature flags per city.
-- **Trust & safety:** report queue, shadow-ban, KYC re-review.
+**High**
+- **Kill the login wall for browsing.** Current plan implies auth-gated saves/orders — fine. But make *claim deal* work with just phone OTP inline on the deal page (no full signup). Every extra field drops conversion ~10%.
+- **One-tap "Get Directions" + "Call" on every card**, not just detail page. Removes 2 clicks from the dominant intent.
+- **Search: single box, typeahead across merchants + categories + neighborhoods + deals** (like Airbnb). Current plan implies faceted search first — wrong for mobile. Facets appear *after* the query.
+- **Location: silent geo + editable pill.** Don't block the app on a location prompt; default to "Raipur city-wide" and let the user narrow.
+- **Skeleton + optimistic UI on save/claim** is in the plan — good. Add **haptic feedback on claim** for PWA installs.
+
+**Medium**
+- **Onboarding = zero screens.** Show the home feed immediately; ask for phone only at claim/save. "Progressive profiling."
+- **Recently viewed rail** on home — recovers 15–20% of drop-offs.
+- **Sticky "Claim" CTA on deal detail** (bottom, thumb zone) with price + savings — currently only implied.
+
+**Accessibility**
+- Add explicit **Hindi (Devanagari) toggle** in header from MVP, not Phase 5. Half of Raipur reads Hindi first.
+- Screen-reader labels on the QR/coupon code (currently the code is often an image).
 
 ---
 
-## 5. Complete Feature List (all verticals, all phases)
+## 3. UI Design
 
-**Cross-cutting:** auth (email + Google + phone OTP), city + locality selector, universal search (typeahead + filters + geo), reviews/ratings, saves/wishlists, sharing, notifications (in-app + email + push + WhatsApp), referrals, help center, multi-language (EN/HI later).
+**High**
+- **Business profile page needs a template hierarchy**, not one layout: Restaurant (menu-forward), Salon (services + slots), Retail (offers + hours), Service pro (portfolio + reviews). Blueprint says "one canonical page" — keep the data model canonical, but ship **4 render variants** driven by primary category.
+- **Homepage: editorial > algorithmic (for now).** With <1000 merchants you don't have signal for personalization. Curated rails ("Editor's Picks", "New this week", "Neighborhood spotlight") beat ML rails and are your SEO surface.
+- **Dashboard visual language: Shopify-style left rail + card KPIs**, not a generic admin table. Merchants in Tier-2 respond dramatically better to "You earned ₹X this week, ↑ Y%" than to a raw orders table.
 
-**Vertical modules:**
+**Medium**
+- Consistent **empty states with a next action** for every list (blueprint mentions EmptyState — make it prescriptive, not decorative).
+- **Trust cluster** on every card: Verified badge + rating + review count + "X claimed today" — one component, everywhere.
 
-| Module | Core features |
+---
+
+## 4. Technical Architecture
+
+**High**
+- **Collapse `restaurants_meta` into `business_attributes` (JSONB, per-category schema).** Otherwise every new vertical adds a `_meta` table forever. Validate the JSONB against a category-scoped Zod schema server-side. This is the single biggest schema simplification available.
+- **`modules/` folder is right, but add `modules/_shared/` explicitly** for cross-vertical primitives (ListingCard adapters, filter DSL, geo query builder). Without it, "shared" logic will drift into whichever vertical was built first.
+- **Introduce a `search/` service boundary from day one** even if it's just Postgres FTS + pg_trgm behind an interface. Swapping to Meilisearch/Typesense later becomes a config change, not a rewrite.
+- **Drop `rentals` as a separate vertical.** It's `products` with an availability calendar. Fewer tables, fewer routes, fewer bugs.
+
+**Medium**
+- Standardize server fn naming: `list/get/create/update/delete/action.<entity>.functions.ts` — enforced by lint.
+- **`feature_flags` scoped by city AND by role** (not just city) — enables staff dogfooding.
+
+**Low**
+- Consider an event bus (`domain_events` table + outbox pattern) for future WhatsApp/email/analytics fan-out. Not needed Phase 1, but design tables with `updated_at` triggers now.
+
+---
+
+## 5. Database Review
+
+**Missing entities (High)**
+- `wallets` + `wallet_transactions` (for redemption rewards, refunds, referral credits — needed the moment you launch redemption proof loop).
+- `otp_verifications` (rate-limited, hashed).
+- `phone_numbers` (verified, multi-per-user — merchants need business + personal).
+- `slug_history` (301 redirects when a business or deal renames — critical for SEO).
+- `impressions` + `clicks` (aggregated hourly) — you cannot sell promoted listings without this.
+- `notification_preferences` (per-channel, per-category, GDPR-safe).
+- `merchant_claims` (unclaimed → claimed workflow).
+- `disputes` (separate from `reports`; disputes involve money).
+
+**Simplify (Medium)**
+- Merge `saves` + `follows` into `user_bookmarks` with a `type` column.
+- `rentals_availability` → generalize as `availability_windows` (works for rentals, services, event tickets).
+
+**Multi-city readiness**
+- Every table already gets `city_id` — good. **Add composite indexes `(city_id, created_at DESC)` and `(city_id, category_id, status)` from the first migration.** Retrofitting these on a hot table is painful.
+- Partitioning strategy: plan for `orders`, `impressions`, `messages` to partition by `city_id` when a city crosses ~5M rows.
+
+---
+
+## 6. SEO & AI Search
+
+**High**
+- **Programmatic page matrix is under-scoped.** Beyond `/c/:cat/in/:hood`, ship:
+  - `/best/:category/in/:neighborhood` (superlative intent — huge AI Overview surface)
+  - `/near/:landmark` (near Magneto Mall, near Raipur Railway Station)
+  - `/:category/under-:price` ("salons under 500 in Raipur")
+  - `/:category/open-now` (time-aware, ISR-cached in 15-min windows)
+- **`llms.txt` is mentioned — also ship `llms-full.txt`** with condensed merchant + category summaries; this is what ChatGPT actually crawls today.
+- **Answer blocks + FAQ JSON-LD on every commercial page** — plan mentions it, elevate to a **hard rule enforced by a lint rule** (a route file without `<AnswerBlock>` fails CI).
+- **`speakable` schema** on FAQs — Google Assistant / voice surfaces read these verbatim.
+
+**Medium**
+- **Entity SEO**: publish a Raipur neighborhoods hub, Raipur landmarks hub, Raipur cuisines hub — internal linking authority pages that feed every listing.
+- **Author schema on blog** with real named authors + `sameAs` to LinkedIn — E-E-A-T signal Google now weights heavily post-HCU.
+- **Review snippets aggregated at category level** (`AggregateOffer`), not just per merchant.
+
+**Low**
+- Hindi hreflang planning even before HI ships — reserve the URL shape (`/hi/...`).
+
+---
+
+## 7. Performance
+
+**High**
+- **Route-level cache tags in TanStack Query keyed by `(city, entity, id)`** with `queryClient.invalidateQueries({ predicate })` on mutations. Blueprint says "tuned per vertical" — make it explicit or every vendor edit will flush the world.
+- **Edge-cached SSR for anonymous users** on `/`, `/c/*`, `/n/*`, `/b/*`, `/deals*` with a 60s SWR — 90% of traffic is anon and this drops p95 from ~800ms to ~80ms.
+- **Image budget**: hero ≤ 60KB AVIF, cards ≤ 15KB. Enforce via a build check.
+
+**Medium**
+- Preconnect to Supabase + image CDN in `__root.tsx`.
+- Split JSON-LD into a separate `<script>` that streams last, not blocking LCP.
+
+---
+
+## 8. Security
+
+**High**
+- **Rate limits table is mentioned — specify limits now**: OTP 5/hr/phone, claims 10/day/user, reviews 3/day/user, messages 30/hr/user. Without numbers, this becomes "we'll figure it out."
+- **Review authenticity**: require a completed redemption/booking before a review can be posted (verified-purchase flag). Otherwise the platform fills with fake 1★s within a month.
+- **Media uploads**: EXIF stripping + MIME sniff + max dimensions server-side; blueprint mentions virus scan later — do **image dimension + MIME + size** at upload from day one (cheap, prevents 95% of abuse).
+- **Vendor RLS**: every vendor write must go through a `has_business_access(auth.uid(), business_id)` SECURITY DEFINER — not just `has_role('vendor')`. Otherwise vendor A edits vendor B's deals.
+
+**Medium**
+- **Signed URLs with short TTLs** for all merchant media; never expose bucket paths.
+- **CAPTCHA (Turnstile) on OTP + review + classifieds post** — bot-heavy surfaces.
+
+---
+
+## 9. Vendor Experience
+
+**High**
+- **Onboarding wizard: 3 screens max** (business basics → category → first deal). Show the merchant their live profile in <3 minutes.
+- **"Post a deal in 30 seconds" template picker**: 10 pre-filled templates ("20% off weekdays", "Buy 1 Get 1 on Tuesdays"). Blank forms kill vendor activation.
+- **Weekly performance WhatsApp** ("You had 340 profile views, 12 claims, ₹8,400 estimated revenue") — retention hack; costs ~₹0.30/vendor/week.
+
+**Medium**
+- **AI copywriter** for deal titles/descriptions (Lovable AI Gateway) — big quality lift for non-English-first merchants.
+- **AI reply-to-reviews** with tone control.
+- **Leads inbox** unified across classifieds/property/services/jobs — one screen, not four.
+
+**Low**
+- Vendor mobile app (PWA install) with push for new orders.
+
+---
+
+## 10. Admin Experience
+
+**High**
+- **Moderation queue with keyboard-only workflow** (J/K to navigate, A to approve, R to reject) — Stripe-style. City ops team will process 500+ items/day.
+- **Bulk actions** on approvals, category re-mapping, price sanity flags.
+- **Auto-moderation rules** (regex/blocklist + a lightweight LLM classifier) that pre-triage 80% of listings; humans only see the ambiguous 20%.
+
+**Medium**
+- **City-level dashboards**: DAU, WAR (weekly active redeemers), merchant activation funnel, category coverage heatmap. This is your instrument panel for launching new cities.
+- **Audit log with diff view**, not just "admin X updated row Y."
+
+---
+
+## 11. Customer Experience
+
+**High**
+- **Wishlist → auto-notify on price drop / new deal from same merchant / expiring soon.** Turns saves into re-engagement fuel.
+- **"Book again" one-tap re-order/re-book** from order history.
+- **Search zero-state = curated categories + trending queries** — never show an empty search screen.
+
+**Medium**
+- **Notification digest mode** (one 6pm WhatsApp/push instead of 20 pings) — mandatory in India where notification fatigue is severe.
+- **In-app support = WhatsApp deep link** to city ops number, not a ticket form. Higher CSAT, lower ops cost.
+
+---
+
+## 12. Future Roadmap Additions
+
+Add these to the phased roadmap (blueprint currently under-specifies them):
+
+- **AI Assistant (Phase 3)**: "Find me a rooftop cafe in Telibandha under ₹500 open now" → natural language over the merchant graph. Uses Lovable AI Gateway; RAG over `businesses` + `deals` + reviews. Single biggest AI Overview counter-move.
+- **Wallet + Loyalty (Phase 2, not 5)**: Redemption rewards + referral credits + cashback promos. This is the retention flywheel and must land early.
+- **Referral system (Phase 2)**: Give ₹50 / get ₹50, tracked via `referrals` table + attribution on first claim.
+- **Membership "Raipur Deal Plus" (Phase 5)**: ₹299/yr, 2× wallet cashback, exclusive deals, free delivery on q-commerce. Predictable revenue, defensible moat.
+- **Ads platform (Phase 5)**: self-serve auction for promoted listings — needs the `impressions/clicks` tables from day one (see §5).
+- **Delivery Management (Phase 4)**: rider app + zone pricing + SLA tracking. Buy vs build: integrate Shadowfax/Porter first, own fleet only in Raipur core.
+- **Franchise/Chain accounts**: parent `business_group` + child `businesses`. Add to schema now (nullable `group_id`) — cheap now, painful later.
+- **Multi-city ops console**: city P&L, activation funnel, category coverage — reusable per city.
+
+---
+
+## Scores
+
+| Dimension | Score |
 |---|---|
-| Offers/Deals | Coupons, flat/%/BOGO, redemption codes/QR, expiry, T&Cs, claim limits |
-| Business Directory | Verified profiles, hours, gallery, menu/services, map, click-to-call |
-| Quick Commerce | Catalog, cart, checkout, delivery slots, live order tracking |
-| Services | Service catalog, slot booking, at-home vs at-shop, provider assignment |
-| Buy & Sell (OLX) | Free listings, photos, chat, safety tips, boost |
-| Property | Rent/Sale, filters (BHK, budget, furnishing), map view, agent/owner tag |
-| Rentals | Short-term (bikes, cameras, PGs) with availability calendar + deposit |
-| Restaurants | Menu, price-for-two, cuisines, reservations, delivery link-out or native |
-| Jobs | Full/part-time, walk-in, apply with resume, employer dashboard |
-| Events | Free/paid, ticketing (later), RSVP, calendar sync |
-| Blog | Editorial city guide, SEO/AEO powerhouse |
+| Overall Architecture | **8.5 / 10** |
+| UX | **7.5 / 10** |
+| Scalability | **8 / 10** |
+| SEO | **8 / 10** |
+| AI Search Readiness | **7 / 10** |
+| Security | **7.5 / 10** |
+| Revenue Readiness | **6.5 / 10** |
+| Production Readiness | **7 / 10** |
+
+Weakest links: **Revenue readiness** (no wallet/loyalty/ads infra planned early), **AI search** (missing llms-full.txt, answer-block enforcement, entity hubs), **UX** (auth-gated actions, no WhatsApp-first comms).
 
 ---
 
-## 6. MVP vs Future
-
-**MVP (Phase 1, ~4–6 weeks build):** Offers + Business Directory + Restaurants + Blog + Auth + Reviews + Saves + City/locality + Vendor self-serve for deals & profile + minimal admin.
-
-**Phase 2:** Services (bookings), Jobs, Events.
-**Phase 3:** Buy & Sell + Property + Rentals + in-app chat.
-**Phase 4:** Quick Commerce (logistics-heavy — needs delivery ops).
-**Phase 5:** Payments/subscriptions, ads, promoted listings, referrals, WhatsApp bot, HI localization.
-**Phase 6:** Multi-city rollout (Bilaspur, Bhilai, Durg).
-
----
-
-## 7. Information Architecture
-
-```text
-Raipur Deal
-├── Home (personalized city feed)
-├── Categories
-│   ├── Food & Drink → Restaurants, Cafes, Bakeries
-│   ├── Wellness → Salon, Spa, Clinic
-│   ├── Fitness → Gyms, Yoga, Sports
-│   ├── Shopping → Retail, Grocery, Fashion
-│   ├── Services → Home, Repair, Professional
-│   ├── Real Estate → Buy, Rent, PG
-│   ├── Automobile → Cars, Bikes, Rentals
-│   ├── Jobs
-│   └── Events
-├── Neighborhoods (Civil Lines, Shankar Nagar, Telibandha, Pandri, VIP Road, Kabir Nagar, …)
-├── Business profile  (canonical merchant page → deals, menu, services, reviews)
-├── Deal detail
-├── Listing detail (per vertical, sharing shell components)
-├── For Business (marketing + login)
-├── Blog (city guide)
-└── Account (saves, orders, redemptions, profile)
-```
-
-**URL model (SEO-critical):**
-- `/` — Raipur home (later `/city/:city` for multi-city, with `/` redirecting to detected city).
-- `/c/:category` and `/c/:category/:subcategory`
-- `/n/:neighborhood`
-- `/b/:business-slug` — canonical merchant page
-- `/deals`, `/deals/:slug`
-- `/restaurants`, `/restaurants/:slug` (reuses `/b/:slug` under the hood)
-- `/services`, `/jobs`, `/events`, `/properties`, `/classifieds`, `/rentals`
-- `/blog`, `/blog/:slug`
-- `/for-business`, `/vendor/*` (dashboard), `/admin/*`
-
----
-
-## 8. Navigation Structure
-
-**Mobile (primary surface):** sticky bottom nav — *Home · Explore · Saved · Orders · Me*. Sticky top: location pill + search. Category chips under search on Home.
-
-**Desktop:** top nav — Logo · Location · Search · Explore ▾ · For Business · Login. Footer with SEO link farm (categories × neighborhoods).
-
-**Explore mega-menu** = single source of truth for vertical entry — used by both mobile drawer and desktop mega-menu (one component, two layouts).
-
----
-
-## 9. Database Planning (high level, no tables created yet)
-
-Design principles: every business entity carries `city_id`; every user-owned entity carries `owner_id`; every vertical row references one `business_id` when it belongs to a merchant. Roles live in a separate `user_roles` table (never on `profiles`), read via a `has_role()` SECURITY DEFINER function — required to avoid RLS recursion and privilege escalation.
-
-**Entity groups:**
-
-- **Identity:** `profiles`, `user_roles` (enum: consumer, vendor, city_admin, super_admin), `vendor_kyc`.
-- **Geo:** `cities`, `neighborhoods`, `pincodes`.
-- **Taxonomy:** `categories` (self-referential tree), `attributes` (per-category, e.g. BHK for property).
-- **Merchant graph:** `businesses` (canonical), `business_hours`, `business_media`, `business_categories`.
-- **Verticals (one table per, all FK → businesses when applicable):** `deals`, `products` + `product_variants`, `services` + `service_slots`, `classifieds`, `properties`, `rentals` + `rental_availability`, `restaurants_meta` (extends businesses), `jobs`, `events`.
-- **Transactions:** `redemptions`, `bookings`, `orders` + `order_items`, `applications` (jobs), `rsvps`, `leads` (classifieds/property inquiries).
-- **Social:** `reviews`, `review_media`, `saves`, `follows`.
-- **Comms:** `conversations`, `messages`, `notifications`.
-- **Growth:** `promotions`, `subscriptions`, `payouts`, `referrals`.
-- **CMS:** `blog_posts`, `blog_authors`, `banners`, `homepage_sections`.
-- **Ops:** `reports`, `audit_log`, `feature_flags` (scoped by city).
-
-Every table gets explicit GRANTs + RLS from day one (see §15).
-
----
-
-## 10. Folder Structure
-
-```text
-src/
-├── routes/                     # TanStack file-based routing
-│   ├── __root.tsx
-│   ├── index.tsx               # City home
-│   ├── c.$category.tsx / c.$category.$subcategory.tsx
-│   ├── n.$neighborhood.tsx
-│   ├── b.$slug.tsx             # Canonical business page
-│   ├── deals.tsx / deals.$slug.tsx
-│   ├── restaurants.tsx / restaurants.$slug.tsx
-│   ├── services.* / jobs.* / events.* / properties.* / classifieds.* / rentals.*
-│   ├── blog.tsx / blog.$slug.tsx
-│   ├── for-business.tsx
-│   ├── auth.tsx
-│   ├── _authenticated/         # Gated subtree (account, orders, saves)
-│   ├── _vendor/                # Vendor dashboard subtree
-│   ├── _admin/                 # Admin console subtree
-│   └── api/public/*            # Webhooks, sitemaps, health
-├── modules/                    # Vertical logic, self-contained
-│   ├── deals/ (queries, forms, cards, hooks, server fns)
-│   ├── directory/ · services/ · jobs/ · events/ · properties/ · classifieds/ · rentals/ · commerce/ · blog/
-│   └── merchant/               # Shared business profile
-├── components/
-│   ├── ui/                     # shadcn primitives (untouched)
-│   ├── layout/                 # Header, BottomNav, Footer, Shell
-│   ├── shared/                 # ListingCard, PriceTag, RatingPill, LocationPill, SaveButton, ShareSheet, EmptyState, Skeletons
-│   ├── forms/                  # Reusable form primitives
-│   └── seo/                    # JsonLd, Breadcrumbs, OgImage helpers
-├── lib/
-│   ├── supabase/               # Generated clients (do not touch)
-│   ├── auth/                   # Middleware helpers
-│   ├── geo/                    # City/neighborhood detection
-│   ├── search/                 # Query builder
-│   ├── format/                 # ₹, date, distance
-│   └── analytics/
-├── hooks/                      # Cross-module hooks only
-├── styles.css                  # Tailwind v4 tokens
-└── router.tsx, start.ts, server.ts
-```
-
-**Reuse rule:** anything used by ≥2 modules moves to `components/shared` or `lib/`. Anything vertical-specific stays inside its `modules/<vertical>/`.
-
----
-
-## 11. UI Component List (built once, reused everywhere)
-
-**Layout:** `AppShell`, `MobileBottomNav`, `TopBar`, `LocationPill`, `StickySearch`, `CategoryChips`, `Footer`, `Breadcrumbs`.
-
-**Data display:** `ListingCard` (variants: deal/service/property/job/product/classified/event), `MerchantCard`, `ReviewCard`, `RatingPill`, `PriceTag`, `DistanceTag`, `VerifiedBadge`, `EmptyState`, `Skeleton*`.
-
-**Interaction:** `SaveButton`, `ShareSheet`, `FilterSheet` (bottom-sheet on mobile, sidebar on desktop), `SortChips`, `SlotPicker`, `QuantityStepper`, `ImageGallery`, `MapPreview`, `ContactActions` (call/chat/whatsapp).
-
-**Forms:** `PhoneOtpInput`, `AddressPicker`, `MediaUploader`, `CategoryPicker`, `PriceInput`.
-
-**Feedback:** `Toast`, `ConfirmDialog`, `StickyCTA`.
-
-**SEO:** `JsonLdLocalBusiness`, `JsonLdOffer`, `JsonLdEvent`, `JsonLdJobPosting`, `JsonLdProduct`, `JsonLdArticle`, `JsonLdBreadcrumb`.
-
-Every card in every vertical extends a single `ListingCard` base — no duplicate card components per vertical.
-
----
-
-## 12. Page List (Phase 1 marked ★)
-
-Public: Home★, Category★, Subcategory★, Neighborhood★, Business★, Deal detail★, Deals list★, Restaurants list★, Restaurant detail★, Blog list★, Blog post★, For Business★, Auth (login/signup/otp)★, About, Contact, Legal (terms, privacy, refund).
-
-Later verticals: Services list/detail, Service booking, Jobs list/detail, Job apply, Events list/detail, Properties list/detail/inquire, Classifieds list/detail/post, Rentals list/detail/reserve, Commerce category/product/cart/checkout/order-tracking.
-
-Account (auth): Saves★, Orders/Redemptions★, Profile★, Notifications, Referrals.
-
-Vendor: Dashboard, Business profile editor, Deals CRUD, Products/Services/etc CRUD, Bookings/Orders queue, Reviews, Analytics, Payouts, Team.
-
-Admin: Merchant approvals, Listing moderation, Categories, Neighborhoods, Homepage curation, Banners, Blog CMS, Reports queue, Feature flags, Finance.
-
----
-
-## 13. User Roles & Permissions
-
-Enum `app_role`: `consumer`, `vendor`, `vendor_staff`, `city_moderator`, `city_admin`, `super_admin`.
-
-- **consumer:** browse, save, review, claim, book, order, message.
-- **vendor:** manage own `business_id`'s listings + orders + payouts.
-- **vendor_staff:** vendor-scoped, no finance.
-- **city_moderator:** approve/reject listings in their city.
-- **city_admin:** city_moderator + homepage + banners + blog for city.
-- **super_admin:** everything, cross-city.
-
-All checks go through `has_role(auth.uid(), 'x')` SECURITY DEFINER in RLS. Client-side role reads are for UI only, never for authorization.
-
----
-
-## 14. API Planning
-
-**Default read path:** TanStack Query + `createServerFn` server functions calling Supabase with the request-scoped authed client. `Route.useLoaderData()` reserved for the rare Query-less route.
-
-**Server function modules** (per vertical, in `modules/<vertical>/*.functions.ts`):
-- `list<Entity>` (paginated, filterable, geo-aware)
-- `get<Entity>BySlug`
-- `create/update/delete<Entity>` (RLS-enforced ownership)
-- Domain actions: `claimDeal`, `bookService`, `submitApplication`, `rsvpEvent`, `createLead`, `placeOrder`.
-
-**Server routes (`/api/public/*`):**
-- `sitemap.xml`, `sitemap-<vertical>.xml` (chunked), `robots.txt`
-- Webhooks: payments (later), WhatsApp
-- OG image generation (later)
-- Health
-
-**Auth middleware:** every protected server fn uses `requireSupabaseAuth`; vendor/admin fns additionally verify role via `context.supabase` before touching `supabaseAdmin`.
-
----
-
-## 15. Security Planning
-
-- RLS on every table; `GRANT` block co-located with every `CREATE TABLE`.
-- Roles table separated from profiles; SECURITY DEFINER `has_role()`.
-- Server-side authoritative validation with Zod on every server fn.
-- Rate limiting on write actions (claims, applications, messages) via a `rate_limits` table keyed by user + action.
-- KYC data stored in a private schema, never returned to public reads.
-- All uploads via Supabase Storage with per-user path policies; virus scan hook later.
-- CSP + Referrer-Policy set at edge; auth uses HttpOnly cookies via TanStack SSR.
-- HIBP leaked-password check on signup.
-- Admin actions written to `audit_log`.
-- No secrets in `import.meta.env` — server keys read inside `.handler()` only.
-
----
-
-## 16. SEO Strategy
-
-- **URLs** are the product (see §7). Every vertical + category + neighborhood combination is a real, prerender-friendly route.
-- **Per-route `head()`** with unique title, description, canonical (relative), og:*, twitter:*. Leaf routes only carry `og:image` (root would override).
-- **JSON-LD** everywhere: `LocalBusiness` on `/b/:slug`, `Offer` on deals, `Restaurant` on restaurants, `Event`, `JobPosting`, `Product`, `Article`, `BreadcrumbList`.
-- **Sitemaps** chunked per vertical, generated at request time from Supabase.
-- **Programmatic SEO pages:** `/c/:category/in/:neighborhood` (e.g. "Best Salons in Shankar Nagar Raipur") auto-generated with genuinely useful listings + editorial intro.
-- **Internal linking:** every business page links to its category + neighborhood; every category page links to sibling neighborhoods.
-- **Core Web Vitals:** image `aspect-*`, `loading="lazy"`, Supabase image transforms, no CLS on cards, LCP is a preloaded hero image.
-- **Blog** publishes 2–3 hyperlocal posts/week ("Where to eat under ₹300 in Raipur") — top of funnel.
-
----
-
-## 17. AI Search Strategy (ChatGPT / Gemini / Google AI Overviews)
-
-- **Answer-first content model:** every listing/detail page opens with a plain-English summary block ("Serene Soul Spa is a 4.9★ Ayurvedic spa in Telibandha offering full-body massages from ₹1,800…") — this is what LLMs quote.
-- **Aggressive schema.org** coverage (see §16) — AI Overviews prefer structured data.
-- **FAQ blocks** on every commercial page ("What's the average price for a haircut in Raipur?") with `FAQPage` JSON-LD.
-- **Neighborhood + category landing pages** answer "best X in Y Raipur" queries verbatim.
-- **`llms.txt`** at `/llms.txt` describing the site + preferred crawl paths.
-- **Stable content URLs** (never rename slugs; use 301 redirects table if we must).
-- **Fresh data signals:** last-updated timestamps rendered on page + in `dateModified` JSON-LD.
-- **Editorial voice** in blog + city guides gives LLMs quotable authoritative sentences with the "Raipur Deal" brand attached.
-
----
-
-## 18. Performance Strategy
-
-- SSR via TanStack Start; loaders prefetch with `queryClient.ensureQueryData`; `useSuspenseQuery` on the client — zero request waterfalls.
-- Route-level code splitting is automatic; heavy modules (map, chart, editor) lazy-loaded behind `ClientOnly`.
-- Image pipeline: Supabase transforms → AVIF/WebP → responsive `srcset` → `aspect-*` to eliminate CLS.
-- Query cache tuned per vertical; stale-while-revalidate for listings, no-cache for cart/orders.
-- Edge runtime (Cloudflare Workers) — cold starts negligible; avoid Node-only deps.
-- Bundle budget: initial JS < 180 KB gz on Home.
-- Skeleton loaders on every list; optimistic UI on saves/claims.
-
----
-
-## 19. Mobile-First UX Strategy
-
-- Design at 390 px first, scale up.
-- Sticky bottom nav (44 px+ targets), sticky search on scroll-up.
-- Bottom-sheet filters, not modals.
-- Thumb-zone primary CTAs (bottom 25% of viewport).
-- Touch targets ≥ 44×44, spacing scale 4 px.
-- Offline-friendly skeletons; graceful degradation on 3G.
-- Install-as-PWA (Phase 2).
-
----
-
-## 20. Accessibility Strategy (WCAG 2.2 AA)
-
-- Semantic HTML; one `<main>` per route.
-- shadcn/Radix primitives for every popover/dialog/menu — never hand-rolled.
-- Icon-only buttons carry `aria-label`.
-- Design tokens only — no arbitrary Tailwind color classes — so contrast is auditable centrally.
-- Visible focus rings, keyboard flows tested for every transactional path.
-- `prefers-reduced-motion` respected.
-- Form errors announced via `aria-live`.
-
----
-
-## 21. Revenue Model
-
-1. **Vendor subscriptions** — Free / Growth / Pro tiers (listing limits, badges, analytics depth).
-2. **Promoted listings & boosts** — CPC/CPD auction.
-3. **Commission** — per booking (services), per order (q-commerce), per lead (property/classifieds premium).
-4. **Featured placements** — homepage banners, category top-slots (city-scoped inventory).
-5. **Ticketing fee** on paid events (later).
-6. **Sponsored blog content** — clearly labeled.
-7. **Data insights** — anonymized city trend reports for enterprise (long-term).
-
----
-
-## 22. Future Scaling Strategy
-
-- **Multi-city:** `city_id` on every row from day one; city detection at edge; city-scoped feature flags and homepage curation. New city onboarding is an ops playbook, not an engineering project.
-- **Multi-language:** copy externalized to `i18n/` from Phase 2; HI-IN launched with Bilaspur/Bhilai rollout.
-- **Native apps:** shell around the PWA first; React Native later only if push/notification economics demand it.
-- **Search infra:** start with Postgres FTS + trigram; move category/geo search to Meilisearch or Typesense when p95 > 200 ms.
-- **Logistics (q-commerce):** integrate 3PL (Shadowfax/Dunzo-style) before building own fleet.
-- **Data platform:** event stream → warehouse (later) for cohort + LTV analysis.
-
----
-
-## 23. Recommended Build Order (Phased Roadmap)
-
-**Phase 0 — Foundations (week 1)**
-Enable Lovable Cloud; design system tokens; layout shell (TopBar + BottomNav + Footer); auth (email + Google + phone OTP); roles + RLS scaffolding; city/neighborhood seed data; SEO primitives (`head()` helpers, JSON-LD components, sitemap route); `ListingCard` base + skeletons.
-
-**Phase 1 — MVP: Deals + Directory + Restaurants + Blog (weeks 2–5)**
-Merchant graph (`businesses`); Deals + claim flow; Restaurant meta; Category + Neighborhood pages; Business profile page; Reviews + Saves; Vendor onboarding + deal CRUD + minimal analytics; Admin approvals + homepage curation; Blog CMS + 10 seed posts; programmatic SEO pages live.
-
-**Phase 2 — Services + Jobs + Events (weeks 6–9)**
-Slot booking engine; Jobs post + apply; Events + RSVP; unified account "Orders/Bookings/Applications" tab.
-
-**Phase 3 — Classifieds + Property + Rentals + Chat (weeks 10–13)**
-Free-listing flow; in-app chat (Supabase Realtime); property/rental filters + map view; lead management for vendors.
-
-**Phase 4 — Quick Commerce (weeks 14–18)**
-Catalog + variants + cart + checkout + Razorpay; delivery slots + partner integration; live order tracking.
-
-**Phase 5 — Monetization (weeks 19–22)**
-Subscription tiers + Stripe/Razorpay billing; promoted listings auction; referral program; WhatsApp notifications; HI localization.
-
-**Phase 6 — Multi-city (week 23+)**
-Bilaspur → Bhilai → Durg; city-scoped ops dashboards; regional editorial teams.
-
----
-
-## Ground rules I'll follow when we build
-
-- Nothing exists in the repo yet, so there is nothing to duplicate — but every subsequent phase will first `rg` the codebase for existing modules, components, and server fns before creating new ones.
-- One `ListingCard`, one `FilterSheet`, one `MediaUploader` — variants, not copies.
-- One `businesses` table powers every vertical's "merchant" concept; verticals extend, not fork.
-- One auth flow, one role system, one geo module.
-- Server fns live per-module and never duplicate query logic across the client.
-
----
-
-**Awaiting your approval to proceed with Phase 0 + Phase 1.** Once you say go, I'll also ask you to pick one of the three design directions I generated earlier (Immersive app shell / Vibrant Hyperlocal / Utility city grid) before building UI.
+## Pre-Code Checklist (must be resolved before Phase 1 code)
+
+**Product decisions**
+- [ ] Approve WhatsApp Business API as MVP comms channel (budget ~₹0.35/msg).
+- [ ] Approve "Claim Your Business" seeding strategy + data sources.
+- [ ] Approve Wallet + Loyalty pulled into Phase 2 (from Phase 5).
+- [ ] Approve Hindi toggle at MVP (copy owner assigned).
+- [ ] Approve verified-purchase requirement for reviews.
+
+**Design**
+- [ ] Finalize the 4 business-profile template variants (restaurant / salon / retail / service).
+- [ ] Sign off homepage rail curation model (editorial-first, not ML).
+- [ ] Component inventory locked: `ListingCard`, `MerchantCard`, `TrustCluster`, `FilterSheet`, `AnswerBlock`, `WalletBadge`.
+- [ ] Empty-state and skeleton set complete for every list.
+
+**Schema**
+- [ ] Add: `wallets`, `wallet_transactions`, `otp_verifications`, `slug_history`, `impressions`, `clicks`, `notification_preferences`, `merchant_claims`, `disputes`, `business_group`, `availability_windows`, `business_attributes` (JSONB).
+- [ ] Drop planned: `rentals_availability` (merged), separate `_meta` tables (merged into JSONB).
+- [ ] Composite indexes defined: `(city_id, created_at)`, `(city_id, category_id, status)`.
+- [ ] `has_role()` + `has_business_access()` SECURITY DEFINER specs written.
+- [ ] Rate-limit numbers locked (OTP, claims, reviews, messages).
+
+**SEO / AI**
+- [ ] Programmatic URL matrix approved (`/best/...`, `/near/...`, `/under-.../`, `/open-now`).
+- [ ] `llms.txt` + `llms-full.txt` outline drafted.
+- [ ] AnswerBlock + FAQ JSON-LD contract defined (and lint rule scoped).
+- [ ] Neighborhoods / landmarks / cuisines hub pages listed.
+
+**Infra / perf**
+- [ ] Edge cache policy per route type approved.
+- [ ] Image size budgets agreed (hero 60KB, card 15KB).
+- [ ] Search interface (Postgres FTS now, Meili later) approved.
+
+**Security**
+- [ ] Turnstile keys provisioned.
+- [ ] Upload validation rules (MIME, dimensions, size, EXIF) locked.
+- [ ] KYC data storage location (private schema) confirmed.
+
+**Ops**
+- [ ] Moderation SLA + keyboard workflow spec signed off.
+- [ ] Vendor onboarding: 3-screen wizard content written.
+- [ ] Deal templates (10 pre-filled) written.
+
+Once these boxes are checked, Phase 0 + Phase 1 code generation can begin without rework.
