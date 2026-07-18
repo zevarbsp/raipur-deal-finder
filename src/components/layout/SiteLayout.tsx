@@ -3,6 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Search, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { RightSidebar } from "@/components/sidebar/RightSidebar";
 
 const NAV = [
   { to: "/marketplace", label: "Shop" },
@@ -20,7 +21,14 @@ export function SiteLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <SiteHeader />
-      <main>{children}</main>
+      <div className="mx-auto grid max-w-[1400px] gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-6 lg:py-6">
+        <main className="min-w-0">{children}</main>
+        <div className="hidden lg:block">
+          <div className="sticky top-24">
+            <RightSidebar />
+          </div>
+        </div>
+      </div>
       <SiteFooter />
     </div>
   );
