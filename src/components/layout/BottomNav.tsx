@@ -17,10 +17,10 @@ const items = [
     match: (p: string) => p.startsWith("/deals"),
   },
   {
-    to: "/profile",
-    label: "Profile",
+    to: "/account",
+    label: "Account",
     icon: User,
-    match: (p: string) => p.startsWith("/profile"),
+    match: (p: string) => p.startsWith("/account") || p.startsWith("/profile"),
   },
 ] as const;
 

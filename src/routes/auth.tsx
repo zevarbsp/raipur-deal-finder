@@ -103,6 +103,26 @@ function AuthPage() {
     }
   };
 
+  const handleForgot = async () => {
+    const parsed = z.string().trim().email().safeParse(email);
+    if (!parsed.success) {
+      toast.error("Enter your email above, then tap Forgot password");
+      return;
+    }
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) throw error;
+      toast.success("Reset link sent. Check your email.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not send reset email");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleGoogle = async () => {
     setLoading(true);
     try {
@@ -195,6 +215,16 @@ function AuthPage() {
                 : "Create account"}
           </Button>
         </form>
+
+        {mode === "signin" && (
+          <button
+            type="button"
+            onClick={handleForgot}
+            className="mt-4 w-full text-center text-xs text-muted-foreground hover:text-foreground"
+          >
+            Forgot password?
+          </button>
+        )}
 
         <button
           type="button"
