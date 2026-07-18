@@ -1028,4 +1028,3 @@ function Newsletter() {
     </section>
   );
 }
-      {/* Header */}
