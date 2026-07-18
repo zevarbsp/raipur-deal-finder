@@ -26,7 +26,7 @@ export function ListingItemCard({
   return (
     <Link
       to={detailRoute as never}
-      params={{ slug: item.slug }}
+      params={{ slug: item.slug } as never}
       className={cn(
         "group flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-shadow hover:shadow-md",
         className,
