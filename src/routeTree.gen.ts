@@ -9,19 +9,23 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ShopsRouteImport } from './routes/shops'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as RestaurantsRouteImport } from './routes/restaurants'
 import { Route as RentalsRouteImport } from './routes/rentals'
 import { Route as PropertyRouteImport } from './routes/property'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as JobsRouteImport } from './routes/jobs'
 import { Route as EventsRouteImport } from './routes/events'
 import { Route as DealsRouteImport } from './routes/deals'
+import { Route as ContactRouteImport } from './routes/contact'
 import { Route as BuySellRouteImport } from './routes/buy-sell'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ShopsSlugRouteImport } from './routes/shops.$slug'
@@ -40,6 +44,11 @@ import { Route as AuthenticatedVendorShopsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedShopsNewRouteImport } from './routes/_authenticated/shops.new'
 import { Route as AuthenticatedVendorShopsIdRouteImport } from './routes/_authenticated/vendor.shops.$id'
 
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShopsRoute = ShopsRouteImport.update({
   id: '/shops',
   path: '/shops',
@@ -70,6 +79,11 @@ const PropertyRoute = PropertyRouteImport.update({
   path: '/property',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MarketplaceRoute = MarketplaceRouteImport.update({
   id: '/marketplace',
   path: '/marketplace',
@@ -90,6 +104,11 @@ const DealsRoute = DealsRouteImport.update({
   path: '/deals',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BuySellRoute = BuySellRouteImport.update({
   id: '/buy-sell',
   path: '/buy-sell',
@@ -103,6 +122,11 @@ const BlogRoute = BlogRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -194,19 +218,23 @@ const AuthenticatedVendorShopsIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/blog': typeof BlogRouteWithChildren
   '/buy-sell': typeof BuySellRouteWithChildren
+  '/contact': typeof ContactRoute
   '/deals': typeof DealsRouteWithChildren
   '/events': typeof EventsRouteWithChildren
   '/jobs': typeof JobsRouteWithChildren
   '/marketplace': typeof MarketplaceRouteWithChildren
+  '/privacy': typeof PrivacyRoute
   '/property': typeof PropertyRouteWithChildren
   '/rentals': typeof RentalsRouteWithChildren
   '/restaurants': typeof RestaurantsRoute
   '/search': typeof SearchRoute
   '/services': typeof ServicesRouteWithChildren
   '/shops': typeof ShopsRouteWithChildren
+  '/terms': typeof TermsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/vendor': typeof AuthenticatedVendorRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
@@ -225,19 +253,23 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/blog': typeof BlogRouteWithChildren
   '/buy-sell': typeof BuySellRouteWithChildren
+  '/contact': typeof ContactRoute
   '/deals': typeof DealsRouteWithChildren
   '/events': typeof EventsRouteWithChildren
   '/jobs': typeof JobsRouteWithChildren
   '/marketplace': typeof MarketplaceRouteWithChildren
+  '/privacy': typeof PrivacyRoute
   '/property': typeof PropertyRouteWithChildren
   '/rentals': typeof RentalsRouteWithChildren
   '/restaurants': typeof RestaurantsRoute
   '/search': typeof SearchRoute
   '/services': typeof ServicesRouteWithChildren
   '/shops': typeof ShopsRouteWithChildren
+  '/terms': typeof TermsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/vendor': typeof AuthenticatedVendorRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
@@ -258,19 +290,23 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/blog': typeof BlogRouteWithChildren
   '/buy-sell': typeof BuySellRouteWithChildren
+  '/contact': typeof ContactRoute
   '/deals': typeof DealsRouteWithChildren
   '/events': typeof EventsRouteWithChildren
   '/jobs': typeof JobsRouteWithChildren
   '/marketplace': typeof MarketplaceRouteWithChildren
+  '/privacy': typeof PrivacyRoute
   '/property': typeof PropertyRouteWithChildren
   '/rentals': typeof RentalsRouteWithChildren
   '/restaurants': typeof RestaurantsRoute
   '/search': typeof SearchRoute
   '/services': typeof ServicesRouteWithChildren
   '/shops': typeof ShopsRouteWithChildren
+  '/terms': typeof TermsRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/vendor': typeof AuthenticatedVendorRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
@@ -291,19 +327,23 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
     | '/auth'
     | '/blog'
     | '/buy-sell'
+    | '/contact'
     | '/deals'
     | '/events'
     | '/jobs'
     | '/marketplace'
+    | '/privacy'
     | '/property'
     | '/rentals'
     | '/restaurants'
     | '/search'
     | '/services'
     | '/shops'
+    | '/terms'
     | '/profile'
     | '/vendor'
     | '/blog/$slug'
@@ -322,19 +362,23 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/about'
     | '/auth'
     | '/blog'
     | '/buy-sell'
+    | '/contact'
     | '/deals'
     | '/events'
     | '/jobs'
     | '/marketplace'
+    | '/privacy'
     | '/property'
     | '/rentals'
     | '/restaurants'
     | '/search'
     | '/services'
     | '/shops'
+    | '/terms'
     | '/profile'
     | '/vendor'
     | '/blog/$slug'
@@ -354,19 +398,23 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/about'
     | '/auth'
     | '/blog'
     | '/buy-sell'
+    | '/contact'
     | '/deals'
     | '/events'
     | '/jobs'
     | '/marketplace'
+    | '/privacy'
     | '/property'
     | '/rentals'
     | '/restaurants'
     | '/search'
     | '/services'
     | '/shops'
+    | '/terms'
     | '/_authenticated/profile'
     | '/_authenticated/vendor'
     | '/blog/$slug'
@@ -387,23 +435,34 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
   BlogRoute: typeof BlogRouteWithChildren
   BuySellRoute: typeof BuySellRouteWithChildren
+  ContactRoute: typeof ContactRoute
   DealsRoute: typeof DealsRouteWithChildren
   EventsRoute: typeof EventsRouteWithChildren
   JobsRoute: typeof JobsRouteWithChildren
   MarketplaceRoute: typeof MarketplaceRouteWithChildren
+  PrivacyRoute: typeof PrivacyRoute
   PropertyRoute: typeof PropertyRouteWithChildren
   RentalsRoute: typeof RentalsRouteWithChildren
   RestaurantsRoute: typeof RestaurantsRoute
   SearchRoute: typeof SearchRoute
   ServicesRoute: typeof ServicesRouteWithChildren
   ShopsRoute: typeof ShopsRouteWithChildren
+  TermsRoute: typeof TermsRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/shops': {
       id: '/shops'
       path: '/shops'
@@ -446,6 +505,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PropertyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/marketplace': {
       id: '/marketplace'
       path: '/marketplace'
@@ -474,6 +540,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DealsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/buy-sell': {
       id: '/buy-sell'
       path: '/buy-sell'
@@ -493,6 +566,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -769,19 +849,23 @@ const ShopsRouteWithChildren = ShopsRoute._addFileChildren(ShopsRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
   BlogRoute: BlogRouteWithChildren,
   BuySellRoute: BuySellRouteWithChildren,
+  ContactRoute: ContactRoute,
   DealsRoute: DealsRouteWithChildren,
   EventsRoute: EventsRouteWithChildren,
   JobsRoute: JobsRouteWithChildren,
   MarketplaceRoute: MarketplaceRouteWithChildren,
+  PrivacyRoute: PrivacyRoute,
   PropertyRoute: PropertyRouteWithChildren,
   RentalsRoute: RentalsRouteWithChildren,
   RestaurantsRoute: RestaurantsRoute,
   SearchRoute: SearchRoute,
   ServicesRoute: ServicesRouteWithChildren,
   ShopsRoute: ShopsRouteWithChildren,
+  TermsRoute: TermsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
