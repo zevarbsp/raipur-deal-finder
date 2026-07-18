@@ -14,6 +14,66 @@ export type Database = {
   }
   public: {
     Tables: {
+      addresses: {
+        Row: {
+          area: string | null
+          city: string
+          created_at: string
+          id: string
+          is_default: boolean
+          label: string
+          landmark: string | null
+          lat: number | null
+          line1: string
+          line2: string | null
+          lng: number | null
+          phone: string
+          pincode: string
+          recipient_name: string
+          state: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          area?: string | null
+          city?: string
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          label?: string
+          landmark?: string | null
+          lat?: number | null
+          line1: string
+          line2?: string | null
+          lng?: number | null
+          phone: string
+          pincode: string
+          recipient_name: string
+          state?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          area?: string | null
+          city?: string
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          label?: string
+          landmark?: string | null
+          lat?: number | null
+          line1?: string
+          line2?: string | null
+          lng?: number | null
+          phone?: string
+          pincode?: string
+          recipient_name?: string
+          state?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       areas: {
         Row: {
           city: string
@@ -360,6 +420,72 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      notification_prefs: {
+        Row: {
+          email_marketing: boolean
+          email_transactional: boolean
+          locale: string
+          push_offers: boolean
+          push_updates: boolean
+          updated_at: string
+          user_id: string
+          whatsapp_enabled: boolean
+        }
+        Insert: {
+          email_marketing?: boolean
+          email_transactional?: boolean
+          locale?: string
+          push_offers?: boolean
+          push_updates?: boolean
+          updated_at?: string
+          user_id: string
+          whatsapp_enabled?: boolean
+        }
+        Update: {
+          email_marketing?: boolean
+          email_transactional?: boolean
+          locale?: string
+          push_offers?: boolean
+          push_updates?: boolean
+          updated_at?: string
+          user_id?: string
+          whatsapp_enabled?: boolean
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          kind: string
+          read_at: string | null
+          title: string
+          url: string | null
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          read_at?: string | null
+          title: string
+          url?: string | null
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          read_at?: string | null
+          title?: string
+          url?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
