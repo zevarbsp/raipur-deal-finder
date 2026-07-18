@@ -1456,3 +1456,150 @@ No new primitives — all compose from existing shadcn + `ListingCard` variants.
 - [ ] Notification fan-out server fn (in-app + push + WhatsApp fallback).
 - [ ] Feature-flag registry for AI hooks + Phase 2 items (locked-state UI ready).
 - [ ] Vendor onboarding lands on Overview with empty-state action queue ("Add first listing", "Add hours", "Invite staff").
+
+---
+
+# Admin Dashboard Architecture (Lightweight)
+
+Goal: one operator console that runs the whole marketplace — moderation, business ops, content, orders, growth — without duplicating the vendor stack. Scoped by role and city so the same shell serves Super Admin, City Admin, Moderator, Content Manager, and Support Staff.
+
+## 1. Design Principles
+
+- **One shell, role-scoped views.** Same layout for every admin; RBAC hides/greys sections rather than forking dashboards.
+- **Reuse vendor primitives.** `ListingCard`, `DataTable`, `FilterBar`, `StatCard`, `Inbox` are shared with the vendor app — admin just gets wider scopes and moderation actions.
+- **Queue-first, not menu-first.** Home is a work queue (pending approvals, reports, refunds) not vanity charts. Charts live one tab deeper.
+- **City is a first-class filter.** Every list, chart, export accepts `city_id`; Super Admin sees "All cities", City Admin is locked to their city.
+- **Mobile-usable, desktop-optimized.** Approvals, block/unblock, and report triage must work on a phone. Deep analytics/exports are desktop-first.
+- **No destructive action without audit.** Every write (approve, block, refund, edit) writes to `admin_audit_log` with actor, target, before/after, reason.
+
+## 2. Navigation (5 sections + Settings)
+
+Collapsed left rail (desktop) / bottom sheet (mobile). Top-level capped at 6 to avoid menu sprawl.
+
+1. **Home** — Overview, work queues, alerts.
+2. **People** — Customers, Vendors, Vendor Approvals, Staff, Blocklist.
+3. **Business** — Listings across all verticals (Shops, Services, Restaurants, Property, Rentals, Buy & Sell, Jobs, Events) via one polymorphic table filtered by `module`.
+4. **Orders & Payments** — Orders, Bookings, Payments, Refunds.
+5. **Content & Growth** — Taxonomy (Categories/Sub/Cities/Areas), Blog, Banners, Offers/Coupons, Homepage Sections, Featured, Announcements, Reports.
+6. **Settings** — General, SEO, AI, Payments, Notifications, System, Admin Roles.
+
+Analytics is a tab inside Home + inline "Analytics" tabs on People/Business/Orders — not a separate silo (avoids duplicate charts).
+
+## 3. Home / Overview
+
+Single scrollable page, three bands:
+
+- **Band A — Today snapshot (StatCards).** GMV today, orders today, bookings today, new signups (customers + vendors), new listings, active users (24h), refunds pending, reports pending. Each card links to its filtered list.
+- **Band B — Work Queues (the real MVP value).** Cards showing *count + oldest age*: Vendor Approvals, Listing Reports, Review Reports, Refund Requests, KYC pending. Click → filtered queue with bulk actions.
+- **Band C — Trend strip.** 30-day sparkline for GMV, Orders, New Vendors, Active Users. Popular categories + Top vendors (this week). Growth Overview = WoW / MoM deltas.
+
+Revenue Summary = platform fees + subscription MRR + featured-listing spend, split by city. One number, one chart, drill-down to Payments.
+
+## 4. People
+
+- **Customers**: searchable table (phone/email/name), filters (city, signup date, orders count, blocked). Row → profile drawer with orders, reviews, reports filed, reports against. Actions: block/unblock, reset OTP throttle, soft-delete, impersonate-read-only (Super Admin only, audited).
+- **Vendors**: same shape, extra columns (module, plan, listings count, rating, verified). Row → vendor drawer with all listings, orders, payouts, staff, subscription. Actions: verify, suspend, unsuspend, change plan, transfer ownership.
+- **Vendor Approvals**: dedicated queue for `merchant.status = pending`. One-screen review: business info, KYC docs, GST, photos. Approve / Reject (reason template) / Request changes (sends WhatsApp). SLA badge (green <24h, red >48h).
+- **Staff**: platform staff (admins), NOT vendor staff. Invite by email, assign role + city scope. Vendor staff are managed inside each vendor drawer via `merchant_members`.
+- **Blocklist**: unified view of blocked customers + suspended vendors + banned devices/IPs (phase 2). Reason + expiry + audit trail.
+
+## 5. Business Management (polymorphic)
+
+One `AdminListingsTable` filtered by `module ∈ {shops, services, restaurants, property, rentals, buy_sell, jobs, events}`. Columns adapt to the module via a small config map — no per-vertical page.
+
+Universal columns: title, merchant, city/area, status (draft/pending/published/rejected/expired), created, views, leads, reports, rating. Module-specific columns (price, bedrooms, cuisine, salary…) pulled from `business_attributes` JSONB.
+
+Actions: publish, unpublish, reject (reason), feature, un-feature, edit, soft-delete, transfer to another merchant, re-index (rebuild `search_doc`).
+
+Bulk ops: publish/unpublish/feature/reject via checkbox + toolbar. Capped at 100 rows per bulk to protect DB.
+
+## 6. Orders & Payments
+
+- **Orders / Bookings**: unified table with `type` filter. Status timeline drawer (placed → confirmed → fulfilled → completed / cancelled). Admin can force-cancel, mark fulfilled (dispute resolution), attach note. No admin edit of line items — cancel + refund + re-create.
+- **Payments**: gateway-level view (Razorpay/UPI). Filters by status, method, gateway, city. Reconciliation flag: unmatched payments (received but no order) highlighted red.
+- **Refunds**: queue with SLA. Reason category (vendor-fault / customer-fault / platform-fault) drives who eats the cost. One-click refund via gateway; partial refunds allowed; auto-notify customer via WhatsApp.
+
+## 7. Content & Taxonomy
+
+- **Categories / Sub-categories**: tree editor, drag-reorder, per-module. Slug immutable after publish (SEO), display name editable. Icon + hero image + SEO fields (title, description, H1, FAQ answers for AnswerBlock).
+- **Cities / Areas**: seed for multi-city expansion. City = tenant boundary; Area = neighborhood inside a city. Both carry SEO fields + hero image; both feed the `search_doc` scope.
+- **Blog**: markdown/MDX editor, cover, author, tags, publish date, canonical URL, JSON-LD Article schema auto-generated. Draft → review → publish workflow (Content Manager drafts, Moderator+ publishes).
+- **Banners**: home hero + inline slots. Fields: image, headline, CTA, target URL, city scope, start/end date, priority. Preview on mobile + desktop before publish.
+- **Offers/Coupons (platform-wide)**: distinct from vendor coupons. Fields: code, discount, cap, per-user limit, city scope, module scope, dates. Vendor coupons are managed in the vendor dashboard and only listed read-only here.
+- **Homepage Sections**: drag-order the rails on the home page per city (e.g., "Trending Restaurants" above "New Properties"). Enable/disable, cap item count, pick data source (trending / editor's pick / manual).
+- **Featured Listings**: pool of paid or hand-curated featured items per city + module. Enforces slot cap (e.g., 6 per rail) and rotation.
+
+## 8. Reports & Moderation
+
+One `reports` table with `subject_type ∈ {user, vendor, listing, review}`. Single queue view, filter by type. Row drawer shows: subject snapshot, reporter, reason, prior reports on same subject, moderator notes. Actions: dismiss, warn, hide, remove, escalate. Every action → audit log + notify reporter + notify subject (when appropriate).
+
+Auto-flags feed the same queue: profanity, duplicate content, price outlier, review-velocity anomaly (phase 2 AI hooks).
+
+## 9. Analytics (inline, not siloed)
+
+- **Sales / Revenue**: GMV, take-rate revenue, subscription MRR, refund rate, AOV. Filters: city, module, date range. Cohort view (phase 2).
+- **Traffic**: sessions, uniques, top routes, source (organic / direct / referral / social). Uses lightweight self-hosted analytics (Plausible-style) — not Google Analytics — for privacy + speed.
+- **Popular Categories / Top Vendors**: leaderboards with WoW delta.
+- **Growth Overview**: signup funnel (visit → signup → first order), vendor funnel (signup → approved → first listing → first lead → first order), retention curves.
+
+All charts read from pre-aggregated daily rollup tables (`stats_daily_*`) — never live-aggregate from `orders` on page load.
+
+## 10. Marketing
+
+Same surface as Content & Growth for MVP: Homepage Sections, Featured, Coupons, Announcements (site-wide banner with dismiss + city scope). Push Notifications deferred to phase 2 (needs FCM + service worker + WhatsApp fallback logic).
+
+## 11. Settings
+
+- **General**: brand, support email/phone/WhatsApp, default city, timezone, currency, business hours.
+- **SEO**: default title/description templates, robots.txt toggles, sitemap regen trigger, `llms.txt` / `llms-full.txt` regen trigger, canonical host, verification tags.
+- **AI**: model selection per feature (description, review reply, moderation, search rewrite), monthly budget cap per feature, on/off flags. Cost dashboard.
+- **Payments**: active gateway, fee %, payout schedule, minimum payout, GST config.
+- **Notifications**: channel toggles (WhatsApp / SMS / Email / Push), per-event templates, quiet hours.
+- **System**: feature flags, maintenance mode (per city), cache invalidate, search re-index, rate-limit thresholds, `admin_audit_log` viewer.
+
+## 12. Admin Roles & Permissions
+
+Extend the 6-role model from the Auth blueprint. Admin sub-roles all sit under a single `platform_admin` umbrella in `user_roles`, differentiated by `scope` (`role`, `city_id`, `permissions[]`).
+
+| Role            | Scope       | Approve vendors | Publish content    | Refund  | Edit settings | Impersonate |
+| --------------- | ----------- | --------------- | ------------------ | ------- | ------------- | ----------- |
+| Super Admin     | All cities  | Yes             | Yes                | Yes     | Yes           | Read-only   |
+| City Admin      | Single city | Yes (own city)  | Yes (own city)     | Yes     | No            | No          |
+| Moderator       | City or all | No              | Blog/banner        | No      | No            | No          |
+| Content Manager | All cities  | No              | Draft only         | No      | SEO only      | No          |
+| Support Staff   | All cities  | No              | No                 | Suggest | No            | No          |
+
+Enforcement: `has_role()` + `has_permission()` security-definer functions + RLS predicates that check `city_id`. Route-level guard in TanStack `_authenticated/admin/`; server functions re-check server-side.
+
+## 13. Data & Performance
+
+- **No new domain tables for admin** — admin reads existing tables (`merchants`, `listings`, `orders`, `reports`, `user_roles`) filtered by city + status.
+- **New admin-only tables**: `admin_audit_log`, `stats_daily_*` rollups, `homepage_sections`, `banners`, `platform_coupons`.
+- Every list query paginates (cursor), every chart hits a rollup, no `SELECT *`. Bulk actions run through a queued server function, not inline.
+
+## 14. MVP Cut-Line
+
+**Ship P0:**
+- Home overview (StatCards + Vendor Approval + Reports + Refunds queues)
+- People: Customers, Vendors, Vendor Approval, Blocklist
+- Business: unified listings table with publish/unpublish/reject/feature
+- Orders + Refunds queue
+- Content: Categories, Cities/Areas, Banners, Blog, Platform Coupons, Homepage Sections
+- Reports queue
+- Settings: General, SEO, Notifications
+- Roles: Super Admin + City Admin + Moderator (Content Manager, Support Staff = phase 2)
+- `admin_audit_log` from day one
+
+**Defer to P1/P2:** cohort analytics, push notifications, impersonation, auto-moderation AI, IP/device banlist, reconciliation dashboard, AI cost dashboard.
+
+## 15. Pre-Build Checklist
+
+- [ ] Admin routes live under `src/routes/_authenticated/admin/` with `has_role('platform_admin')` guard.
+- [ ] Every admin server function calls `requireSupabaseAuth` and re-checks role + city scope.
+- [ ] `admin_audit_log` migration exists BEFORE any write action ships.
+- [ ] `AdminListingsTable` is the single table component reused across all 8 verticals.
+- [ ] City filter wired into every query, chart, export from day one (multi-city ready).
+- [ ] All charts read from `stats_daily_*` rollups, never live aggregates.
+- [ ] Bulk actions capped and queued.
+- [ ] Mobile layout verified for Approvals, Reports, Refunds.
+- [ ] No admin route indexed (`robots: noindex` in `head()`).
