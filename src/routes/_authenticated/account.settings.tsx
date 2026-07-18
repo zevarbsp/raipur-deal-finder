@@ -93,7 +93,7 @@ function SettingsPage() {
 
   const del = useMutation({
     mutationFn: async () => {
-      await deleteFn({ data: undefined });
+      await deleteFn();
     },
     onSuccess: async () => {
       await supabase.auth.signOut();
