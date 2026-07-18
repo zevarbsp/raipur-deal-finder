@@ -598,3 +598,142 @@ Button, IconButton, Link, Badge, Chip, Tag, Avatar, Rating, PriceBlock, OfferPil
 - Dark mode ships when 30% of DAU opt in — not before.
 - Motion budget: max 1 hero motion per screen.
 - Any new component must land in Storybook + tokens doc before use.
+
+
+---
+
+# Module Implementation Plan (Lightweight)
+
+Guiding rule: **one primitive per concept, per-module facets on top.** Every module below reuses `ListingCard`, `FilterSheet`, detail-page skeleton, review system, save/share, WhatsApp/Call CTAs, and the shared merchant graph. Only the *facets* (JSONB `business_attributes`) and *transactional* pieces differ.
+
+## Shared Foundation (built once, used by all)
+
+- **Entities:** `city`, `neighborhood`, `merchant`, `listing`, `media`, `review`, `save`, `claim`, `report`, `category`, `attribute_schema`, `lead_event`, `user`, `user_role`.
+- **Search:** single Postgres FTS index across `listing` + `blog` scoped by `city_id` and `module`. Trigram for typos. Vector embedding column reserved for phase 2 semantic search.
+- **Location:** every listing has `neighborhood_id` + `geog(point)`; distance is computed server-side, cached per session.
+- **Comms rail:** WhatsApp deep-link + Call + In-app inbox. Chat is one table (`thread`, `message`) shared by Buy&Sell, Services, Property, Rentals, Jobs — never per-module.
+- **Payments:** deferred to Phase 2 (Marketplace + QCommerce + Restaurants). Everything else is lead-gen only in MVP.
+- **Multi-city:** every query filters by `city_id` from URL slug (`/raipur/...`). Adding Bhilai = data insert, no code.
+
+## Module Matrix (MVP scope, essentials only)
+
+| Module | Core object | Txn in MVP? | Unique surfaces | Reuses |
+|---|---|---|---|---|
+| Shops (directory) | merchant + shop_category | No — lead-gen | Category chips (10 shop cats), storefront page | ListingCard, detail skeleton |
+| Marketplace | product + order | Phase 2 | Cart, Checkout, Orders, Wishlist | product = listing kind, reviews |
+| Quick Commerce | sku + slot | Phase 2 | Cart with delivery slot, dark-store inventory | Marketplace cart, orders |
+| Services | service_listing + booking_request | Lead-gen MVP, booking Phase 2 | Sub-service picker, at-home toggle, slot picker | detail skeleton, chat |
+| Property | property_listing | Lead-gen only | BHK/budget filters, floor plan, EMI calc | detail, chat, map |
+| Rentals | rental_listing + availability | Request-to-book MVP | Date picker, deposit block | detail, chat |
+| Buy & Sell | classified_listing | Never (P2P) | Negotiate chat, Featured boost, expiry | chat, ListingCard |
+| Restaurants | merchant + menu + table_slot | Table booking MVP, delivery Phase 2 | Menu tab, cuisine facets, dine-in booking | detail, reviews |
+| Jobs | job_listing + application | Apply MVP | JD, apply-with-profile, employer card | detail, chat |
+| Events | event_listing + ticket | Free RSVP MVP, paid Phase 2 | Date, venue, tiers, calendar | detail, share |
+| Offers | offer (belongs to merchant) | Claim → QR MVP | Countdown, redemption QR, T&Cs | OfferCard, detail |
+| Blog | article | n/a | Editorial + programmatic "Best of" | AnswerBlock, FAQ |
+
+## Module → Module Relationships
+
+```text
+merchant ──┬── shop (Shops)
+           ├── restaurant (Restaurants)
+           ├── service_listing (Services)
+           ├── product (Marketplace / QCommerce)
+           ├── property_listing (Property)
+           ├── rental_listing (Rentals)
+           ├── job_listing (Jobs)
+           ├── event_listing (Events)
+           └── offer (Offers) ── links to any of the above
+user ── save / review / claim / lead_event / order / application ── any listing
+blog.article ── links[] → any listing (drives internal linking + AI search)
+```
+
+One merchant can own listings across many modules. Vendor dashboard groups everything under that merchant, not per module.
+
+## Per-Module Notes
+
+### Shops (Directory)
+Flow: Home → Shop category → Neighborhood filter → Shop detail → Call/WhatsApp/Directions.
+Essentials: 10 seed categories, verified badge, hours, photos, offers rail on storefront.
+Skip: inventory, e-comm — that's Marketplace.
+
+### Marketplace (Amazon-style) — Phase 2
+Flow: Category → PLP → PDP → Cart → Checkout (address, COD/UPI) → Order tracking.
+Essentials: product variants, wishlist (reuses `save`), reviews (reuses `review`), single-vendor orders (no split-shipment in MVP).
+Skip: multi-warehouse, subscriptions, seller ratings v2.
+
+### Quick Commerce (Blinkit-style) — Phase 2
+Flow: Address gate → Category grid → Add to cart → Slot pick → Pay → Live status.
+Essentials: dark-store SKU inventory (per store, per pincode), 30–60 min slots, cart minimum, out-of-stock swap.
+Reuses Marketplace cart + orders; adds `store` + `inventory` tables.
+Skip: 10-min promise, rider app v1 — use manual dispatch board.
+
+### Services (Urban Company-style)
+MVP flow: Sub-service → Provider list (rating, distance, price-from) → Detail → **Request quote via WhatsApp** OR Book slot.
+Essentials: sub-service tree, at-home toggle, price-from, availability today badge, review + verified.
+Phase 2: in-app booking + payment + provider app.
+
+### Property
+Flow: Buy/Rent tab → City → Locality + BHK + Budget → PLP → Detail → Contact owner/agent (WhatsApp).
+Essentials: owner vs agent tag, floor plan image, EMI calc, similar properties.
+Skip: virtual tours, home-loan integrations in MVP.
+
+### Rentals
+Flow: Category → Date range → PLP → Detail → Request-to-book (WhatsApp confirm).
+Essentials: availability calendar, deposit breakdown, pickup/delivery flag.
+Skip: instant book, insurance — Phase 2.
+
+### Buy & Sell (OLX-style)
+Flow: Category → PLP → Detail → **Chat / Call / WhatsApp** with negotiable price.
+Essentials: post-in-60s flow (photo → category → price → locality → publish), 30-day expiry, Featured boost (paid), report/block.
+Guardrails: rate-limit posts, phone-verified sellers only, image moderation.
+
+### Restaurants
+MVP: menu (image + PDF), photos, reviews, **table booking request** (date/time/party → WhatsApp confirm), offers.
+Phase 2: online ordering (reuses Marketplace cart), live queue.
+
+### Jobs
+Flow: Role/locality → PLP → JD → Apply (attach profile or resume URL) → Employer inbox.
+Essentials: role taxonomy, experience/salary filters, employer verification, similar jobs.
+Skip: assessments, ATS.
+
+### Events
+Flow: This week → Detail → RSVP (free) or "Get tickets" (external link MVP) → Add to calendar.
+Essentials: date/venue/tiers, organiser card, share.
+Phase 2: paid ticketing + QR check-in.
+
+### Offers
+Attach to any merchant/listing. Types: flat, %, BOGO, coupon-code.
+Flow: Offer detail → Claim → QR + code → Show at store → Merchant marks redeemed (WhatsApp link).
+Essentials: expiry countdown, per-user claim cap, redemption log.
+
+### Blog
+Two article kinds: **editorial** (hand-written) and **programmatic** ("Best X in Y neighborhood" auto-assembled from listings + reviews, human-approved before publish).
+Every article ends with FAQ + AnswerBlock + internal links → listings. Feeds `llms-full.txt`.
+
+## User Flows (essentials only)
+
+- **Discover → Convert (all modules):** Home → Category → Listing detail → Call/WhatsApp/Save. ≤ 3 taps.
+- **Vendor onboarding:** Phone OTP → Business name + category + locality + photos → Publish (auto-unverified) → KYC later.
+- **Claim your business:** Detail page → Claim → OTP to listed phone OR document upload → Admin verify → Dashboard access.
+- **Review:** Only after `lead_event` (call/WA click/claim/order). Prevents fake reviews.
+- **Search:** Single box, scope chip, NL parser ("plumber near me under 500") → filters.
+
+## Scalability Notes
+
+- Every module ships as `src/modules/<name>/` with its own routes, server functions, and Zod schemas. Cross-module code lives only in `src/modules/_shared/`.
+- Facets stored as `business_attributes JSONB` with per-category Zod schema — new sub-vertical = new schema, no migration.
+- Search, chat, reviews, save, offers, media, leads are **shared services** — never re-implemented per module.
+- City is always a URL param + query filter — never a subdomain, never a build.
+- Feature flags gate Phase 2 modules (Marketplace, QCommerce, Restaurant ordering, Paid events) so they can ship dark.
+
+## Phase Sequencing
+
+1. **P0 (foundation):** shared entities, auth, search, ListingCard, detail skeleton, reviews, save, offers, WhatsApp/Call, blog.
+2. **P1 (lead-gen modules):** Shops, Services, Property, Rentals, Restaurants (info+table), Jobs, Events (free), Buy&Sell.
+3. **P2 (transactional):** Marketplace, Quick Commerce, Restaurant ordering, Paid events, Services in-app booking.
+4. **P3:** Multi-city expansion, semantic search, vendor app.
+
+## Anti-scope (explicitly out of MVP)
+
+Multi-warehouse logistics, rider app, in-app video calls, AI chatbots per vendor, loyalty points, wallet, subscriptions, virtual tours, home-loan brokerage, ATS, ticket scanning hardware.
