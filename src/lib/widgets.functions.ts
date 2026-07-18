@@ -11,7 +11,6 @@ export type SidebarWidget = {
   subtitle: string | null;
   enabled: boolean;
   position: number;
-  config: Record<string, unknown>;
 };
 
 function publicClient() {
@@ -34,7 +33,7 @@ export const listActiveWidgets = createServerFn({ method: "GET" }).handler(async
   const supabase = publicClient();
   const { data, error } = await supabase
     .from("sidebar_widgets")
-    .select("id, key, title, subtitle, enabled, position, config")
+    .select("id, key, title, subtitle, enabled, position")
     .eq("enabled", true)
     .order("position", { ascending: true })
     .limit(6);
@@ -53,7 +52,7 @@ export const listAllWidgets = createServerFn({ method: "GET" })
     if (!isAdmin) throw new Error("Forbidden");
     const { data, error } = await context.supabase
       .from("sidebar_widgets")
-      .select("id, key, title, subtitle, enabled, position, config")
+      .select("id, key, title, subtitle, enabled, position")
       .order("position", { ascending: true });
     if (error) throw error;
     return (data ?? []) as SidebarWidget[];
