@@ -48,6 +48,7 @@ import { Route as AuthenticatedVendorOnboardingRouteImport } from './routes/_aut
 import { Route as AuthenticatedShopsNewRouteImport } from './routes/_authenticated/shops.new'
 import { Route as AuthenticatedAdminWidgetsRouteImport } from './routes/_authenticated/admin.widgets'
 import { Route as AuthenticatedAdminApplicationsRouteImport } from './routes/_authenticated/admin.applications'
+import { Route as AuthenticatedAccountWishlistRouteImport } from './routes/_authenticated/account.wishlist'
 import { Route as AuthenticatedAccountAddressesRouteImport } from './routes/_authenticated/account.addresses'
 import { Route as AuthenticatedVendorShopsIdRouteImport } from './routes/_authenticated/vendor.shops.$id'
 import { Route as AuthenticatedAdminApplicationsIdRouteImport } from './routes/_authenticated/admin.applications.$id'
@@ -251,6 +252,12 @@ const AuthenticatedAdminApplicationsRoute =
     path: '/admin/applications',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAccountWishlistRoute =
+  AuthenticatedAccountWishlistRouteImport.update({
+    id: '/wishlist',
+    path: '/wishlist',
+    getParentRoute: () => AuthenticatedAccountRoute,
+  } as any)
 const AuthenticatedAccountAddressesRoute =
   AuthenticatedAccountAddressesRouteImport.update({
     id: '/addresses',
@@ -304,6 +311,7 @@ export interface FileRoutesByFullPath {
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
+  '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRouteWithChildren
   '/admin/widgets': typeof AuthenticatedAdminWidgetsRoute
   '/shops/new': typeof AuthenticatedShopsNewRoute
@@ -346,6 +354,7 @@ export interface FileRoutesByTo {
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
+  '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRouteWithChildren
   '/admin/widgets': typeof AuthenticatedAdminWidgetsRoute
   '/shops/new': typeof AuthenticatedShopsNewRoute
@@ -391,6 +400,7 @@ export interface FileRoutesById {
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
   '/_authenticated/account/addresses': typeof AuthenticatedAccountAddressesRoute
+  '/_authenticated/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/_authenticated/admin/applications': typeof AuthenticatedAdminApplicationsRouteWithChildren
   '/_authenticated/admin/widgets': typeof AuthenticatedAdminWidgetsRoute
   '/_authenticated/shops/new': typeof AuthenticatedShopsNewRoute
@@ -436,6 +446,7 @@ export interface FileRouteTypes {
     | '/services/$slug'
     | '/shops/$slug'
     | '/account/addresses'
+    | '/account/wishlist'
     | '/admin/applications'
     | '/admin/widgets'
     | '/shops/new'
@@ -478,6 +489,7 @@ export interface FileRouteTypes {
     | '/services/$slug'
     | '/shops/$slug'
     | '/account/addresses'
+    | '/account/wishlist'
     | '/admin/applications'
     | '/admin/widgets'
     | '/shops/new'
@@ -522,6 +534,7 @@ export interface FileRouteTypes {
     | '/services/$slug'
     | '/shops/$slug'
     | '/_authenticated/account/addresses'
+    | '/_authenticated/account/wishlist'
     | '/_authenticated/admin/applications'
     | '/_authenticated/admin/widgets'
     | '/_authenticated/shops/new'
@@ -830,6 +843,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminApplicationsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/account/wishlist': {
+      id: '/_authenticated/account/wishlist'
+      path: '/wishlist'
+      fullPath: '/account/wishlist'
+      preLoaderRoute: typeof AuthenticatedAccountWishlistRouteImport
+      parentRoute: typeof AuthenticatedAccountRoute
+    }
     '/_authenticated/account/addresses': {
       id: '/_authenticated/account/addresses'
       path: '/addresses'
@@ -856,11 +876,13 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAccountRouteChildren {
   AuthenticatedAccountAddressesRoute: typeof AuthenticatedAccountAddressesRoute
+  AuthenticatedAccountWishlistRoute: typeof AuthenticatedAccountWishlistRoute
   AuthenticatedAccountIndexRoute: typeof AuthenticatedAccountIndexRoute
 }
 
 const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
   AuthenticatedAccountAddressesRoute: AuthenticatedAccountAddressesRoute,
+  AuthenticatedAccountWishlistRoute: AuthenticatedAccountWishlistRoute,
   AuthenticatedAccountIndexRoute: AuthenticatedAccountIndexRoute,
 }
 
