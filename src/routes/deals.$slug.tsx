@@ -139,7 +139,7 @@ function DealDetail() {
             What you get
           </h3>
           <ul className="space-y-3">
-            {deal.perks.map((p) => (
+            {deal.perks.map((p: string) => (
               <li key={p} className="flex items-start gap-3">
                 <span
                   className="mt-2 size-1.5 shrink-0 rounded-full bg-accent"
@@ -189,7 +189,7 @@ function DealDetail() {
             Terms & conditions
           </h3>
           <ul className="space-y-2 text-xs leading-relaxed text-muted-foreground">
-            {deal.terms.map((t) => (
+            {deal.terms.map((t: string) => (
               <li key={t}>· {t}</li>
             ))}
           </ul>
