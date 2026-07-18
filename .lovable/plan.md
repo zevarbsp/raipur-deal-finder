@@ -737,3 +737,168 @@ Every article ends with FAQ + AnswerBlock + internal links → listings. Feeds `
 ## Anti-scope (explicitly out of MVP)
 
 Multi-warehouse logistics, rider app, in-app video calls, AI chatbots per vendor, loyalty points, wallet, subscriptions, virtual tours, home-loan brokerage, ATS, ticket scanning hardware.
+
+
+---
+
+# Auth, Roles & Permissions Architecture (Lightweight)
+
+Guiding rule: **one identity, many roles.** A single `auth.users` row can hold Customer + Vendor + Staff roles simultaneously. Roles live in `user_roles` (never on profile). RLS enforces everything.
+
+## Authentication Methods (MVP)
+
+| Method | Primary use | Provider | Notes |
+|---|---|---|---|
+| **Mobile OTP (phone)** | Default for customers & vendors | Supabase Phone Auth (MSG91 SMS gateway India) | Primary rail — Tier-2 users have phone, not email |
+| **Google** | Fast desktop sign-in | Lovable-brokered Google OAuth | One tap; auto-links to phone if same number verified later |
+| **Email + Password** | Admins & power vendors | Supabase Email | HIBP leaked-password check ON; email verification required |
+| **Forgot Password** | Email accounts only | `resetPasswordForEmail` → `/reset-password` | Phone accounts recover via new OTP |
+| **WhatsApp OTP** | Phase 2 upgrade | Gupshup/MSG91 WA template | Same flow, cheaper delivery |
+
+**Session:** Supabase JWT, 1h access + 30d refresh, auto-rotate. Bearer attached to server functions via `functionMiddleware`. `onAuthStateChange` wired once in `__root.tsx`. Sign-out cancels queries → clears cache → `signOut()` → replace-navigate to `/auth`.
+
+**Account linking:** Same verified phone or email = same `auth.users` row. Never create duplicate accounts on second provider.
+
+**No-login browsing:** All listings, phone numbers, WhatsApp CTAs are visible without login. Login is required only for: save, review, claim offer, chat, post classified, book/order, vendor dashboard.
+
+## Roles (single enum, single table)
+
+```text
+app_role enum:
+  customer          -- default on signup
+  vendor_owner      -- owns a merchant
+  vendor_staff      -- works on a merchant, scoped by merchant_id
+  delivery_partner  -- Phase 2 (Marketplace/QCommerce)
+  city_admin        -- scoped to city_id (moderation, KYC)
+  super_admin       -- full platform
+```
+
+Tables:
+- `user_roles (user_id, role, scope_id?, unique(user_id, role, scope_id))` — `scope_id` = `merchant_id` for staff, `city_id` for city_admin, null for others.
+- `has_role(user_id, role, scope_id?)` — SECURITY DEFINER function used in every RLS policy (avoids recursion).
+
+Every new user auto-gets `customer` role via trigger on `auth.users` insert. Vendor role is granted only after Claim/Onboarding approval by city_admin. Admin roles are granted via SQL only (never through UI).
+
+## Feature × Role Matrix (essentials)
+
+| Surface | Customer | Vendor Owner | Vendor Staff | City Admin | Super Admin |
+|---|---|---|---|---|---|
+| Browse, search, view detail | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Save, review (post-lead), claim offer, chat | ✓ | ✓ | — | ✓ | ✓ |
+| Orders/Bookings (own) | ✓ | — | — | — | — |
+| Business profile edit | — | own | own (limited) | any in city | any |
+| Listings/products/services CRUD | — | own | own | flag/remove | any |
+| Offers CRUD | — | own | own | flag | any |
+| Leads inbox, reviews reply | — | own | own | — | — |
+| Analytics | — | own | own (read) | city aggregate | global |
+| User management | — | — | — | view + suspend | full |
+| Vendor approval / KYC | — | — | — | own city | any |
+| Category & taxonomy | — | — | — | — | ✓ |
+| Content (blog, editorial) | — | — | — | own city | ✓ |
+| Feature flags, rate limits | — | — | — | — | ✓ |
+
+## Permissions (CRUD verbs per role)
+
+Convention: **View / Create / Edit / Delete / Approve / Manage**.
+
+- **Customer:** View public data; Create reviews, saves, claims, orders, bookings, classified listings (own); Edit/Delete own only; no Approve; Manage own profile.
+- **Vendor Owner:** All Customer perms + Create/Edit/Delete listings/offers/products/services **for own merchant**; Reply to reviews on own merchant; Manage staff (invite/remove) on own merchant; View own analytics.
+- **Vendor Staff:** View + Create + Edit on assigned merchant; Cannot Delete listings, cannot manage staff, cannot access billing.
+- **City Admin:** View all in scope city; Edit/flag content in city; Approve vendor claims + KYC in city; Suspend users in city; Cannot change platform config.
+- **Super Admin:** All of the above, all cities; Manages roles, categories, feature flags, rate limits, secrets rotation requests.
+- **Delivery Partner (P2 placeholder):** View assigned orders; Update status; No access to other data.
+
+## Ownership Rules (enforced in RLS)
+
+- Merchant-owned rows: `merchant_id IN (SELECT merchant_id FROM merchant_members WHERE user_id = auth.uid())`.
+- User-owned rows (reviews, saves, orders, classifieds, applications): `user_id = auth.uid()`.
+- City-scoped rows: `city_id = ANY(SELECT scope_id FROM user_roles WHERE user_id = auth.uid() AND role = 'city_admin')` OR `has_role(auth.uid(),'super_admin')`.
+- Public read tables (listings, reviews, blog): `TO anon, authenticated USING (status = 'published')`. Owner sees own drafts via second policy `USING (user_id = auth.uid())`.
+- Write policies always separate from read; never rely on RLS alone — Zod-validate every server-fn input.
+
+## Session Security
+
+- JWT in `localStorage` (Supabase default); httpOnly cookie mirror for SSR reads via `@supabase/ssr` (already scaffolded).
+- Refresh rotation on every use; revoke on password change and manual sign-out.
+- `getUser()` (not `getSession()`) for any server-side identity trust decision.
+- Sensitive actions (change phone, add staff, delete listing, admin actions) require **re-auth OTP** if last auth > 30 min ago.
+- Multi-device: allowed; per-device session list visible in Account → Security; "Sign out other devices" button.
+- Auto-logout after 60 days inactive.
+
+## OTP Verification Rules
+
+- 6-digit numeric, 5-min TTL, single-use.
+- Same phone: max 3 OTP requests / 15 min, 10 / day.
+- Max 5 wrong attempts → 30-min cooldown.
+- Never surface "user exists" vs "user new" on OTP request — enumeration-safe.
+- Phone change flow: OTP to OLD number + OTP to NEW number (dual-verify).
+
+## Basic Rate Limiting (server-side, per user + per IP)
+
+| Action | Limit |
+|---|---|
+| OTP request | 3 / 15min / phone, 20 / hour / IP |
+| Login attempt (email) | 5 / 15min then captcha |
+| Review submit | 3 / day / user, 1 per merchant |
+| Claim business | 2 / day / user |
+| Classified post | 5 / day / user (verified phone) |
+| WhatsApp CTA click | 30 / min / IP (bot guard) |
+| Report/Flag | 10 / day / user |
+| Contact form / lead | 5 / hour / IP per merchant |
+
+Implementation: Postgres table `rate_limit(key, window_start, count)` with `check_rate_limit()` SECURITY DEFINER function called from every mutating server-fn.
+
+## Vendor Onboarding & Approval Flow
+
+1. Phone OTP → auto `customer` role.
+2. "List your business" → 5-step form (name, category, locality, hours, photos).
+3. Row inserted in `merchant` with `status='pending'`; grants `vendor_owner` role scoped to that merchant immediately (so they can edit while pending).
+4. City Admin sees pending queue → verifies (call/doc) → `status='approved'` → listing goes public.
+5. Rejected → vendor gets reason via WhatsApp + email; can resubmit.
+6. Claim existing business: OTP to listed phone OR document upload → same admin queue.
+
+## Route Protection Map
+
+- `src/routes/*` — public (listings, blog, detail, auth pages).
+- `src/routes/_authenticated/*` — signed-in only (saved, orders, bookings, profile, notifications).
+- `src/routes/_authenticated/vendor/*` — additional `beforeLoad` checks `vendor_owner` OR `vendor_staff` role; scopes queries to merchant.
+- `src/routes/_authenticated/admin/*` — checks `city_admin` OR `super_admin`.
+- `/reset-password` — public (required for email recovery).
+- All API server-fns use `requireSupabaseAuth` middleware except explicit public reads.
+
+## Notifications (auth-adjacent essentials)
+
+Channels: WhatsApp (primary), Push (PWA), In-app inbox, Email (transactional only).
+Triggers: OTP, order status, booking confirmed, review reply, claim approved, offer expiring, price drop on saved.
+User controls: per-channel toggle in Account → Notifications; regulatory ones (OTP, order) non-optional.
+
+## Multi-City Readiness
+
+- Every user has a `preferred_city_id` on `profile` (nullable, defaults from IP geo).
+- `city_admin` role's `scope_id` = city_id → single admin per city, easily forkable.
+- No subdomains, no per-city builds — city is a URL param + query filter.
+- Adding Bhilai/Bilaspur = insert city row + assign admin. Zero code.
+
+## What We Deliberately Skip (MVP)
+
+- MFA/TOTP (offer to admins only, Phase 2)
+- SSO/SAML
+- Fine-grained per-permission RBAC (verb×resource matrix) — the 6-role model is enough for 12 months
+- Passwordless magic links (OTP covers it)
+- Passkeys (Phase 2 when >5% desktop admin traffic)
+- Custom OAuth apps for third-party vendor tools
+- Impersonation ("Login as user") for support — replace with read-only support view
+
+## Pre-Build Checklist
+
+- [ ] Enable Lovable Cloud
+- [ ] Configure Supabase Auth: Phone (MSG91), Google, Email; HIBP on
+- [ ] Create `app_role` enum + `user_roles` + `has_role()` + trigger for default `customer`
+- [ ] Create `profiles` table (phone, name, avatar, preferred_city_id, language)
+- [ ] Create `merchant_members(merchant_id, user_id, role)` for staff scoping
+- [ ] Rate-limit table + function
+- [ ] `/auth`, `/auth/callback`, `/reset-password` routes (public)
+- [ ] `_authenticated` layout (integration-managed)
+- [ ] Root `onAuthStateChange` wired once
+- [ ] Sign-out hygiene helper
+- [ ] Admin bootstrap: seed first super_admin via SQL migration
