@@ -41,6 +41,7 @@ import { Route as BuySellSlugRouteImport } from './routes/buy-sell.$slug'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated/vendor'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedVendorShopsRouteImport } from './routes/_authenticated/vendor.shops'
 import { Route as AuthenticatedVendorOnboardingRouteImport } from './routes/_authenticated/vendor.onboarding'
 import { Route as AuthenticatedShopsNewRouteImport } from './routes/_authenticated/shops.new'
@@ -208,6 +209,11 @@ const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedVendorShopsRoute =
   AuthenticatedVendorShopsRouteImport.update({
     id: '/shops',
@@ -270,6 +276,7 @@ export interface FileRoutesByFullPath {
   '/services': typeof ServicesRouteWithChildren
   '/shops': typeof ShopsRouteWithChildren
   '/terms': typeof TermsRoute
+  '/account': typeof AuthenticatedAccountRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/vendor': typeof AuthenticatedVendorRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
@@ -310,6 +317,7 @@ export interface FileRoutesByTo {
   '/services': typeof ServicesRouteWithChildren
   '/shops': typeof ShopsRouteWithChildren
   '/terms': typeof TermsRoute
+  '/account': typeof AuthenticatedAccountRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/vendor': typeof AuthenticatedVendorRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
@@ -352,6 +360,7 @@ export interface FileRoutesById {
   '/services': typeof ServicesRouteWithChildren
   '/shops': typeof ShopsRouteWithChildren
   '/terms': typeof TermsRoute
+  '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/vendor': typeof AuthenticatedVendorRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
@@ -394,6 +403,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/shops'
     | '/terms'
+    | '/account'
     | '/profile'
     | '/vendor'
     | '/blog/$slug'
@@ -434,6 +444,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/shops'
     | '/terms'
+    | '/account'
     | '/profile'
     | '/vendor'
     | '/blog/$slug'
@@ -475,6 +486,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/shops'
     | '/terms'
+    | '/_authenticated/account'
     | '/_authenticated/profile'
     | '/_authenticated/vendor'
     | '/blog/$slug'
@@ -745,6 +757,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfileRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/account': {
+      id: '/_authenticated/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AuthenticatedAccountRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/vendor/shops': {
       id: '/_authenticated/vendor/shops'
       path: '/shops'
@@ -840,6 +859,7 @@ const AuthenticatedAdminApplicationsRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedVendorRoute: typeof AuthenticatedVendorRouteWithChildren
   AuthenticatedAdminApplicationsRoute: typeof AuthenticatedAdminApplicationsRouteWithChildren
@@ -848,6 +868,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedVendorRoute: AuthenticatedVendorRouteWithChildren,
   AuthenticatedAdminApplicationsRoute:
