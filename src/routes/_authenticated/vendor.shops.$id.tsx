@@ -54,7 +54,7 @@ import {
   updateMyShop,
 } from "@/lib/shops.functions";
 
-export const Route = createFileRoute("/_authenticated/vendor/shops/")({
+export const Route = createFileRoute("/_authenticated/vendor/shops/$id")({
   head: () => ({
     meta: [
       { title: "Edit business — Raipur Deal" },

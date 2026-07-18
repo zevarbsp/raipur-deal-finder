@@ -20,7 +20,7 @@ import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedVendorShopsRouteImport } from './routes/_authenticated/vendor.shops'
 import { Route as AuthenticatedShopsNewRouteImport } from './routes/_authenticated/shops.new'
-import { Route as AuthenticatedVendorShopsRouteImport } from './routes/_authenticated/vendor.shops.'
+import { Route as AuthenticatedVendorShopsIdRouteImport } from './routes/_authenticated/vendor.shops.$id'
 
 const ShopsRoute = ShopsRouteImport.update({
   id: '/shops',
@@ -77,10 +77,10 @@ const AuthenticatedShopsNewRoute = AuthenticatedShopsNewRouteImport.update({
   path: '/shops/new',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedVendorShopsRoute =
-  AuthenticatedVendorShopsRouteImport.update({
-    id: '/',
-    path: '/',
+const AuthenticatedVendorShopsIdRoute =
+  AuthenticatedVendorShopsIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
     getParentRoute: () => AuthenticatedVendorShopsRoute,
   } as any)
 
@@ -95,7 +95,7 @@ export interface FileRoutesByFullPath {
   '/shops/$slug': typeof ShopsSlugRoute
   '/shops/new': typeof AuthenticatedShopsNewRoute
   '/vendor/shops': typeof AuthenticatedVendorShopsRouteWithChildren
-  '/vendor/shops/': typeof AuthenticatedVendorShopsRoute
+  '/vendor/shops/$id': typeof AuthenticatedVendorShopsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -107,7 +107,8 @@ export interface FileRoutesByTo {
   '/deals/$slug': typeof DealsSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
   '/shops/new': typeof AuthenticatedShopsNewRoute
-  '/vendor/shops': typeof AuthenticatedVendorShopsRoute
+  '/vendor/shops': typeof AuthenticatedVendorShopsRouteWithChildren
+  '/vendor/shops/$id': typeof AuthenticatedVendorShopsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -122,7 +123,7 @@ export interface FileRoutesById {
   '/shops/$slug': typeof ShopsSlugRoute
   '/_authenticated/shops/new': typeof AuthenticatedShopsNewRoute
   '/_authenticated/vendor/shops': typeof AuthenticatedVendorShopsRouteWithChildren
-  '/_authenticated/vendor/shops/': typeof AuthenticatedVendorShopsRoute
+  '/_authenticated/vendor/shops/$id': typeof AuthenticatedVendorShopsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -137,7 +138,7 @@ export interface FileRouteTypes {
     | '/shops/$slug'
     | '/shops/new'
     | '/vendor/shops'
-    | '/vendor/shops/'
+    | '/vendor/shops/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -150,6 +151,7 @@ export interface FileRouteTypes {
     | '/shops/$slug'
     | '/shops/new'
     | '/vendor/shops'
+    | '/vendor/shops/$id'
   id:
     | '__root__'
     | '/'
@@ -163,7 +165,7 @@ export interface FileRouteTypes {
     | '/shops/$slug'
     | '/_authenticated/shops/new'
     | '/_authenticated/vendor/shops'
-    | '/_authenticated/vendor/shops/'
+    | '/_authenticated/vendor/shops/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -253,23 +255,23 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedShopsNewRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/vendor/shops/': {
-      id: '/_authenticated/vendor/shops/'
-      path: '/'
-      fullPath: '/vendor/shops/'
-      preLoaderRoute: typeof AuthenticatedVendorShopsRouteImport
+    '/_authenticated/vendor/shops/$id': {
+      id: '/_authenticated/vendor/shops/$id'
+      path: '/$id'
+      fullPath: '/vendor/shops/$id'
+      preLoaderRoute: typeof AuthenticatedVendorShopsIdRouteImport
       parentRoute: typeof AuthenticatedVendorShopsRoute
     }
   }
 }
 
 interface AuthenticatedVendorShopsRouteChildren {
-  AuthenticatedVendorShopsRoute: typeof AuthenticatedVendorShopsRoute
+  AuthenticatedVendorShopsIdRoute: typeof AuthenticatedVendorShopsIdRoute
 }
 
 const AuthenticatedVendorShopsRouteChildren: AuthenticatedVendorShopsRouteChildren =
   {
-    AuthenticatedVendorShopsRoute: AuthenticatedVendorShopsRoute,
+    AuthenticatedVendorShopsIdRoute: AuthenticatedVendorShopsIdRoute,
   }
 
 const AuthenticatedVendorShopsRouteWithChildren =
