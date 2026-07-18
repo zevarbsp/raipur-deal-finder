@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as ShopsRouteImport } from './routes/shops'
 import { Route as DealsRouteImport } from './routes/deals'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
@@ -16,6 +17,11 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DealsSlugRouteImport } from './routes/deals.$slug'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 
+const ShopsRoute = ShopsRouteImport.update({
+  id: '/shops',
+  path: '/shops',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DealsRoute = DealsRouteImport.update({
   id: '/deals',
   path: '/deals',
@@ -50,6 +56,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/deals': typeof DealsRouteWithChildren
+  '/shops': typeof ShopsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/deals/$slug': typeof DealsSlugRoute
 }
@@ -57,6 +64,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/deals': typeof DealsRouteWithChildren
+  '/shops': typeof ShopsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/deals/$slug': typeof DealsSlugRoute
 }
@@ -66,20 +74,22 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/deals': typeof DealsRouteWithChildren
+  '/shops': typeof ShopsRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/deals/$slug': typeof DealsSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/deals' | '/profile' | '/deals/$slug'
+  fullPaths: '/' | '/auth' | '/deals' | '/shops' | '/profile' | '/deals/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/deals' | '/profile' | '/deals/$slug'
+  to: '/' | '/auth' | '/deals' | '/shops' | '/profile' | '/deals/$slug'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
     | '/deals'
+    | '/shops'
     | '/_authenticated/profile'
     | '/deals/$slug'
   fileRoutesById: FileRoutesById
@@ -89,10 +99,18 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   DealsRoute: typeof DealsRouteWithChildren
+  ShopsRoute: typeof ShopsRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/shops': {
+      id: '/shops'
+      path: '/shops'
+      fullPath: '/shops'
+      preLoaderRoute: typeof ShopsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/deals': {
       id: '/deals'
       path: '/deals'
@@ -164,6 +182,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   DealsRoute: DealsRouteWithChildren,
+  ShopsRoute: ShopsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -81,8 +81,8 @@ function ShopsPage() {
 
   const setSearch = (patch: Partial<typeof search>) =>
     navigate({
-      search: (prev) => {
-        const next = { ...prev, ...patch };
+      search: (prev: typeof search) => {
+        const next: typeof search = { ...prev, ...patch };
         (Object.keys(next) as (keyof typeof next)[]).forEach((k) => {
           if (!next[k]) delete next[k];
         });
