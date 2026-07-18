@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -173,9 +173,17 @@ function ProfilePage() {
         )}
 
         <Button
-          type="button"
+          asChild
           variant="outline"
           className="mt-6 w-full h-12 rounded-2xl"
+        >
+          <Link to="/vendor">Vendor dashboard</Link>
+        </Button>
+
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-3 w-full h-12 rounded-2xl"
           onClick={handleSignOut}
         >
           Sign out
