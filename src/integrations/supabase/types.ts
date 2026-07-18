@@ -91,6 +91,7 @@ export type Database = {
           city: string
           cover_image_url: string | null
           created_at: string
+          deleted_at: string | null
           description: string | null
           email: string | null
           facets: Json
@@ -120,6 +121,7 @@ export type Database = {
           city?: string
           cover_image_url?: string | null
           created_at?: string
+          deleted_at?: string | null
           description?: string | null
           email?: string | null
           facets?: Json
@@ -149,6 +151,7 @@ export type Database = {
           city?: string
           cover_image_url?: string | null
           created_at?: string
+          deleted_at?: string | null
           description?: string | null
           email?: string | null
           facets?: Json
