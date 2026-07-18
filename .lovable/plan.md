@@ -902,3 +902,158 @@ User controls: per-channel toggle in Account → Notifications; regulatory ones 
 - [ ] Root `onAuthStateChange` wired once
 - [ ] Sign-out hygiene helper
 - [ ] Admin bootstrap: seed first super_admin via SQL migration
+
+
+---
+
+# Search & Discovery Architecture (Lightweight)
+
+Guiding rule: **one index, one search box, per-module facets.** Never a separate search per vertical.
+
+## Universal Search Model
+
+Single Postgres table `search_doc` (materialized from all modules) with columns:
+`id, module, city_id, neighborhood_id, title, subtitle, body, category, price_num, rating, geog(point), status, boost, updated_at, tsv (tsvector), embedding (vector, P2)`.
+
+- Populated via `AFTER INSERT/UPDATE` triggers on each source table (listing/product/service/property/rental/classified/restaurant/job/event/offer/article).
+- `tsv` = weighted FTS: `A` title, `B` category+neighborhood, `C` body. English + Devanagari + trigram (`pg_trgm`) for typos + Hindi transliteration.
+- Query pipeline: **exact prefix → FTS + trigram → embedding (P2) → boost by (distance, rating, verified, freshness, paid boost)**.
+- One SQL function `search(q, city, module?, filters?, near?, limit, offset)` returns paginated results in <100ms for 100k rows.
+
+## The Single Search Box
+
+Always visible: top of home, sticky on scroll, bottom-nav FAB on mobile opens full-screen.
+Structure: `[scope chip ▾] [ input ] [ mic ] [ ✕ ]`.
+- **Scope chip:** All (default), Shops, Food, Services, Property, Rentals, Buy/Sell, Jobs, Events, Offers, Blog. Persists per session.
+- **NL parser (lightweight, no LLM in MVP):** rules for `near me`, `under ₹X`, `open now`, `in <neighborhood>`, `top rated`, cuisine words → converts to filters. LLM parser is P2 fallback.
+- **Empty state:** Recent · Trending · Popular categories · "Try 'plumber near me'".
+
+## Instant Search (mobile-first)
+
+- Debounce 150ms, cancel in-flight on new keystroke.
+- Server returns **grouped results**: top 3 per module + "See all in <module>" link.
+- Result row: thumbnail · title · module tag · one meta line (distance • rating • ₹).
+- ≤ 8 rows above the fold; virtualize the rest.
+- Zero layout shift — reserve row heights via skeleton.
+- Keyboard: ↑↓ Enter Esc; Tab cycles scope chips.
+
+## Suggestions
+
+Three tiers, merged and deduped:
+1. **Recent** (last 10 per device, localStorage; synced to server when signed in).
+2. **Popular** (7-day rolling top queries per city; cached hourly).
+3. **Autocomplete** (title-prefix from `search_doc`, city-scoped).
+Also surface **entity chips** — "Restaurants in Shankar Nagar", "Plumbers open now" — that pre-apply filters instead of running a text query.
+
+## Voice Search (P2 placeholder)
+
+Web Speech API on mic tap → transcribes → runs same NL parser. Hindi + English locales. No custom model.
+
+## AI Search Ready (from day 1)
+
+- Every commercial page ships **AnswerBlock** (structured Q→A block) + **FAQ schema**.
+- `llms.txt` at root + `llms-full.txt` (auto-generated nightly, lists all public URLs with 1-line descriptions).
+- JSON-LD per page type: LocalBusiness / Restaurant / Product / Service / RealEstateListing / JobPosting / Event / Offer / Article / BreadcrumbList / FAQPage / Review / AggregateRating.
+- Semantic HTML, H1 per page, canonical URL, hreflang (`en`, `hi`).
+- No JS-only content — SSR every listing card, price, phone, hours.
+- Stable URLs: `/raipur/<module>/<category>/<slug>` — never hash routes, never query-only pages.
+- Public API endpoint `/api/public/search.json?q=...&city=raipur` for AI crawler ingestion (rate-limited, safe columns only).
+
+## Filters (per-module, shared UI)
+
+Shared shell: bottom-sheet on mobile, left-rail on desktop, applied-chips row above results, "Apply (N results)" sticky button, "Clear all" link, remembered per user per module.
+
+Universal filters:
+- **Category** (per module taxonomy)
+- **Location:** City → Area → Locality → Landmark → Pincode (cascading)
+- **Distance:** Any / 1 / 3 / 5 / 10 km (needs geo permission)
+- **Price:** slider + preset chips (₹ / ₹₹ / ₹₹₹ / ₹₹₹₹)
+- **Rating:** 4.5+ / 4+ / 3.5+
+- **Open Now** (uses `hours` JSONB + `now() at time zone 'Asia/Kolkata'`)
+- **Verified** toggle
+- **Availability:** date/time picker for Services/Rentals/Restaurants/Events
+- **Sort:** Recommended (default), Nearest, Top rated, Newest, Price ↑↓, Most reviewed
+
+Per-module extras (already defined in Module Plan): BHK, cuisine, veg/non-veg, experience level, condition, etc.
+
+URL contract: every filter is a search param via `zodValidator + fallback` (never `.catch`), so results are shareable and back-button works.
+
+## Local Search Hierarchy
+
+`city → area → locality → landmark → pincode` stored as normalized rows.
+- Every listing has `city_id + neighborhood_id + landmark_id? + pincode? + geog(point)`.
+- URL slug always includes city + optional neighborhood: `/raipur/shankar-nagar/salons`.
+- "Near me" prompts geolocation once; falls back to selected neighborhood; falls back to city centroid.
+- Landmark search ("near Magneto Mall") uses trigram match on `landmark.name` → radius query.
+- Pincode filter maps pincode → set of neighborhoods (Raipur has ~40 pincodes).
+
+## Discovery Surfaces
+
+All powered by materialized views refreshed every 15 min; no live compute.
+
+- **Trending** — most-viewed listings in last 24h per module, per city. Editorial pin option.
+- **Nearby** — geo-sorted from user pin; hides if geo denied.
+- **Featured** — paid + editorial pick; capped at 3 per rail, always labeled.
+- **Recommended** — MVP: same-category as last viewed + high rating. P2: embedding similarity.
+- **Recently viewed** — localStorage (device) + `user_events` (signed-in), last 20, deduped.
+- **Similar listings** — on detail pages: same category + neighborhood + ±30% price band, exclude current.
+
+## Ranking Signal Weights (v1)
+
+```text
+score = 1.0 * text_rank
+      + 0.6 * (rating - 3)
+      + 0.4 * log(reviews + 1)
+      + 0.8 * verified_flag
+      + 0.5 * open_now
+      + 0.7 * (1 / (1 + distance_km))
+      + 0.4 * freshness_decay(updated_at)
+      + boost_paid (capped at +0.5, labeled)
+```
+All weights live in one config row (`ranking_weights`) so tuning is a UPDATE, not a deploy.
+
+## Performance Budgets
+
+- Search TTFB ≤ 200ms P95 up to 100k docs (single Postgres, GIN + GiST indexes).
+- Result JSON ≤ 15KB per page (20 items).
+- Full-screen search route ≤ 60KB JS incremental.
+- Cache: CDN caches anonymous search JSON for 30s per (q, city, filters); user-personalized results bypass cache.
+
+## Analytics (search-specific, essentials only)
+
+Events: `search_submitted (q, scope, city, has_geo)`, `search_result_click (rank, module, id)`, `search_zero_result (q)`, `filter_applied (key, value)`, `sort_changed`, `voice_used`.
+Weekly report: top 100 queries, top 20 zero-result queries → editorial team fills gaps (creates missing listings or Best-of articles).
+
+## Anti-Abuse
+
+- Per-IP 60 queries/min; per-user 200/min.
+- Query length capped at 100 chars.
+- Reject `<script`, control chars server-side.
+- Zero-result spam (>50/day from same IP with random strings) → soft-block.
+
+## Multi-City Readiness
+
+City is a mandatory param on every search call. Adding Bhilai = insert `city` row + seed listings; the search function, indexes, and UI unchanged. No per-city index, no per-city deploy.
+
+## What We Deliberately Skip (MVP)
+
+- Elasticsearch / Meilisearch / Algolia — Postgres FTS + trigram covers first 100k listings and first 3 cities.
+- Vector search (P2 when >200k docs OR AI Overview traffic > 10%).
+- Personalized ranking model (P3, needs signal volume first).
+- Query rewriting via LLM at request time (cost + latency; use rule-based NL parser).
+- Voice search custom model — Web Speech API is enough.
+- Saved searches with alerts (P2).
+
+## Pre-Build Checklist (Search module)
+
+- [ ] `search_doc` table + triggers from every source table
+- [ ] GIN index on `tsv`, GiST on `geog`, btree on `(city_id, module, status)`
+- [ ] `search()` SQL function with pagination + filters
+- [ ] `/api/public/search.json` server route (rate-limited)
+- [ ] Global `<SearchBar>` component + full-screen route `/search`
+- [ ] `zodValidator` search params on listing routes (q, filters, sort, page)
+- [ ] Rule-based NL parser (`near me`, `under X`, `open now`, `in <hood>`)
+- [ ] Recent / Popular / Trending materialized views + hourly refresh
+- [ ] Analytics events wired
+- [ ] `llms.txt` + `llms-full.txt` generator (nightly cron via `pg_net` → server route)
+- [ ] JSON-LD emitters for LocalBusiness / Product / Restaurant / Property / Job / Event / Offer / Article
