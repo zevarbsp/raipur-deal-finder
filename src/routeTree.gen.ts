@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ShopsRouteImport } from './routes/shops'
 import { Route as ServicesRouteImport } from './routes/services'
+import { Route as SearchRouteImport } from './routes/search'
 import { Route as RestaurantsRouteImport } from './routes/restaurants'
 import { Route as RentalsRouteImport } from './routes/rentals'
 import { Route as PropertyRouteImport } from './routes/property'
@@ -45,6 +46,11 @@ const ShopsRoute = ShopsRouteImport.update({
 const ServicesRoute = ServicesRouteImport.update({
   id: '/services',
   path: '/services',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RestaurantsRoute = RestaurantsRouteImport.update({
@@ -185,6 +191,7 @@ export interface FileRoutesByFullPath {
   '/property': typeof PropertyRouteWithChildren
   '/rentals': typeof RentalsRouteWithChildren
   '/restaurants': typeof RestaurantsRoute
+  '/search': typeof SearchRoute
   '/services': typeof ServicesRouteWithChildren
   '/shops': typeof ShopsRouteWithChildren
   '/profile': typeof AuthenticatedProfileRoute
@@ -213,6 +220,7 @@ export interface FileRoutesByTo {
   '/property': typeof PropertyRouteWithChildren
   '/rentals': typeof RentalsRouteWithChildren
   '/restaurants': typeof RestaurantsRoute
+  '/search': typeof SearchRoute
   '/services': typeof ServicesRouteWithChildren
   '/shops': typeof ShopsRouteWithChildren
   '/profile': typeof AuthenticatedProfileRoute
@@ -243,6 +251,7 @@ export interface FileRoutesById {
   '/property': typeof PropertyRouteWithChildren
   '/rentals': typeof RentalsRouteWithChildren
   '/restaurants': typeof RestaurantsRoute
+  '/search': typeof SearchRoute
   '/services': typeof ServicesRouteWithChildren
   '/shops': typeof ShopsRouteWithChildren
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
@@ -273,6 +282,7 @@ export interface FileRouteTypes {
     | '/property'
     | '/rentals'
     | '/restaurants'
+    | '/search'
     | '/services'
     | '/shops'
     | '/profile'
@@ -301,6 +311,7 @@ export interface FileRouteTypes {
     | '/property'
     | '/rentals'
     | '/restaurants'
+    | '/search'
     | '/services'
     | '/shops'
     | '/profile'
@@ -330,6 +341,7 @@ export interface FileRouteTypes {
     | '/property'
     | '/rentals'
     | '/restaurants'
+    | '/search'
     | '/services'
     | '/shops'
     | '/_authenticated/profile'
@@ -360,6 +372,7 @@ export interface RootRouteChildren {
   PropertyRoute: typeof PropertyRouteWithChildren
   RentalsRoute: typeof RentalsRouteWithChildren
   RestaurantsRoute: typeof RestaurantsRoute
+  SearchRoute: typeof SearchRoute
   ServicesRoute: typeof ServicesRouteWithChildren
   ShopsRoute: typeof ShopsRouteWithChildren
 }
@@ -378,6 +391,13 @@ declare module '@tanstack/react-router' {
       path: '/services'
       fullPath: '/services'
       preLoaderRoute: typeof ServicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/restaurants': {
@@ -709,6 +729,7 @@ const rootRouteChildren: RootRouteChildren = {
   PropertyRoute: PropertyRouteWithChildren,
   RentalsRoute: RentalsRouteWithChildren,
   RestaurantsRoute: RestaurantsRoute,
+  SearchRoute: SearchRoute,
   ServicesRoute: ServicesRouteWithChildren,
   ShopsRoute: ShopsRouteWithChildren,
 }
