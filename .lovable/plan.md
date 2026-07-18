@@ -1603,3 +1603,208 @@ Enforcement: `has_role()` + `has_permission()` security-definer functions + RLS 
 - [ ] Bulk actions capped and queued.
 - [ ] Mobile layout verified for Approvals, Reports, Refunds.
 - [ ] No admin route indexed (`robots: noindex` in `head()`).
+
+---
+
+# Payments, Orders & Wallet Architecture (Lightweight)
+
+Goal: one payments spine that serves every vertical (Marketplace, Q-Commerce, Restaurants, Services, Property, Rentals, Events) without duplicating gateway code, ledger logic, or reconciliation. Money is always a double-entry ledger, orders/bookings share a single lifecycle, and the vendor payout runs on the same rails.
+
+## 1. Principles
+
+- **One gateway abstraction, one PSP.** Razorpay (UPI + Cards + Netbanking + Wallets) as the sole PSP for MVP. Wrap it behind `PaymentProvider` interface so a second PSP can slot in without touching business code.
+- **Money lives in a ledger, not on the order row.** Every rupee flows through `ledger_entries` (double-entry: debit + credit, always balanced). Order/wallet balances are derived views over the ledger, never mutated directly.
+- **Orders and Bookings are the same table with a `type` discriminator.** Same lifecycle, same payment flow, same refund flow. Vertical-specific fields live in JSONB.
+- **Idempotency everywhere.** Every payment intent, refund, and payout carries an `idempotency_key`; the PSP webhook is the source of truth, not the client callback.
+- **Server-verified prices.** Client never sends amount; server recomputes from cart + coupon + shipping and creates the intent. Coupon apply is a server function.
+- **PII minimization.** No card PAN, no CVV, no UPI PIN ever touches our servers. Tokens only.
+
+## 2. Payment Methods (MVP)
+
+Razorpay Standard Checkout handles all four methods on one screen — we don't build per-method UI:
+- UPI (Intent + Collect + QR) — primary rail; ~70% of Tier-2 volume expected.
+- Credit / Debit Card — tokenized via Razorpay's TokenHQ (RBI-mandated); no PAN on our servers.
+- Net Banking — 50+ banks via Razorpay.
+- Wallets — Paytm/PhonePe/Amazon Pay via Razorpay (external wallets, distinct from our internal wallet).
+- **Cash on Delivery (P2):** flag on order, no payment intent, settlement recorded manually on delivery. Requires delivery integration → deferred.
+
+## 3. Orders & Bookings — Unified Model
+
+Single `orders` table with `type ∈ {product, quick_commerce, restaurant, service_booking, property_visit, event_ticket, rental}`. Vertical facets in `order_attributes` JSONB (table booking time, delivery slot, visit datetime, event seat).
+
+### Lifecycle (state machine, one for all types)
+
+```
+draft → pending_payment → paid → confirmed → fulfilled → completed
+                    ↘ failed        ↘ cancelled ↘ refunded
+                                    ↘ returned → refunded
+```
+
+- `draft`: cart snapshot, no payment intent yet.
+- `pending_payment`: intent created at PSP.
+- `paid`: PSP webhook `payment.captured` received + signature verified.
+- `confirmed`: vendor accepted (auto for products, manual for bookings/services).
+- `fulfilled`: delivered / service done / visit completed / event attended.
+- `completed`: fulfilled + review window closed (T+7). Locks refunds.
+- `cancelled` / `returned` / `refunded`: terminal; only ledger entries after.
+
+Cancellation windows (configurable per module in admin Settings):
+- Products/Q-Commerce: before `confirmed` = free; after = vendor discretion.
+- Restaurant/Property Visit: T-2h cutoff.
+- Event tickets: T-24h cutoff, partial refund grid.
+- Service bookings: vendor-defined.
+
+### Order surfaces (customer)
+
+- **Place Order**: single-page checkout — Address → Slot/Time (if applicable) → Coupon → Pay. No account required to reach checkout; OTP at pay-click if not signed in.
+- **Order Details**: header (status, ETA), timeline, items, price breakdown (subtotal, discount, delivery, tax, total), vendor block with WhatsApp CTA, invoice download.
+- **Order Tracking**: status timeline; for Q-Commerce/delivery, live status only (rider tracking = P2).
+- **Order History**: filter by status, type, date. Reorder button (P2).
+- **Cancel / Return / Refund**: single "Get help" drawer with reason picker → creates `support_ticket` + optional refund request; no separate flows.
+- **Invoice**: server-generated PDF (GST-compliant), signed URL, downloadable from order + emailed on `paid`.
+
+### Bookings
+
+Same lifecycle, extra fields in `order_attributes`:
+- **Service Booking**: `service_id`, `slot_start`, `slot_end`, `address`.
+- **Restaurant Booking**: `party_size`, `slot_start`, special_requests. Usually zero-amount → skips PSP, goes straight to `confirmed`.
+- **Property Visit**: `listing_id`, `visit_at`. Zero-amount + lead handoff to vendor.
+- **Event Booking**: `event_id`, `ticket_tier`, `qty`, seat map (P2). Paid; QR ticket on `paid`.
+
+Zero-amount bookings still flow through the same state machine — just skip `pending_payment`.
+
+## 4. Wallet (thin, ledger-backed)
+
+Wallet is not a separate service — it is a set of accounts in the same ledger.
+
+Account types per user: `wallet_cash` (refunds, real money, withdrawable = false in MVP), `wallet_cashback` (promotional, expires 90d), `wallet_referral` (referral rewards, min-spend gated). Balance = sum of ledger entries per account.
+
+Essential features only:
+- **Cashback**: credited on `completed` per campaign rule (e.g., "5% up to ₹50 on first Q-Commerce order").
+- **Referral Rewards**: referrer + referee both credited when referee's first order hits `completed`. Anti-abuse: same device fingerprint / phone dedupe.
+- **Refund Balance**: refunds default to original payment method; user can opt "refund to wallet" for instant credit (we hold the float).
+- **Wallet History / Transactions**: paginated list of ledger entries filtered to the user's wallet accounts. Filters: type (credit/debit), source (cashback/referral/refund/spend), date.
+
+Wallet apply at checkout: max `min(balance, order_total × 20%)` cap on cashback wallet, no cap on cash wallet. Server-enforced.
+
+**Withdrawal to bank / UPI = P2.** Requires KYC + payout license considerations; not in MVP.
+
+## 5. Coupons
+
+Two coupon owners, one apply flow:
+- **Platform coupons** (admin): festival offers, city launch, category-wide. Fields: code, discount (% / flat), max discount, min cart, per-user cap, total cap, city scope, module scope, dates, stackable flag.
+- **Business coupons** (vendor): merchant-scoped code in vendor dashboard. Same schema + `merchant_id`.
+
+Apply: single `applyCoupon` server fn validates code against cart, returns discount + reason if rejected. Only one coupon per order in MVP (stacking rules deferred). Applied discount is recorded as a ledger entry (`discount_expense` account) so P&L stays clean.
+
+## 6. Vendor Payments (Payouts)
+
+- **Earnings** = sum of ledger credits to `merchant_receivable` account.
+- **Commission**: taken as a ledger split on `paid`. Default 8% (configurable per module + per merchant in admin). Recorded as debit to `merchant_receivable`, credit to `platform_revenue`.
+- **Settlement**: T+2 weekly batch by default (per-merchant configurable). Cron server route `/api/public/cron/settlements` (bearer-guarded) creates a Razorpay Route/Payout transfer per eligible merchant, records ledger entries, marks orders `settled`.
+- **Transaction History (vendor)**: filtered ledger view — earnings, commission, refunds, adjustments, payouts.
+- **Minimum payout**: ₹500. Below threshold rolls to next cycle.
+- **Payout on hold**: KYC incomplete, active dispute, or fraud flag.
+
+## 7. Customer Payment Surfaces
+
+- **Payment History**: unified list of paid orders + wallet credits/debits.
+- **Saved Payment Methods**: card tokens via Razorpay TokenHQ; UPI VPAs opt-in save. Never store PAN or CVV. Delete = revoke token.
+- **Download Invoice**: same signed-URL PDF as order screen.
+
+## 8. Admin Surfaces (extends Admin Dashboard blueprint)
+
+- **Payment Monitoring**: live table of last 24h intents, filters (status, method, gateway, city). Failure-rate widget with alert threshold.
+- **Refund Management**: queue with SLA + reason category (vendor-fault / customer-fault / platform-fault) driving who eats the cost. One-click refund via PSP (partial supported). Auto-notify customer via WhatsApp on complete.
+- **Settlement Management**: upcoming payouts (dry-run), executed payouts, failures with retry. Manual hold/release. Ledger explorer with entry search.
+- **Commission Settings**: per-module default + per-merchant override + campaign windows (e.g., "0% commission for new restaurants for 60 days").
+- **Reconciliation view**: PSP settlements vs internal ledger; mismatched entries flagged red.
+
+## 9. Data Model (thin, ledger-first)
+
+Tables (public schema, RLS + `GRANT`s):
+- `orders` — one row per order/booking, cart snapshot + `type` + `order_attributes` JSONB.
+- `order_items` — line items (products/tickets/services).
+- `payment_intents` — one per PSP attempt; `provider`, `provider_ref`, `status`, `idempotency_key`, raw response.
+- `refund_requests` → `refunds` — request + PSP execution.
+- `ledger_accounts` — enum (user_wallet_cash, user_wallet_cashback, user_wallet_referral, merchant_receivable, platform_revenue, platform_discount_expense, psp_clearing, gst_payable, refund_payable).
+- `ledger_entries` — `id, account_id, order_id?, refund_id?, payout_id?, amount, direction (dr/cr), currency, created_at`. **Immutable**: no UPDATE, no DELETE — only INSERT. Reversals = new opposite entry.
+- `coupons` + `coupon_redemptions` — apply audit + per-user cap enforcement.
+- `payouts` — vendor settlement batches; PSP transfer ref.
+- `saved_payment_methods` — PSP token refs only.
+- `webhook_events` — raw PSP payloads, dedup by `event_id`; ledger writes idempotent on this.
+- Reuses `admin_audit_log` from Admin blueprint for every manual money action.
+
+Balances are views:
+- `v_user_wallet_balance` = sum of entries per user × account.
+- `v_merchant_balance_due` = merchant_receivable sum − payouts sum.
+- `v_platform_pnl` = platform_revenue − platform_discount_expense − refund losses.
+
+## 10. Security
+
+- **PCI scope zero.** All card data via Razorpay Checkout iframe; we never see PAN/CVV. RBI TokenHQ for saved cards.
+- **Webhook verification.** HMAC-SHA256 signature check on Razorpay webhook, timing-safe compare, replay window ≤ 5 min. `webhook_events.event_id` unique to dedupe.
+- **Signature-verified refunds and payouts.** Every PSP call carries `idempotency_key`; every callback verified before ledger write.
+- **Server-side amount enforcement.** Client never dictates price, discount, or refund amount. Server recomputes.
+- **Fraud prevention (MVP heuristics, not ML):**
+  - Velocity: max 5 orders / hour / user, max 3 failed payments / hour / device.
+  - New-account gates: first order ≤ ₹2,000 unless phone+email verified.
+  - Coupon abuse: per-user cap + phone/device dedupe on referral credit.
+  - Amount anomaly: order > ₹10k → soft review flag on admin queue.
+  - Risk flag on `orders.risk_score`, cheap rules-based, room for ML in P2.
+- **RLS everywhere:** users see only their own orders/intents/ledger rows; vendors see only their own via `merchant_members`; admins gated by `has_role('platform_admin')` + city scope.
+- **Rate limits:** payment intent create ≤ 10/min/user, refund request ≤ 3/day/user, coupon apply ≤ 20/min/user.
+- **Audit logs:** every write (refund issued, commission change, payout retry, manual ledger adjustment) → `admin_audit_log` with actor, before/after, reason.
+- **Secrets:** `RAZORPAY_KEY_ID` (client-safe), `RAZORPAY_KEY_SECRET` (server), `RAZORPAY_WEBHOOK_SECRET` (server). Rotatable.
+
+## 11. Server Functions & Routes (naming)
+
+Server functions (`createServerFn`, authenticated):
+- `createOrder.orders.functions.ts` — validates cart, creates order + `pending_payment`, returns Razorpay order id.
+- `applyCoupon.coupons.functions.ts`
+- `requestRefund.refunds.functions.ts`
+- `applyWallet.wallet.functions.ts`
+- `listMyOrders`, `getOrder`, `getInvoiceUrl`, `listWalletHistory`.
+
+Server routes (`/api/public/*`, signature-verified):
+- `POST /api/public/webhooks/razorpay` — sole source of truth for payment status changes.
+- `POST /api/public/cron/settlements` — bearer-guarded weekly payout batch.
+- `POST /api/public/cron/expire-cashback` — nightly expiry sweep.
+
+Admin server functions live under `admin.*` namespace, all re-check `has_role('platform_admin')` + city scope.
+
+## 12. MVP Cut-Line
+
+**Ship P0:**
+- Razorpay Checkout (UPI + Card + Netbanking + Wallet).
+- Unified `orders` + lifecycle + webhook + ledger.
+- Coupons (platform + business), single-coupon apply.
+- Wallet: cashback + refund balance + referral. Wallet apply at checkout.
+- Invoices (GST PDF), Payment History, Order History, Get-help drawer.
+- Vendor earnings view + T+2 weekly settlement + fixed commission %.
+- Admin: payment monitoring, refund queue, settlement runner, commission settings, ledger explorer.
+- Fraud v0: rate limits + velocity + amount anomaly flag.
+- Full webhook signature verification, immutable ledger, RLS on every table.
+
+**Defer to P1/P2:**
+- COD, wallet withdrawal, saved-UPI collect flow.
+- Rider tracking, live delivery ETA, tips.
+- Split payments (multi-vendor cart), partial payments, EMI.
+- ML fraud scoring, chargeback automation.
+- Multi-currency (multi-city expansion is still INR-only).
+- Loyalty tiers, referral leaderboards, gift cards.
+
+## 13. Pre-Build Checklist
+
+- [ ] `ledger_entries` migration lands FIRST; INSERT-only trigger + balance-check trigger (sum of entries per txn = 0).
+- [ ] `webhook_events` unique index on `event_id`; every ledger write keyed off it for idempotency.
+- [ ] `RAZORPAY_KEY_SECRET` + `RAZORPAY_WEBHOOK_SECRET` set via `add_secret` before any payment code ships.
+- [ ] Razorpay webhook endpoint deployed and its URL registered in Razorpay dashboard before enabling live keys.
+- [ ] All money-moving server fns carry `idempotency_key`; retry-safe.
+- [ ] Server recomputes price on `createOrder`; client-supplied amounts rejected.
+- [ ] Per-module cancellation/refund windows configurable in admin `Settings → Payments`.
+- [ ] Vendor payout gated on KYC-complete flag.
+- [ ] Fraud rate-limits wired into `createOrder`, `requestRefund`, `applyCoupon`.
+- [ ] Every admin money action writes to `admin_audit_log`.
+- [ ] RLS verified: user cannot read other users' orders/intents/ledger; vendor scoped by `merchant_members`.
+- [ ] Reconciliation report (PSP payout vs ledger) runnable on demand from Admin.
