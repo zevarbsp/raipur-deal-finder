@@ -41,3 +41,32 @@ export function slugify(input: string): string {
     .replace(/-+/g, "-")
     .slice(0, 80);
 }
+
+/** Bucket for merchant cover / gallery images. Private + RLS-scoped. */
+export const MERCHANT_MEDIA_BUCKET = "merchant-media";
+
+/** Signed-URL lifetime for stored merchant images (2 years — Supabase max). */
+export const MERCHANT_MEDIA_SIGNED_TTL = 60 * 60 * 24 * 365 * 2;
+
+/** Allowed image mime types for merchant uploads. */
+export const MERCHANT_IMAGE_MIME = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+] as const;
+
+/** Max upload size in bytes (mirrors storage RLS policy). */
+export const MERCHANT_IMAGE_MAX_BYTES = 3 * 1024 * 1024;
+
+/** Merchant vertical labels for UI. */
+export const VERTICAL_LABEL: Record<string, string> = {
+  shops: "Shop",
+  restaurants: "Restaurant",
+  services: "Service",
+  property: "Property",
+  rentals: "Rental",
+  marketplace: "Marketplace",
+  jobs: "Jobs",
+  events: "Event",
+};

@@ -16,8 +16,11 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ShopsSlugRouteImport } from './routes/shops.$slug'
 import { Route as DealsSlugRouteImport } from './routes/deals.$slug'
+import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated/vendor'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as AuthenticatedVendorShopsRouteImport } from './routes/_authenticated/vendor.shops'
 import { Route as AuthenticatedShopsNewRouteImport } from './routes/_authenticated/shops.new'
+import { Route as AuthenticatedVendorShopsRouteImport } from './routes/_authenticated/vendor.shops.'
 
 const ShopsRoute = ShopsRouteImport.update({
   id: '/shops',
@@ -53,16 +56,33 @@ const DealsSlugRoute = DealsSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => DealsRoute,
 } as any)
+const AuthenticatedVendorRoute = AuthenticatedVendorRouteImport.update({
+  id: '/vendor',
+  path: '/vendor',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedVendorShopsRoute =
+  AuthenticatedVendorShopsRouteImport.update({
+    id: '/shops',
+    path: '/shops',
+    getParentRoute: () => AuthenticatedVendorRoute,
+  } as any)
 const AuthenticatedShopsNewRoute = AuthenticatedShopsNewRouteImport.update({
   id: '/shops/new',
   path: '/shops/new',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedVendorShopsRoute =
+  AuthenticatedVendorShopsRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedVendorShopsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -70,9 +90,12 @@ export interface FileRoutesByFullPath {
   '/deals': typeof DealsRouteWithChildren
   '/shops': typeof ShopsRouteWithChildren
   '/profile': typeof AuthenticatedProfileRoute
+  '/vendor': typeof AuthenticatedVendorRouteWithChildren
   '/deals/$slug': typeof DealsSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
   '/shops/new': typeof AuthenticatedShopsNewRoute
+  '/vendor/shops': typeof AuthenticatedVendorShopsRouteWithChildren
+  '/vendor/shops/': typeof AuthenticatedVendorShopsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -80,9 +103,11 @@ export interface FileRoutesByTo {
   '/deals': typeof DealsRouteWithChildren
   '/shops': typeof ShopsRouteWithChildren
   '/profile': typeof AuthenticatedProfileRoute
+  '/vendor': typeof AuthenticatedVendorRouteWithChildren
   '/deals/$slug': typeof DealsSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
   '/shops/new': typeof AuthenticatedShopsNewRoute
+  '/vendor/shops': typeof AuthenticatedVendorShopsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -92,9 +117,12 @@ export interface FileRoutesById {
   '/deals': typeof DealsRouteWithChildren
   '/shops': typeof ShopsRouteWithChildren
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
+  '/_authenticated/vendor': typeof AuthenticatedVendorRouteWithChildren
   '/deals/$slug': typeof DealsSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
   '/_authenticated/shops/new': typeof AuthenticatedShopsNewRoute
+  '/_authenticated/vendor/shops': typeof AuthenticatedVendorShopsRouteWithChildren
+  '/_authenticated/vendor/shops/': typeof AuthenticatedVendorShopsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -104,9 +132,12 @@ export interface FileRouteTypes {
     | '/deals'
     | '/shops'
     | '/profile'
+    | '/vendor'
     | '/deals/$slug'
     | '/shops/$slug'
     | '/shops/new'
+    | '/vendor/shops'
+    | '/vendor/shops/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -114,9 +145,11 @@ export interface FileRouteTypes {
     | '/deals'
     | '/shops'
     | '/profile'
+    | '/vendor'
     | '/deals/$slug'
     | '/shops/$slug'
     | '/shops/new'
+    | '/vendor/shops'
   id:
     | '__root__'
     | '/'
@@ -125,9 +158,12 @@ export interface FileRouteTypes {
     | '/deals'
     | '/shops'
     | '/_authenticated/profile'
+    | '/_authenticated/vendor'
     | '/deals/$slug'
     | '/shops/$slug'
     | '/_authenticated/shops/new'
+    | '/_authenticated/vendor/shops'
+    | '/_authenticated/vendor/shops/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -189,12 +225,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DealsSlugRouteImport
       parentRoute: typeof DealsRoute
     }
+    '/_authenticated/vendor': {
+      id: '/_authenticated/vendor'
+      path: '/vendor'
+      fullPath: '/vendor'
+      preLoaderRoute: typeof AuthenticatedVendorRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/profile': {
       id: '/_authenticated/profile'
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof AuthenticatedProfileRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/vendor/shops': {
+      id: '/_authenticated/vendor/shops'
+      path: '/shops'
+      fullPath: '/vendor/shops'
+      preLoaderRoute: typeof AuthenticatedVendorShopsRouteImport
+      parentRoute: typeof AuthenticatedVendorRoute
     }
     '/_authenticated/shops/new': {
       id: '/_authenticated/shops/new'
@@ -203,16 +253,50 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedShopsNewRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/vendor/shops/': {
+      id: '/_authenticated/vendor/shops/'
+      path: '/'
+      fullPath: '/vendor/shops/'
+      preLoaderRoute: typeof AuthenticatedVendorShopsRouteImport
+      parentRoute: typeof AuthenticatedVendorShopsRoute
+    }
   }
 }
 
+interface AuthenticatedVendorShopsRouteChildren {
+  AuthenticatedVendorShopsRoute: typeof AuthenticatedVendorShopsRoute
+}
+
+const AuthenticatedVendorShopsRouteChildren: AuthenticatedVendorShopsRouteChildren =
+  {
+    AuthenticatedVendorShopsRoute: AuthenticatedVendorShopsRoute,
+  }
+
+const AuthenticatedVendorShopsRouteWithChildren =
+  AuthenticatedVendorShopsRoute._addFileChildren(
+    AuthenticatedVendorShopsRouteChildren,
+  )
+
+interface AuthenticatedVendorRouteChildren {
+  AuthenticatedVendorShopsRoute: typeof AuthenticatedVendorShopsRouteWithChildren
+}
+
+const AuthenticatedVendorRouteChildren: AuthenticatedVendorRouteChildren = {
+  AuthenticatedVendorShopsRoute: AuthenticatedVendorShopsRouteWithChildren,
+}
+
+const AuthenticatedVendorRouteWithChildren =
+  AuthenticatedVendorRoute._addFileChildren(AuthenticatedVendorRouteChildren)
+
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
+  AuthenticatedVendorRoute: typeof AuthenticatedVendorRouteWithChildren
   AuthenticatedShopsNewRoute: typeof AuthenticatedShopsNewRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
+  AuthenticatedVendorRoute: AuthenticatedVendorRouteWithChildren,
   AuthenticatedShopsNewRoute: AuthenticatedShopsNewRoute,
 }
 
