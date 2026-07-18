@@ -686,6 +686,281 @@ Preview mode: "Save as draft" for risky settings (SEO defaults, commission) with
 - [ ] Seed data: Raipur city + areas + Phase-1 categories + free/basic plans + default commission
 
 Ready to start Phase 1 settings scaffolding when you approve.
+
+---
+
+# Performance, Security & System Architecture (Lightweight)
+
+Goal: a single, boring, boring-on-purpose architecture that runs the whole platform on Lovable Cloud (Supabase + edge Workers + TanStack Start) with predictable p95 latency, defense-in-depth, and clean seams for multi-city, mobile app, and public API without a rewrite.
+
+Guiding principles:
+- **Edge-first SSR + RLS-first data.** All reads/writes flow through the same auth-attached client; RLS is the security floor.
+- **Rollups over raw queries.** Dashboards never touch event tables.
+- **Queues are decoupled, idempotent, retryable.** Every side-effect (email/SMS/WA/notification/image) is a job, not an inline call.
+- **Observability by default.** Structured logs + audit trails + health endpoints ship with Phase 1.
+- **Everything modular via feature flags + config.** Multi-city, i18n, public API are data flips, not rewrites.
+
+---
+
+## 1. System Topology
+
+```text
+ Client (React 19, TanStack Start, PWA)
+   │  HTTPS
+   ▼
+ Edge Worker (Cloudflare, TanStack SSR + server routes + server fns)
+   │       │            │
+   │       │            └─► Lovable AI Gateway (Gemini/Claude via LOVABLE_API_KEY)
+   │       └─► External providers (Razorpay, MSG91, Lovable Emails)
+   ▼
+ Supabase (Postgres + Auth + Storage + Realtime + pg_cron + pgvector)
+   │
+   └─► Rollup jobs, backups, WAL
+```
+
+One repo, one deploy. External services isolated behind interface modules (`PaymentProvider`, `WhatsAppProvider`, `SmsProvider`, `AiProvider`) — swappable without touching call sites.
+
+---
+
+## 2. Performance
+
+### Rendering
+- SSR for all indexable + first-visit routes (home, category, detail, blog).
+- CSR/streaming for dashboards + authed inboxes.
+- Route-level code splitting (TanStack auto); no exports of component functions.
+- Skeleton loaders < 100ms; suspense boundaries per data island.
+
+### Bundle & assets
+- JS budgets (CI-enforced): Home ≤ 180KB, Category ≤ 200KB, Detail ≤ 220KB gzip.
+- CSS budget ≤ 40KB per route.
+- Fonts: 1 family (Inter) + 1 display (Playfair) — WOFF2 subsets + `font-display: swap`, preload only above-the-fold weights.
+- Images: AVIF/WebP via Cloudflare Image Resizing, `srcset` + `sizes`, explicit width/height, `loading="lazy"` below fold, `fetchpriority="high"` + `<link rel="preload">` for LCP.
+- No layout shift: reserve space for cards, ratings, ads (CLS ≤ 0.05).
+
+### Data loading
+- Loaders + TanStack Query (`ensureQueryData` + `useSuspenseQuery`).
+- Pagination default: cursor-based (`?cursor=…&limit=20`) for lists → stable, index-friendly.
+- Infinite scroll on feed-like surfaces (Offers, Search) with `IntersectionObserver`; "Load more" button as accessible fallback.
+- Prefetch on link hover/focus (`preload: 'intent'`).
+- Debounce search input 250ms; abort in-flight via `AbortController`.
+
+### Caching layers
+| Layer | What | TTL |
+|---|---|---|
+| Browser | Static assets, hashed | 1 year immutable |
+| Browser | HTML shell | `no-store` (SSR fresh) |
+| Edge | Category/blog HTML | 60s stale-while-revalidate 5m |
+| Edge | `/api/public/*.json` (search, merchant, category) | 60s SWR 10m |
+| Server LRU | Settings, feature flags, taxonomies | 5m, invalidated by `settings_version` |
+| Client | TanStack Query | route-dependent |
+
+### Database
+- Every FK indexed. Composite indexes for hot filters: `(city_id, category_id, is_active, rating DESC)`, `(merchant_id, created_at DESC)`, `(city_id, area_id, category_id)`.
+- GIN on `search_doc.tsv` (FTS), `pg_trgm` on `name`, GIST on `geom` (PostGIS).
+- Partial indexes for `is_published=true`, `is_verified=true`.
+- Rollups (`stats_daily_*`) always keyed by `(date, city_id, scope_id)` — covering indexes.
+- Statement timeout 5s (10s for admin exports). Connection pooling via Supabase pgbouncer transaction mode.
+- p95 targets: read ≤ 100ms, write ≤ 200ms, search ≤ 200ms.
+
+### API optimization
+- Return only projected columns via typed selectors — never `select('*')` on hot paths.
+- Batch reads with `.in()`; N+1 caught in code review + query logger.
+- ETag on `/api/public/*.json` for conditional GET.
+- Compression: brotli (edge default), gzip fallback.
+
+---
+
+## 3. Security
+
+### AuthN
+- Supabase Auth: Mobile OTP (primary, Tier-2 fit) + Google + email/password.
+- OTP: 6 digits, 5 min TTL, 5 attempts/hour/phone, sliding lock 15 min after 5 fails, HMAC-signed to prevent enumeration.
+- Sessions: 1h access JWT + 30d rotating refresh, httpOnly + Secure + SameSite=Lax cookies via SSR.
+- `getUser()` (server-validated) for any trust decision; `getSession()` only for bearer attachment.
+- HIBP password check enabled; min 8 chars, mixed case + digit.
+
+### AuthZ
+- Roles: `customer`, `vendor_owner`, `vendor_staff`, `delivery_partner`, `city_admin`, `super_admin` — stored in `user_roles` (never on profile).
+- `has_role(uid, role)` SECURITY DEFINER; all RLS references it.
+- Merchant staff scoped via `merchant_members(merchant_id, user_id, role)` — RLS joins on this.
+- Public reads (listings, blog) via narrow `TO anon SELECT` policies on projected columns only.
+
+### API security
+- All writes behind `createServerFn` + `requireSupabaseAuth` or a server route with explicit signature/HMAC verification.
+- Zod validation on every input (`inputValidator`); reject unknown keys.
+- CSRF: SameSite=Lax cookies + server-fn RPC (custom content-type) blocks cross-origin form posts; explicit CSRF token for any raw HTML form.
+- XSS: React escaping by default; `DOMPurify` for any user-supplied HTML (blog comments deferred); CSP header (`default-src 'self'; img-src https: data:; script-src 'self' 'nonce-…'`).
+- SQL injection: Supabase client parameterizes; ban raw `.rpc()` string concat in code review.
+- Clickjacking: `X-Frame-Options: DENY` for authed routes.
+- Headers baseline: HSTS, X-Content-Type-Options, Referrer-Policy `strict-origin-when-cross-origin`, Permissions-Policy.
+
+### Rate limiting
+Token bucket per identity+action, stored in `rate_limits` table (or KV):
+| Action | Limit |
+|---|---|
+| OTP send | 5 / phone / hour, 20 / IP / hour |
+| Login attempt | 10 / IP / min |
+| Review post | 3 / user / merchant / day |
+| Lead / claim | 5 / user / hour |
+| Search | 60 / user / min |
+| Public API (`/api/public/*`) | 60 / IP / min |
+| Export | 10 / user / hour |
+| Settings write | 30 / admin / hour |
+
+### Audit & abuse
+- `admin_audit_log` (every admin write, immutable, 3y retention).
+- `security_events` (login, OTP fail, permission denied, rate-limited) → alerts via WhatsApp/email on threshold breach.
+- Content abuse: report queue + shadow-hide, image safety scan on upload (Phase 2).
+- Secrets in Lovable Secrets only; never in code, `.env`, or `platform_settings`.
+
+---
+
+## 4. File Storage (Supabase Storage)
+
+Buckets:
+| Bucket | Public | Purpose | Max size |
+|---|---|---|---|
+| `avatars` | public | user avatars | 2 MB |
+| `merchant-logos` | public | business logos | 2 MB |
+| `listing-photos` | public | product/service/property images | 8 MB |
+| `blog-media` | public | blog covers + inline | 8 MB |
+| `documents` | **private** | KYC, GST cert, invoices | 10 MB |
+| `exports` | **private** | generated CSV/XLSX/PDF | 25 MB |
+
+Rules:
+- Client uploads via signed URLs (never direct with service role).
+- Server-side: MIME + magic-byte check, dimension check, reject SVG on public buckets.
+- On upload → enqueue `image.process` job: strip EXIF, generate AVIF/WebP variants (thumb/card/hero), store paths in `media_assets`.
+- RLS on `storage.objects`: writer must own `merchant_id`; readers per bucket policy.
+- CDN: Cloudflare in front of Storage; 1y immutable cache with content-hash paths.
+
+---
+
+## 5. Background Jobs (queues)
+
+Simple, Postgres-native queue via `pg_boss` (or a `jobs` table + pg_cron worker on Phase 1) — no extra infra.
+
+Job types:
+- `email.send`, `sms.send`, `wa.send`, `push.send`
+- `notification.dispatch` (fan-out to channels via router)
+- `image.process` (variants + EXIF strip)
+- `search.reindex` (per merchant/listing)
+- `rollup.hourly`, `rollup.daily`
+- `sitemap.rebuild`, `llmstxt.rebuild`
+- `settlement.compute`, `payout.disburse`
+- `export.generate` (CSV/XLSX/PDF)
+- `cleanup.expired_otp`, `cleanup.old_events`
+
+Contract for every job:
+- Idempotency key (natural, e.g. `order_id+event`).
+- Exponential backoff (30s, 2m, 10m, 1h, 6h) up to 5 attempts.
+- Dead-letter table after max attempts → admin alert.
+- Priority levels: `critical` (OTP, payment) / `default` / `low` (rollups, exports).
+- Per-tenant concurrency cap to prevent noisy neighbors.
+
+---
+
+## 6. Error Handling & Observability
+
+### Client
+- Global error boundary + per-route `errorComponent` + `notFoundComponent`.
+- Friendly pages: 404 (search + popular categories), 500 (retry CTA + status link), 403, 429.
+- Errors reported via a `logs.error` server fn (no third-party dep in Phase 1); Sentry integration slot ready.
+
+### Server
+- Structured logs: `ts, level, request_id, actor_id, route, latency_ms, status, error_code, msg`.
+- Every request tagged with `x-request-id`; propagated to logs + client toast on error.
+- `activity_log` (user-facing actions: created listing, replied to review, updated profile) — 90d retention.
+- Provider errors mapped to internal error codes; raw provider payloads never leaked to client.
+
+### Health endpoints (public, unauthenticated, rate-limited)
+- `/api/public/health` — { app, db, storage, queue, providers } → 200/503.
+- `/api/public/health/db` — connection + simple query latency.
+- `/api/public/health/queue` — depth per priority.
+- Status page (Phase 2) reads these.
+
+---
+
+## 7. Backup & Recovery
+
+- **Database:** Supabase automated daily backups + 7d PITR (upgrade to 14d Phase 2). Monthly manual snapshot exported to cold storage (S3-compatible) via `pg_dump` job.
+- **Storage:** cross-region replication (Supabase-managed) + weekly manifest exported for reconciliation.
+- **Config:** `platform_settings` + `settings_audit` are part of DB backup; verified by restore drill quarterly.
+- **Restore runbook:** documented in `.lovable/runbooks/restore.md` — RPO ≤ 24h, RTO ≤ 4h.
+- **DR drill:** quarterly restore-to-staging; sign-off logged.
+
+---
+
+## 8. Monitoring & Alerting
+
+- Uptime: external ping on `/api/public/health` every 60s.
+- Metrics captured to `sys_metrics` (5-min rollup): p50/p95 latency per route cluster, error rate, queue depth, DB active connections, cache hit ratio.
+- Alerts (WhatsApp + email to on-call):
+  - Error rate > 2% for 5 min
+  - p95 latency > 800ms for 10 min
+  - Queue depth > 1000 or lag > 15 min
+  - Health endpoint 503
+  - Payment webhook failure > 3 in 10 min
+  - Auth failure spike (possible attack)
+- Weekly ops digest auto-generated from `sys_metrics` + `security_events`.
+
+---
+
+## 9. Future-Ready Seams
+
+| Capability | Ready because |
+|---|---|
+| **Multi-city** | `city_id` on every row; taxonomies + settings scoped; feature flag `modules.*` supports `allowed_cities[]`; disabled by default outside Raipur |
+| **Multi-language** | i18n keys wired (`en` shipped, `hi` scaffolded); `locale.*` settings; URL structure can accept `/hi/…` prefix without route rewrites |
+| **Mobile app** | Same server fns + `/api/public/*` JSON already power web; add mobile OAuth client id + push tokens table; UI shell shared via React Native (Phase 3) |
+| **Public API** | `/api/public/*` pattern established; add API-key table + per-key rate limits + docs (Phase 2) |
+| **AI services** | Lovable AI Gateway wired behind `AiProvider` interface; feature-flagged endpoints; budget cap in `ai.monthly_budget_inr` |
+
+---
+
+## 10. MVP Cut-Line
+
+**Ship in Phase 1:**
+- SSR + code splitting + image pipeline (Cloudflare resize) + CI perf budgets
+- Cursor pagination + prefetch + query cache
+- Full RLS + `has_role` + role-scoped server fns
+- OTP + Google + email/pw auth with HIBP + rate limits
+- CSP + secure headers + Zod on all inputs
+- Storage buckets + signed uploads + image.process job + EXIF strip
+- Postgres-native job queue + email/SMS/WA/notification/rollup jobs
+- Structured logs + activity_log + admin_audit_log + health endpoints
+- Daily DB backups + documented restore runbook
+- External uptime ping + basic alert rules
+
+**Defer:**
+- Sentry / OpenTelemetry (slots ready)
+- Public API keys + docs portal
+- Status page UI
+- pgvector semantic search
+- Full i18n content translation
+- Mobile app shell
+
+---
+
+## 11. Pre-Build Checklist
+
+- [ ] Perf budgets wired to CI (bundle size + Lighthouse)
+- [ ] Cloudflare image resize configured with allow-listed hosts
+- [ ] Index inventory approved for hot query patterns
+- [ ] RLS policy matrix reviewed per table (public/authenticated/role-scoped)
+- [ ] Rate-limit table + helper + per-action config
+- [ ] CSP + security headers middleware
+- [ ] Storage buckets created via tool + upload policies + `image.process` job
+- [ ] Job queue schema + worker + dead-letter + retry policy
+- [ ] Structured logger + request-id middleware
+- [ ] `admin_audit_log`, `activity_log`, `security_events` tables + RLS
+- [ ] Health endpoints + external uptime monitor
+- [ ] Backup verification + restore runbook drafted
+- [ ] Alerting recipients + thresholds signed off
+- [ ] Provider interfaces (`Payment`, `Sms`, `WhatsApp`, `Ai`) documented
+- [ ] Multi-city / i18n / public-API seams verified (data-only flips)
+
+Ready to start Phase 1 platform scaffolding when you approve.
 # Raipur Deal — Engineering Rulebook
 
 Single source of truth for every module. If a rule here conflicts with a casual convention someone brings in, this document wins. No code, no schema, no components — just the standards every future feature must pass.
