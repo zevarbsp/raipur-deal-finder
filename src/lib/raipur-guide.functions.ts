@@ -41,7 +41,35 @@ export type GuideReply = {
   kind: "results" | "empty" | "offtopic" | "error";
   message: string;
   merchants: GuideMerchant[];
+  places?: GuidePlace[];
   followup?: string;
+};
+
+export type GuidePlace = {
+  id: string;
+  slug: string;
+  name: string;
+  category: string;
+  description: string | null;
+  address: string | null;
+  distance_km: number | null;
+  google_maps_url: string | null;
+  lat: number | null;
+  lng: number | null;
+  best_time_to_visit: string | null;
+  opening_hours: string | null;
+  entry_fee: string | null;
+  parking_available: boolean;
+  family_friendly: boolean;
+  couple_friendly: boolean;
+  kids_friendly: boolean;
+  images: string[];
+  tags: string[];
+  nearby_restaurants: string[];
+  nearby_hotels: string[];
+  nearby_petrol_pump: string[];
+  nearby_atm: string[];
+  rating_avg: number;
 };
 
 // Domain keywords that keep the assistant scoped to Raipur / local commerce.
@@ -60,7 +88,30 @@ const TOPIC_KEYWORDS = [
   "car","bike","garage","mechanic","tyre","service centre","showroom",
   "mall","area","colony","road","nagar","chowk","tikrapara","pandri","telibandha",
   "shankar","civil lines","katora","samta","kachna","fafadih",
+  // places / travel
+  "visit","tourist","tourism","place","places","trip","weekend","outing","picnic","spot",
+  "waterfall","temple","hill","nature","adventure","kids","family","couple","romantic",
+  "sightseeing","destination","travel","getaway","monsoon","dam","lake","zoo","park",
+  "museum","heritage","historical","safari","wildlife","camping","fort","monastery",
+  "sirpur","barnawapara","gangrel","jatmai","ghatarani","chitrakote","mainpat","rajim",
+  "nandan","purkhouti","vivekananda","budha talab","kanger","tirathgarh","bastar",
 ];
+
+// Words that strongly signal the user wants places/destinations, not businesses.
+const PLACE_KEYWORDS = [
+  "visit","tourist","tourism","place","places","trip","weekend","outing","picnic","spot",
+  "waterfall","temple","hill","nature","adventure","kids","family","couple","romantic",
+  "sightseeing","destination","travel","getaway","monsoon","dam","lake","zoo","park",
+  "museum","heritage","historical","safari","wildlife","camping","fort","monastery",
+  "one day","one-day","weekend trip","day trip","near raipur","around raipur",
+  "sirpur","barnawapara","gangrel","jatmai","ghatarani","chitrakote","mainpat","rajim",
+  "nandan","purkhouti","vivekananda","budha talab","kanger","tirathgarh",
+];
+
+function wantsPlaces(q: string): boolean {
+  const s = q.toLowerCase();
+  return PLACE_KEYWORDS.some((k) => s.includes(k));
+}
 
 function isOnTopic(q: string): boolean {
   const s = q.toLowerCase();
@@ -69,6 +120,44 @@ function isOnTopic(q: string): boolean {
 
 function escapeLike(q: string) {
   return q.replace(/[%_,]/g, (m) => `\\${m}`);
+}
+
+const PLACE_COLS =
+  "id, slug, name, category, description, address, distance_km, google_maps_url, lat, lng, best_time_to_visit, opening_hours, entry_fee, parking_available, family_friendly, couple_friendly, kids_friendly, images, tags, nearby_restaurants, nearby_hotels, nearby_petrol_pump, nearby_atm, rating_avg";
+
+async function searchPlaces(q: string): Promise<GuidePlace[]> {
+  const supabase = publicClient();
+  const like = `%${escapeLike(q.trim())}%`;
+  const { data, error } = await supabase
+    .from("places")
+    .select(PLACE_COLS)
+    .or(
+      [
+        `name.ilike.${like}`,
+        `description.ilike.${like}`,
+        `category.ilike.${like}`,
+        `address.ilike.${like}`,
+      ].join(","),
+    )
+    .eq("is_published", true)
+    .order("sort_order", { ascending: true })
+    .order("distance_km", { ascending: true })
+    .limit(6);
+  if (error || !data) return [];
+  return data as unknown as GuidePlace[];
+}
+
+async function topPlaces(): Promise<GuidePlace[]> {
+  const supabase = publicClient();
+  const { data, error } = await supabase
+    .from("places")
+    .select(PLACE_COLS)
+    .eq("is_published", true)
+    .order("sort_order", { ascending: true })
+    .order("distance_km", { ascending: true })
+    .limit(6);
+  if (error || !data) return [];
+  return data as unknown as GuidePlace[];
 }
 
 async function searchMerchants(q: string): Promise<GuideMerchant[]> {
@@ -137,10 +226,25 @@ export const askRaipurGuide = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<GuideReply> => {
     const q = data.q;
 
-    // 1. Try direct merchant search
+    // 1. Places-first: if the query looks travel/tourist related, try places DB first.
+    if (wantsPlaces(q)) {
+      let places = await searchPlaces(q);
+      if (places.length === 0) places = await topPlaces();
+      if (places.length > 0) {
+        return {
+          kind: "results",
+          message: `Here are ${places.length} great place${places.length > 1 ? "s" : ""} to visit in and around Raipur.`,
+          merchants: [],
+          places,
+          followup: "Want nearby hotels, resorts or restaurants for any of these?",
+        };
+      }
+    }
+
+    // 2. Try direct merchant search
     let merchants = await searchMerchants(q);
 
-    // 2. Fallback: try category-name search
+    // 3. Fallback: try category-name search
     if (merchants.length === 0) {
       merchants = await searchByCategoryName(q);
     }
@@ -154,7 +258,21 @@ export const askRaipurGuide = createServerFn({ method: "POST" })
       };
     }
 
-    // 3. Nothing in DB — decide whether to refuse or lightly suggest
+    // 4. Nothing in businesses — try places as a safety net if on-topic
+    if (isOnTopic(q)) {
+      const places = await searchPlaces(q);
+      if (places.length > 0) {
+        return {
+          kind: "results",
+          message: `I found ${places.length} place${places.length > 1 ? "s" : ""} you may love to visit.`,
+          merchants: [],
+          places,
+          followup: "Want nearby hotels or restaurants around these places?",
+        };
+      }
+    }
+
+    // 5. Nothing in DB — decide whether to refuse or lightly suggest
     if (!isOnTopic(q)) {
       return {
         kind: "offtopic",
