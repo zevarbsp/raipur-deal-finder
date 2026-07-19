@@ -11,7 +11,7 @@ const tripQuery = (slug: string) =>
     staleTime: 60_000,
   });
 
-export const Route = createFileRoute("/trip/$slug")({
+export const Route = createFileRoute("/trip/")({
   loader: async ({ context, params }) => {
     const plan = await context.queryClient.ensureQueryData(tripQuery(params.slug));
     if (!plan) throw notFound();
