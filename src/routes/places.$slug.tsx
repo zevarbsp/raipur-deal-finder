@@ -8,6 +8,7 @@ import {
   Video, BookOpen, Utensils, Hotel as HotelIcon, ShoppingBag,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import type { PlaceCard } from "@/lib/places.functions";
 import {
   getPlaceBySlug,
   enrichPlaceAi,
@@ -355,7 +356,7 @@ function PlaceDetail() {
         <section className="border-t bg-background py-5">
           <h2 className="mb-2 px-5 text-sm font-semibold">Similar places</h2>
           <div className="scrollbar-hide -mx-5 flex gap-3 overflow-x-auto px-5">
-            {similar.map((s) => (
+            {(similar as PlaceCard[]).map((s) => (
               <Link key={s.id} to="/places/$slug" params={{ slug: s.slug }} className="w-56 shrink-0 overflow-hidden rounded-xl border bg-card">
                 <div className="aspect-[4/3] bg-muted">
                   {(s.cover_image || s.images?.[0]) && (
