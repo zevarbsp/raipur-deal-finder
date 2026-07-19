@@ -74,6 +74,120 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_activity_logs: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          diff: Json | null
+          entity_id: string | null
+          entity_type: string
+          id: string
+          ip: unknown
+          summary: string | null
+          user_agent: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          diff?: Json | null
+          entity_id?: string | null
+          entity_type: string
+          id?: string
+          ip?: unknown
+          summary?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          diff?: Json | null
+          entity_id?: string | null
+          entity_type?: string
+          id?: string
+          ip?: unknown
+          summary?: string | null
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
+      ai_conversation_logs: {
+        Row: {
+          created_at: string
+          id: string
+          latency_ms: number | null
+          messages: Json | null
+          mode: string | null
+          query: string | null
+          response: string | null
+          session_id: string | null
+          tokens_in: number | null
+          tokens_out: number | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          latency_ms?: number | null
+          messages?: Json | null
+          mode?: string | null
+          query?: string | null
+          response?: string | null
+          session_id?: string | null
+          tokens_in?: number | null
+          tokens_out?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          latency_ms?: number | null
+          messages?: Json | null
+          mode?: string | null
+          query?: string | null
+          response?: string | null
+          session_id?: string | null
+          tokens_in?: number | null
+          tokens_out?: number | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      ai_prompts: {
+        Row: {
+          active: boolean
+          content: string
+          created_at: string
+          created_by: string | null
+          id: string
+          key: string
+          notes: string | null
+          version: number
+        }
+        Insert: {
+          active?: boolean
+          content: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          key: string
+          notes?: string | null
+          version?: number
+        }
+        Update: {
+          active?: boolean
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          key?: string
+          notes?: string | null
+          version?: number
+        }
+        Relationships: []
+      }
       areas: {
         Row: {
           city: string
@@ -103,6 +217,57 @@ export type Database = {
           name?: string
           slug?: string
           sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      banners: {
+        Row: {
+          created_at: string
+          cta_label: string | null
+          deleted_at: string | null
+          enabled: boolean
+          end_at: string | null
+          id: string
+          image_url: string | null
+          placement: string
+          position: number
+          start_at: string | null
+          subtitle: string | null
+          target_url: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          cta_label?: string | null
+          deleted_at?: string | null
+          enabled?: boolean
+          end_at?: string | null
+          id?: string
+          image_url?: string | null
+          placement?: string
+          position?: number
+          start_at?: string | null
+          subtitle?: string | null
+          target_url?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          cta_label?: string | null
+          deleted_at?: string | null
+          enabled?: boolean
+          end_at?: string | null
+          id?: string
+          image_url?: string | null
+          placement?: string
+          position?: number
+          start_at?: string | null
+          subtitle?: string | null
+          target_url?: string | null
+          title?: string
           updated_at?: string
         }
         Relationships: []
@@ -188,6 +353,198 @@ export type Database = {
           sort_order?: number
           updated_at?: string
           vertical?: Database["public"]["Enums"]["vertical"]
+        }
+        Relationships: []
+      }
+      coupons: {
+        Row: {
+          code: string
+          created_at: string
+          deleted_at: string | null
+          discount_type: string
+          discount_value: number
+          enabled: boolean
+          expires_at: string | null
+          id: string
+          min_order: number | null
+          scope: Json
+          starts_at: string | null
+          updated_at: string
+          usage_limit: number | null
+          used_count: number
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          deleted_at?: string | null
+          discount_type?: string
+          discount_value?: number
+          enabled?: boolean
+          expires_at?: string | null
+          id?: string
+          min_order?: number | null
+          scope?: Json
+          starts_at?: string | null
+          updated_at?: string
+          usage_limit?: number | null
+          used_count?: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          deleted_at?: string | null
+          discount_type?: string
+          discount_value?: number
+          enabled?: boolean
+          expires_at?: string | null
+          id?: string
+          min_order?: number | null
+          scope?: Json
+          starts_at?: string | null
+          updated_at?: string
+          usage_limit?: number | null
+          used_count?: number
+        }
+        Relationships: []
+      }
+      export_jobs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          entity: string
+          file_url: string | null
+          finished_at: string | null
+          format: string
+          id: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          entity: string
+          file_url?: string | null
+          finished_at?: string | null
+          format?: string
+          id?: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          entity?: string
+          file_url?: string | null
+          finished_at?: string | null
+          format?: string
+          id?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      homepage_sections: {
+        Row: {
+          background: string | null
+          created_at: string
+          cta_label: string | null
+          cta_url: string | null
+          deleted_at: string | null
+          enabled: boolean
+          filters: Json
+          id: string
+          item_limit: number
+          key: string
+          layout: string
+          manual_items: Json
+          position: number
+          sort_by: string | null
+          source: string
+          subtitle: string | null
+          title: string | null
+          updated_at: string
+          visible_desktop: boolean
+          visible_mobile: boolean
+        }
+        Insert: {
+          background?: string | null
+          created_at?: string
+          cta_label?: string | null
+          cta_url?: string | null
+          deleted_at?: string | null
+          enabled?: boolean
+          filters?: Json
+          id?: string
+          item_limit?: number
+          key: string
+          layout?: string
+          manual_items?: Json
+          position?: number
+          sort_by?: string | null
+          source?: string
+          subtitle?: string | null
+          title?: string | null
+          updated_at?: string
+          visible_desktop?: boolean
+          visible_mobile?: boolean
+        }
+        Update: {
+          background?: string | null
+          created_at?: string
+          cta_label?: string | null
+          cta_url?: string | null
+          deleted_at?: string | null
+          enabled?: boolean
+          filters?: Json
+          id?: string
+          item_limit?: number
+          key?: string
+          layout?: string
+          manual_items?: Json
+          position?: number
+          sort_by?: string | null
+          source?: string
+          subtitle?: string | null
+          title?: string | null
+          updated_at?: string
+          visible_desktop?: boolean
+          visible_mobile?: boolean
+        }
+        Relationships: []
+      }
+      import_jobs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          entity: string
+          errors: Json | null
+          filename: string | null
+          finished_at: string | null
+          id: string
+          processed: number | null
+          status: string
+          total: number | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          entity: string
+          errors?: Json | null
+          filename?: string | null
+          finished_at?: string | null
+          id?: string
+          processed?: number | null
+          status?: string
+          total?: number | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          entity?: string
+          errors?: Json | null
+          filename?: string | null
+          finished_at?: string | null
+          id?: string
+          processed?: number | null
+          status?: string
+          total?: number | null
         }
         Relationships: []
       }
@@ -299,6 +656,112 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      media_assets: {
+        Row: {
+          alt: string | null
+          bucket: string
+          created_at: string
+          deleted_at: string | null
+          folder_id: string | null
+          height: number | null
+          id: string
+          mime: string | null
+          path: string
+          size_bytes: number | null
+          uploaded_by: string | null
+          url: string | null
+          width: number | null
+        }
+        Insert: {
+          alt?: string | null
+          bucket?: string
+          created_at?: string
+          deleted_at?: string | null
+          folder_id?: string | null
+          height?: number | null
+          id?: string
+          mime?: string | null
+          path: string
+          size_bytes?: number | null
+          uploaded_by?: string | null
+          url?: string | null
+          width?: number | null
+        }
+        Update: {
+          alt?: string | null
+          bucket?: string
+          created_at?: string
+          deleted_at?: string | null
+          folder_id?: string | null
+          height?: number | null
+          id?: string
+          mime?: string | null
+          path?: string
+          size_bytes?: number | null
+          uploaded_by?: string | null
+          url?: string | null
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "media_assets_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "media_folders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      media_folders: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          parent_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          parent_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          parent_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "media_folders_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "media_folders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      menus: {
+        Row: {
+          id: string
+          items: Json
+          location: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          items?: Json
+          location: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          items?: Json
+          location?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       merchants: {
         Row: {
@@ -493,6 +956,110 @@ export type Database = {
         }
         Relationships: []
       }
+      notifications_outbox: {
+        Row: {
+          audience: Json
+          body: string | null
+          channel: string
+          created_at: string
+          created_by: string | null
+          error: string | null
+          id: string
+          payload: Json
+          scheduled_at: string | null
+          sent_at: string | null
+          status: string
+          subject: string | null
+        }
+        Insert: {
+          audience?: Json
+          body?: string | null
+          channel: string
+          created_at?: string
+          created_by?: string | null
+          error?: string | null
+          id?: string
+          payload?: Json
+          scheduled_at?: string | null
+          sent_at?: string | null
+          status?: string
+          subject?: string | null
+        }
+        Update: {
+          audience?: Json
+          body?: string | null
+          channel?: string
+          created_at?: string
+          created_by?: string | null
+          error?: string | null
+          id?: string
+          payload?: Json
+          scheduled_at?: string | null
+          sent_at?: string | null
+          status?: string
+          subject?: string | null
+        }
+        Relationships: []
+      }
+      offers: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          description: string | null
+          discount: string | null
+          enabled: boolean
+          ends_at: string | null
+          featured: boolean
+          id: string
+          image_url: string | null
+          merchant_id: string | null
+          starts_at: string | null
+          terms: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          description?: string | null
+          discount?: string | null
+          enabled?: boolean
+          ends_at?: string | null
+          featured?: boolean
+          id?: string
+          image_url?: string | null
+          merchant_id?: string | null
+          starts_at?: string | null
+          terms?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          description?: string | null
+          discount?: string | null
+          enabled?: boolean
+          ends_at?: string | null
+          featured?: boolean
+          id?: string
+          image_url?: string | null
+          merchant_id?: string | null
+          starts_at?: string | null
+          terms?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offers_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       places: {
         Row: {
           accessibility: string | null
@@ -673,6 +1240,27 @@ export type Database = {
         }
         Relationships: []
       }
+      popular_searches: {
+        Row: {
+          hits: number
+          id: string
+          last_searched_at: string
+          query: string
+        }
+        Insert: {
+          hits?: number
+          id?: string
+          last_searched_at?: string
+          query: string
+        }
+        Update: {
+          hits?: number
+          id?: string
+          last_searched_at?: string
+          query?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -700,6 +1288,33 @@ export type Database = {
           id?: string
           phone?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      redirects: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          from_path: string
+          id: string
+          status_code: number
+          to_path: string
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          from_path: string
+          id?: string
+          status_code?: number
+          to_path: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          from_path?: string
+          id?: string
+          status_code?: number
+          to_path?: string
         }
         Relationships: []
       }
@@ -776,6 +1391,75 @@ export type Database = {
           },
         ]
       }
+      saved_views: {
+        Row: {
+          created_at: string
+          entity: string
+          filters: Json
+          id: string
+          is_default: boolean
+          name: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          entity: string
+          filters?: Json
+          id?: string
+          is_default?: boolean
+          name: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          entity?: string
+          filters?: Json
+          id?: string
+          is_default?: boolean
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      search_blocked_terms: {
+        Row: {
+          created_at: string
+          id: string
+          term: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          term: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          term?: string
+        }
+        Relationships: []
+      }
+      search_synonyms: {
+        Row: {
+          created_at: string
+          id: string
+          synonyms: string[]
+          term: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          synonyms?: string[]
+          term: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          synonyms?: string[]
+          term?: string
+        }
+        Relationships: []
+      }
       sidebar_widgets: {
         Row: {
           config: Json
@@ -809,6 +1493,30 @@ export type Database = {
           subtitle?: string | null
           title?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      site_settings: {
+        Row: {
+          description: string | null
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: Json
+        }
+        Insert: {
+          description?: string | null
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json
+        }
+        Update: {
+          description?: string | null
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json
         }
         Relationships: []
       }
@@ -1099,6 +1807,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_admin: { Args: { _uid: string }; Returns: boolean }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
     }
@@ -1110,6 +1819,12 @@ export type Database = {
         | "delivery"
         | "city_admin"
         | "super_admin"
+        | "moderator"
+        | "content_manager"
+        | "marketing_manager"
+        | "seo_manager"
+        | "vendor_manager"
+        | "support"
       application_status:
         | "draft"
         | "submitted"
@@ -1281,6 +1996,12 @@ export const Constants = {
         "delivery",
         "city_admin",
         "super_admin",
+        "moderator",
+        "content_manager",
+        "marketing_manager",
+        "seo_manager",
+        "vendor_manager",
+        "support",
       ],
       application_status: [
         "draft",
