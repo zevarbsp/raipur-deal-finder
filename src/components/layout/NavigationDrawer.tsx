@@ -60,6 +60,7 @@ type Item = { to: string; label: string; icon: typeof Home; badge?: string };
 const MAIN: Item[] = [
   { to: "/", label: "Home", icon: Home },
   { to: "/search", label: "Search", icon: Search },
+  { to: "/places", label: "Places to Visit", icon: MapPin, badge: "New" },
   { to: "/directory", label: "Business Directory", icon: BookMarked },
   { to: "/deals", label: "Offers", icon: Gift, badge: "Hot" },
   { to: "/marketplace", label: "Marketplace", icon: ShoppingBag },
