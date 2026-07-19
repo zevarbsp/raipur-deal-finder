@@ -38,6 +38,7 @@ import { Route as ShopsIndexRouteImport } from './routes/shops.index'
 import { Route as TripSlugRouteImport } from './routes/trip.$slug'
 import { Route as ShopsSlugRouteImport } from './routes/shops.$slug'
 import { Route as ServicesSlugRouteImport } from './routes/services.$slug'
+import { Route as ResortsSlugRouteImport } from './routes/resorts.$slug'
 import { Route as RentalsSlugRouteImport } from './routes/rentals.$slug'
 import { Route as PropertySlugRouteImport } from './routes/property.$slug'
 import { Route as PlacesSlugRouteImport } from './routes/places.$slug'
@@ -209,6 +210,11 @@ const ServicesSlugRoute = ServicesSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => ServicesRoute,
 } as any)
+const ResortsSlugRoute = ResortsSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => ResortsRoute,
+} as any)
 const RentalsSlugRoute = RentalsSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
@@ -370,7 +376,7 @@ export interface FileRoutesByFullPath {
   '/property': typeof PropertyRouteWithChildren
   '/rentals': typeof RentalsRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
-  '/resorts': typeof ResortsRoute
+  '/resorts': typeof ResortsRouteWithChildren
   '/restaurants': typeof RestaurantsRoute
   '/search': typeof SearchRoute
   '/services': typeof ServicesRouteWithChildren
@@ -390,6 +396,7 @@ export interface FileRoutesByFullPath {
   '/places/$slug': typeof PlacesSlugRoute
   '/property/$slug': typeof PropertySlugRoute
   '/rentals/$slug': typeof RentalsSlugRoute
+  '/resorts/$slug': typeof ResortsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
   '/trip/$slug': typeof TripSlugRoute
@@ -426,7 +433,7 @@ export interface FileRoutesByTo {
   '/property': typeof PropertyRouteWithChildren
   '/rentals': typeof RentalsRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
-  '/resorts': typeof ResortsRoute
+  '/resorts': typeof ResortsRouteWithChildren
   '/restaurants': typeof RestaurantsRoute
   '/search': typeof SearchRoute
   '/services': typeof ServicesRouteWithChildren
@@ -445,6 +452,7 @@ export interface FileRoutesByTo {
   '/places/$slug': typeof PlacesSlugRoute
   '/property/$slug': typeof PropertySlugRoute
   '/rentals/$slug': typeof RentalsSlugRoute
+  '/resorts/$slug': typeof ResortsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
   '/trip/$slug': typeof TripSlugRoute
@@ -483,7 +491,7 @@ export interface FileRoutesById {
   '/property': typeof PropertyRouteWithChildren
   '/rentals': typeof RentalsRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
-  '/resorts': typeof ResortsRoute
+  '/resorts': typeof ResortsRouteWithChildren
   '/restaurants': typeof RestaurantsRoute
   '/search': typeof SearchRoute
   '/services': typeof ServicesRouteWithChildren
@@ -503,6 +511,7 @@ export interface FileRoutesById {
   '/places/$slug': typeof PlacesSlugRoute
   '/property/$slug': typeof PropertySlugRoute
   '/rentals/$slug': typeof RentalsSlugRoute
+  '/resorts/$slug': typeof ResortsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
   '/trip/$slug': typeof TripSlugRoute
@@ -561,6 +570,7 @@ export interface FileRouteTypes {
     | '/places/$slug'
     | '/property/$slug'
     | '/rentals/$slug'
+    | '/resorts/$slug'
     | '/services/$slug'
     | '/shops/$slug'
     | '/trip/$slug'
@@ -616,6 +626,7 @@ export interface FileRouteTypes {
     | '/places/$slug'
     | '/property/$slug'
     | '/rentals/$slug'
+    | '/resorts/$slug'
     | '/services/$slug'
     | '/shops/$slug'
     | '/trip/$slug'
@@ -673,6 +684,7 @@ export interface FileRouteTypes {
     | '/places/$slug'
     | '/property/$slug'
     | '/rentals/$slug'
+    | '/resorts/$slug'
     | '/services/$slug'
     | '/shops/$slug'
     | '/trip/$slug'
@@ -711,7 +723,7 @@ export interface RootRouteChildren {
   PropertyRoute: typeof PropertyRouteWithChildren
   RentalsRoute: typeof RentalsRouteWithChildren
   ResetPasswordRoute: typeof ResetPasswordRoute
-  ResortsRoute: typeof ResortsRoute
+  ResortsRoute: typeof ResortsRouteWithChildren
   RestaurantsRoute: typeof RestaurantsRoute
   SearchRoute: typeof SearchRoute
   ServicesRoute: typeof ServicesRouteWithChildren
@@ -927,6 +939,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/services/$slug'
       preLoaderRoute: typeof ServicesSlugRouteImport
       parentRoute: typeof ServicesRoute
+    }
+    '/resorts/$slug': {
+      id: '/resorts/$slug'
+      path: '/$slug'
+      fullPath: '/resorts/$slug'
+      preLoaderRoute: typeof ResortsSlugRouteImport
+      parentRoute: typeof ResortsRoute
     }
     '/rentals/$slug': {
       id: '/rentals/$slug'
@@ -1309,6 +1328,17 @@ const RentalsRouteChildren: RentalsRouteChildren = {
 const RentalsRouteWithChildren =
   RentalsRoute._addFileChildren(RentalsRouteChildren)
 
+interface ResortsRouteChildren {
+  ResortsSlugRoute: typeof ResortsSlugRoute
+}
+
+const ResortsRouteChildren: ResortsRouteChildren = {
+  ResortsSlugRoute: ResortsSlugRoute,
+}
+
+const ResortsRouteWithChildren =
+  ResortsRoute._addFileChildren(ResortsRouteChildren)
+
 interface ServicesRouteChildren {
   ServicesSlugRoute: typeof ServicesSlugRoute
 }
@@ -1340,7 +1370,7 @@ const rootRouteChildren: RootRouteChildren = {
   PropertyRoute: PropertyRouteWithChildren,
   RentalsRoute: RentalsRouteWithChildren,
   ResetPasswordRoute: ResetPasswordRoute,
-  ResortsRoute: ResortsRoute,
+  ResortsRoute: ResortsRouteWithChildren,
   RestaurantsRoute: RestaurantsRoute,
   SearchRoute: SearchRoute,
   ServicesRoute: ServicesRouteWithChildren,

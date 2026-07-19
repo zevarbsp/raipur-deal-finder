@@ -18,6 +18,7 @@ import {
   AMENITY_LABEL,
   BADGE_LABEL,
   TAG_LABEL,
+  type Resort,
 } from "@/lib/resorts";
 
 export const Route = createFileRoute("/resorts/$slug")({
@@ -90,7 +91,7 @@ export const Route = createFileRoute("/resorts/$slug")({
 });
 
 function ResortDetail() {
-  const { resort: r } = Route.useLoaderData();
+  const { resort: r } = Route.useLoaderData() as { resort: Resort };
   const [heroImg, setHeroImg] = useState(r.coverImage);
   const wa = `https://wa.me/${r.whatsapp}?text=${encodeURIComponent(
     `Hi, I'd like to book at ${r.name}.`,
