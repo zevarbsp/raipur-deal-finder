@@ -50,7 +50,7 @@ export function buildListingHead(
 
   const jsonLd: Record<string, unknown> = {
     "@context": "https://schema.org",
-    "@type": item.type === "events" ? "Event" : "Product",
+    "@type": item.type === "event" ? "Event" : "Product",
     name: item.title,
     description: desc,
     image: image ?? undefined,
