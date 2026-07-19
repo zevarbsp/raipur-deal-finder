@@ -34,7 +34,6 @@ export function ListingItemCard({
     >
       <div className="relative aspect-[4/3] bg-muted">
         {item.cover_image_url ? (
-          // eslint-disable-next-line jsx-a11y/alt-text
           <img
             src={item.cover_image_url}
             alt={item.title}
