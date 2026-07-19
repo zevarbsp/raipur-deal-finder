@@ -487,6 +487,102 @@ export type Database = {
         }
         Relationships: []
       }
+      places: {
+        Row: {
+          address: string | null
+          best_time_to_visit: string | null
+          category: string
+          couple_friendly: boolean
+          created_at: string
+          description: string | null
+          distance_km: number | null
+          entry_fee: string | null
+          family_friendly: boolean
+          google_maps_url: string | null
+          id: string
+          images: string[]
+          is_published: boolean
+          kids_friendly: boolean
+          lat: number | null
+          lng: number | null
+          name: string
+          nearby_atm: string[]
+          nearby_businesses: string[]
+          nearby_hotels: string[]
+          nearby_petrol_pump: string[]
+          nearby_restaurants: string[]
+          opening_hours: string | null
+          parking_available: boolean
+          rating_avg: number
+          slug: string
+          sort_order: number
+          tags: string[]
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          best_time_to_visit?: string | null
+          category: string
+          couple_friendly?: boolean
+          created_at?: string
+          description?: string | null
+          distance_km?: number | null
+          entry_fee?: string | null
+          family_friendly?: boolean
+          google_maps_url?: string | null
+          id?: string
+          images?: string[]
+          is_published?: boolean
+          kids_friendly?: boolean
+          lat?: number | null
+          lng?: number | null
+          name: string
+          nearby_atm?: string[]
+          nearby_businesses?: string[]
+          nearby_hotels?: string[]
+          nearby_petrol_pump?: string[]
+          nearby_restaurants?: string[]
+          opening_hours?: string | null
+          parking_available?: boolean
+          rating_avg?: number
+          slug: string
+          sort_order?: number
+          tags?: string[]
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          best_time_to_visit?: string | null
+          category?: string
+          couple_friendly?: boolean
+          created_at?: string
+          description?: string | null
+          distance_km?: number | null
+          entry_fee?: string | null
+          family_friendly?: boolean
+          google_maps_url?: string | null
+          id?: string
+          images?: string[]
+          is_published?: boolean
+          kids_friendly?: boolean
+          lat?: number | null
+          lng?: number | null
+          name?: string
+          nearby_atm?: string[]
+          nearby_businesses?: string[]
+          nearby_hotels?: string[]
+          nearby_petrol_pump?: string[]
+          nearby_restaurants?: string[]
+          opening_hours?: string | null
+          parking_available?: boolean
+          rating_avg?: number
+          slug?: string
+          sort_order?: number
+          tags?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
