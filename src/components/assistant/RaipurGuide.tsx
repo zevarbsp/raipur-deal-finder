@@ -9,8 +9,6 @@ import {
   Mic,
   MapPin,
   Star,
-  Phone,
-  MessageCircle,
   Navigation,
   BadgeCheck,
   Minus,
