@@ -26,6 +26,10 @@ import bannerResort1200 from "@/assets/banner-resort-1200.webp";
 import heroShop640 from "@/assets/hero-shop-640w.webp";
 import heroShop960 from "@/assets/hero-shop-960w.webp";
 import heroShop1200 from "@/assets/hero-shop-1200w.webp";
+import heroVendor640 from "@/assets/hero-vendor-640w.webp";
+import heroVendor960 from "@/assets/hero-vendor-960w.webp";
+import heroVendor1200 from "@/assets/hero-vendor-1200w.webp";
+import { AnimatePresence, motion, wrap } from "framer-motion";
 
 const BANNER_RESORT_BLUR =
   "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAADQAwCdASoYABAAPu1kqU2ppaQiMAgBMB2JagC06Bt1lJtdmA6DkQAA/rXzOrYWBNLvtdpx1/OAfnDbYe8wgIVdb/tAbfo3QOudRwDKbpjT316VqkYHuNivBDrIdNX3FN/cxigLHB3IFRsAAAA=";
@@ -35,6 +39,10 @@ const HERO_SHOP_BLUR =
   "data:image/webp;base64,UklGRgIBAABXRUJQVlA4IPYAAAAQBQCdASoYABAAPu1iqU2ppaOiMAgBMB2JbACdMoGv/2R0RFgrS8qSrLp/liPHEJqMAP7UxakrP7AmwYmmwGSv5dj5+jw9jNjIS6f3mXkYSfEJKXxbBk6+ghg9w5QchQcRa1SJMQYWx2McT83NADFejRtDr6JKjVL2yHRCkO7vcwQn9r7Hducl1sXaRLDWMDvVCYBQ4UKdLxuH81i8gxDD83Siy3XfiKARmXvxGdl3TrNwmNtX6CHhzOj+JKDq15VV0QTQ1o//a/b9RTvpVxDoo50o127oH+jb9nYPnfBHd8PAOhakMAvRSzZH4Tt+b/ss26YNgAA=";
 const HERO_SHOP_SRCSET =
   `${heroShop640} 640w, ${heroShop960} 960w, ${heroShop1200} 1200w`;
+const HERO_VENDOR_BLUR =
+  "data:image/webp;base64,UklGRkAAAABXRUJQVlA4IDQAAADwAQCdASoIAAYAAUAmJZQCdAEO/gjJgAD+7aG4/xUpUlBQMj2wZjLLdN0hj9O77TeAAA==";
+const HERO_VENDOR_SRCSET =
+  `${heroVendor640} 640w, ${heroVendor960} 960w, ${heroVendor1200} 1200w`;
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -61,46 +69,55 @@ export const Route = createFileRoute("/")({
 
 // -------- Demo content (curated, Indian) --------
 
-const BANNERS = [
+type Banner = {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  cta: string;
+  to: "/directory" | "/vendor" | "/deals";
+  ctaSecondary?: string;
+  toSecondary?: "/deals" | "/directory";
+  image: string;
+  srcSet: string;
+  blur: string;
+};
+
+// All banners share identical dimensions (1200×800, 3:2) and structure.
+const BANNERS: Banner[] = [
   {
     eyebrow: "Local Marketplace",
     title: "Discover the Best of Raipur",
     subtitle:
-      "Shop smarter with verified businesses, exclusive offers and amazing local services.",
+      "Shop smarter with verified businesses, exclusive offers and local services.",
     cta: "Find Nearby",
-    to: "/directory" as const,
+    to: "/directory",
     ctaSecondary: "Explore Deals",
-    toSecondary: "/deals" as const,
-    accent: "from-[oklch(0.62_0.19_28)] to-[oklch(0.55_0.17_18)]",
+    toSecondary: "/deals",
     image: heroShop1200,
     srcSet: HERO_SHOP_SRCSET,
     blur: HERO_SHOP_BLUR,
-    width: 1200,
-    height: 800,
-    fullBg: true,
   },
   {
     eyebrow: "New in Raipur",
-    title: "Best resort in Raipur",
-    subtitle: "Luxury stays, poolside dining & weekend getaways — handpicked for you.",
-    cta: "Explore resorts",
-    to: "/directory" as const,
-    accent: "from-[oklch(0.42_0.11_240)] to-[oklch(0.32_0.09_250)]",
+    title: "Best Resort in Raipur",
+    subtitle:
+      "Luxury stays, poolside dining and weekend getaways — handpicked for you.",
+    cta: "Explore Resorts",
+    to: "/directory",
     image: bannerResort1200,
     srcSet: BANNER_RESORT_SRCSET,
     blur: BANNER_RESORT_BLUR,
-    width: 1200,
-    height: 800,
   },
   {
     eyebrow: "For Business",
-    title: "List your shop free during launch",
-    subtitle: "Reach 100k+ Raipur locals. Free vendor onboarding this month.",
-    cta: "Become a vendor",
-    to: "/vendor" as const,
-    accent: "from-[oklch(0.36_0.05_180)] to-[oklch(0.28_0.04_190)]",
-    image:
-      "https://images.unsplash.com/photo-1556740738-b6a63e27c4df?auto=format&fit=crop&w=900&q=80",
+    title: "List Your Shop Free",
+    subtitle:
+      "Reach 100k+ Raipur locals. Free vendor onboarding this launch month.",
+    cta: "Become a Vendor",
+    to: "/vendor",
+    image: heroVendor1200,
+    srcSet: HERO_VENDOR_SRCSET,
+    blur: HERO_VENDOR_BLUR,
   },
 ];
 
@@ -286,13 +303,87 @@ function Section({
   );
 }
 
+// Slide transition — horizontal swap with fade. No layout shift.
+const SLIDE_VARIANTS = {
+  enter: (dir: number) => ({ x: dir > 0 ? "6%" : "-6%", opacity: 0 }),
+  center: { x: 0, opacity: 1 },
+  exit: (dir: number) => ({ x: dir > 0 ? "-6%" : "6%", opacity: 0 }),
+};
+const SLIDE_TRANSITION = { type: "spring" as const, stiffness: 260, damping: 32, mass: 0.7 };
+const SWIPE_THRESHOLD = 60; // px
+
+function HeroSlide({ b, isFirst }: { b: Banner; isFirst: boolean }) {
+  return (
+    <>
+      {/* Background image — same size, same object-cover, no CLS */}
+      <div aria-hidden className="absolute inset-0">
+        <BlurImage
+          src={b.image}
+          srcSet={b.srcSet}
+          sizes="(min-width: 1024px) 960px, 100vw"
+          blur={b.blur}
+          width={1200}
+          height={800}
+          alt=""
+          className="h-full w-full object-cover"
+          loading={isFirst ? "eager" : "lazy"}
+          fetchPriority={isFirst ? "high" : "auto"}
+        />
+      </div>
+      {/* Uniform dark overlay across all slides */}
+      <div
+        aria-hidden
+        className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/45 to-black/20"
+      />
+      {/* Text block — same safe area on every slide */}
+      <div className="relative z-10 flex h-full flex-col justify-end p-6 text-white sm:justify-center sm:p-10 md:p-12">
+        <div className="max-w-[520px]">
+          <p className="mb-2 line-clamp-1 font-mono text-[10px] font-semibold uppercase tracking-[0.25em] text-white/75">
+            {b.eyebrow}
+          </p>
+          <h1 className="mb-3 line-clamp-2 text-2xl font-bold leading-tight tracking-tight sm:text-4xl md:text-5xl">
+            {b.title}
+          </h1>
+          <p className="mb-5 line-clamp-2 max-w-md text-sm text-white/85 sm:mb-6 sm:text-base">
+            {b.subtitle}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to={b.to}
+              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-foreground shadow-lg hover:opacity-90"
+            >
+              {b.cta} <ChevronRight className="size-4" aria-hidden />
+            </Link>
+            {b.ctaSecondary && b.toSecondary && (
+              <Link
+                to={b.toSecondary}
+                className="inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/10 px-5 py-2.5 text-sm font-bold text-white backdrop-blur hover:bg-white/20"
+              >
+                {b.ctaSecondary}
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
 function Hero() {
-  const [i, setI] = useState(0);
+  const [[i, dir], setSlide] = useState<[number, number]>([0, 0]);
+  const [paused, setPaused] = useState(false);
+  const idx = wrap(0, BANNERS.length, i);
+  const b = BANNERS[idx];
+
+  const go = (delta: number) => setSlide(([cur]) => [cur + delta, delta]);
+  const jump = (target: number) => setSlide(([cur]) => [target, target > wrap(0, BANNERS.length, cur) ? 1 : -1]);
+
   useEffect(() => {
-    const t = setInterval(() => setI((v) => (v + 1) % BANNERS.length), 5000);
+    if (paused) return;
+    const t = setInterval(() => setSlide(([cur]) => [cur + 1, 1]), 5000);
     return () => clearInterval(t);
-  }, []);
-  const b = BANNERS[i];
+  }, [paused]);
+
   return (
     <section className="px-4 pt-4 md:px-6 md:pt-6">
       {/* Location + search */}
@@ -321,108 +412,62 @@ function Hero() {
         </label>
       </div>
 
-      {/* Banner slider */}
-      <div className="relative overflow-hidden rounded-3xl">
-        <div
-          className={`relative overflow-hidden bg-gradient-to-br ${b.accent} p-8 text-white transition-colors duration-700 sm:p-12`}
-        >
-          {b.fullBg && (
-            <>
-              <div aria-hidden className="pointer-events-none absolute inset-0">
-                <BlurImage
-                  src={b.image}
-                  srcSet={b.srcSet}
-                  sizes="(min-width: 768px) 900px, 100vw"
-                  blur={b.blur}
-                  width={b.width}
-                  height={b.height}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-              </div>
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/60 via-black/35 to-black/20"
-              />
-            </>
-          )}
-          <div className="relative z-10 max-w-xl sm:max-w-md md:max-w-lg">
-            <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.25em] text-white/70">
-              {b.eyebrow}
-            </p>
-            <h1 className="mb-3 text-3xl font-bold tracking-tight sm:text-5xl">
-              {b.title}
-            </h1>
-            <p className="mb-6 max-w-md text-sm text-white/85 sm:text-base">
-              {b.subtitle}
-            </p>
-            <Link
-              to={b.to}
-              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-foreground shadow-lg hover:opacity-90"
-            >
-              {b.cta} <ChevronRight className="size-4" aria-hidden />
-            </Link>
-            {b.ctaSecondary && b.toSecondary && (
-              <Link
-                to={b.toSecondary}
-                className="ml-2 inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/10 px-5 py-2.5 text-sm font-bold text-white backdrop-blur hover:bg-white/20"
-              >
-                {b.ctaSecondary}
-              </Link>
-            )}
-          </div>
-          {/* Side image */}
-          {!b.fullBg && <div
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 sm:block"
-          >
-            <BlurImage
-              src={b.image}
-              srcSet={b.srcSet}
-              sizes="(min-width: 1024px) 600px, 50vw"
-              blur={b.blur}
-              width={b.width}
-              height={b.height}
-              alt=""
-              className="h-full w-full rounded-3xl opacity-90 shadow-2xl [mask-image:linear-gradient(to_left,black_55%,transparent)]"
-              style={{ borderRadius: 24 }}
-            />
-          </div>}
-          {/* Mobile image strip */}
-          {!b.fullBg && <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 sm:hidden"
-          >
-            <BlurImage
-              src={b.image}
-              srcSet={b.srcSet}
-              sizes="100vw"
-              blur={b.blur}
-              width={b.width}
-              height={b.height}
-              alt=""
-              className="h-full w-full opacity-40 [mask-image:linear-gradient(to_top,black,transparent)]"
-            />
-          </div>}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -bottom-16 -right-16 size-64 rounded-full bg-white/10 blur-3xl"
-          />
-        </div>
-        {/* dots */}
-        <div className="absolute bottom-4 right-4 flex gap-1.5">
-          {BANNERS.map((_, idx) => (
-            <button
+      {/* Standardized banner — fixed aspect ratio for zero CLS. */}
+      <div
+        className="relative select-none overflow-hidden rounded-3xl bg-foreground shadow-lg"
+        style={{ touchAction: "pan-y" }}
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocus={() => setPaused(true)}
+        onBlur={() => setPaused(false)}
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Featured offers"
+      >
+        <div className="relative aspect-[16/9] w-full sm:aspect-[21/9] md:aspect-[24/9]">
+          <AnimatePresence initial={false} custom={dir} mode="popLayout">
+            <motion.div
               key={idx}
-              onClick={() => setI(idx)}
-              aria-label={`Slide ${idx + 1}`}
-              className={
-                idx === i
-                  ? "h-1.5 w-6 rounded-full bg-white"
-                  : "h-1.5 w-1.5 rounded-full bg-white/50 hover:bg-white/80"
-              }
-            />
-          ))}
+              custom={dir}
+              variants={SLIDE_VARIANTS}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={SLIDE_TRANSITION}
+              drag="x"
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={0.18}
+              onDragStart={() => setPaused(true)}
+              onDragEnd={(_, info) => {
+                setPaused(false);
+                if (info.offset.x < -SWIPE_THRESHOLD) go(1);
+                else if (info.offset.x > SWIPE_THRESHOLD) go(-1);
+              }}
+              className="absolute inset-0 will-change-transform"
+            >
+              <HeroSlide b={b} isFirst={idx === 0} />
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        {/* Indicators — bottom center, smooth animated pill */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center gap-2 sm:bottom-4">
+          {BANNERS.map((_, k) => {
+            const active = k === idx;
+            return (
+              <button
+                key={k}
+                type="button"
+                onClick={() => jump(k)}
+                aria-label={`Go to slide ${k + 1}`}
+                aria-current={active ? "true" : undefined}
+                className={
+                  "pointer-events-auto h-1.5 rounded-full transition-all duration-300 " +
+                  (active ? "w-6 bg-white" : "w-1.5 bg-white/50 hover:bg-white/80")
+                }
+              />
+            );
+          })}
         </div>
       </div>
     </section>
