@@ -10,6 +10,7 @@ import {
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { DEALS, formatINR } from "@/lib/deals";
 import { SwipeDeals } from "@/components/shared/SwipeDeals";
+import bannerResort from "@/assets/banner-resort.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -49,13 +50,12 @@ const BANNERS = [
   },
   {
     eyebrow: "New in Raipur",
-    title: "Home services, in under 60 mins",
-    subtitle: "AC repair, deep cleaning, salon at home — verified pros.",
-    cta: "Book a service",
-    to: "/services" as const,
+    title: "Best resort in Raipur",
+    subtitle: "Luxury stays, poolside dining & weekend getaways — handpicked for you.",
+    cta: "Explore resorts",
+    to: "/directory" as const,
     accent: "from-[oklch(0.42_0.11_240)] to-[oklch(0.32_0.09_250)]",
-    image:
-      "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=80",
+    image: bannerResort,
   },
   {
     eyebrow: "For Business",
