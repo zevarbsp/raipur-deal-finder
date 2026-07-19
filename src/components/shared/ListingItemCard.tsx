@@ -36,8 +36,11 @@ export function ListingItemCard({
         {item.cover_image_url ? (
           <img
             src={item.cover_image_url}
-            alt={item.title}
+            alt={`${item.title} — ${item.area?.name ?? "Raipur"}`}
             loading="lazy"
+            decoding="async"
+            width={600}
+            height={450}
             className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
         ) : (

@@ -22,6 +22,7 @@ export const Route = createFileRoute("/search")({
         content:
           "Search shops, products, services, jobs, events and more across Raipur — all in one place.",
       },
+      { name: "robots", content: "noindex, follow" },
     ],
   }),
   component: SearchPage,
@@ -54,6 +55,7 @@ function SearchPage() {
   return (
     <SiteLayout>
       <div className="mx-auto max-w-6xl px-4 py-10 md:px-6">
+        <h1 className="sr-only">Search Raipur Deal</h1>
         <form
           onSubmit={(e) => {
             e.preventDefault();

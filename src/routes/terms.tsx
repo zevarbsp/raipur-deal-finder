@@ -4,7 +4,17 @@ import { SiteLayout } from "@/components/layout/SiteLayout";
 export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
-      { property: "og:url", content: "/terms" },{ title: "Terms of Service — Raipur Deal" }, { name: "robots", content: "noindex" }],
+      { title: "Terms of Service — Raipur Deal" },
+      {
+        name: "description",
+        content:
+          "The terms that govern your use of Raipur Deal — Raipur's local marketplace for shops, deals, jobs and services.",
+      },
+      { property: "og:title", content: "Terms of Service — Raipur Deal" },
+      { property: "og:description", content: "Terms for using Raipur Deal." },
+      { property: "og:url", content: "/terms" },
+    ],
+    links: [{ rel: "canonical", href: "/terms" }],
   }),
   component: () => (
     <SiteLayout>

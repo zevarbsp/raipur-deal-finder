@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
+import { RESORTS } from "@/lib/resorts";
 
 // Relative base — crawlers resolve against the current host.
 // Once a custom domain is set, replace with an absolute URL.
@@ -25,6 +26,8 @@ const STATIC_ENTRIES: Entry[] = [
   { path: "/events", changefreq: "daily", priority: "0.8" },
   { path: "/deals", changefreq: "daily", priority: "0.9" },
   { path: "/restaurants", changefreq: "daily", priority: "0.8" },
+  { path: "/resorts", changefreq: "weekly", priority: "0.8" },
+  { path: "/trip-planner", changefreq: "weekly", priority: "0.6" },
   { path: "/directory", changefreq: "weekly", priority: "0.7" },
   { path: "/phone-directory", changefreq: "weekly", priority: "0.6" },
   { path: "/blog", changefreq: "weekly", priority: "0.7" },
@@ -64,6 +67,15 @@ export const Route = createFileRoute("/sitemap.xml")({
         });
 
         const entries: Entry[] = [...STATIC_ENTRIES];
+
+        // Resorts (static dataset in src/lib/resorts.ts — no DB backing yet)
+        for (const r of RESORTS) {
+          entries.push({
+            path: `/resorts/${r.slug}`,
+            changefreq: "weekly",
+            priority: "0.6",
+          });
+        }
 
         // Shops (merchants)
         const { data: shops } = await supabase
