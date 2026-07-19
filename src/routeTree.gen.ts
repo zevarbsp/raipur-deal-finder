@@ -64,7 +64,6 @@ import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminSeoRouteImport } from './routes/_authenticated/admin/seo'
 import { Route as AuthenticatedAdminSearchRouteImport } from './routes/_authenticated/admin/search'
 import { Route as AuthenticatedAdminReviewsRouteImport } from './routes/_authenticated/admin/reviews'
-import { Route as AuthenticatedAdminReportsRouteImport } from './routes/_authenticated/admin/reports'
 import { Route as AuthenticatedAdminOffersRouteImport } from './routes/_authenticated/admin/offers'
 import { Route as AuthenticatedAdminNotificationsRouteImport } from './routes/_authenticated/admin/notifications'
 import { Route as AuthenticatedAdminMenusRouteImport } from './routes/_authenticated/admin/menus'
@@ -382,12 +381,6 @@ const AuthenticatedAdminReviewsRoute =
     path: '/admin/reviews',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedAdminReportsRoute =
-  AuthenticatedAdminReportsRouteImport.update({
-    id: '/admin/reports',
-    path: '/admin/reports',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedAdminOffersRoute =
   AuthenticatedAdminOffersRouteImport.update({
     id: '/admin/offers',
@@ -654,7 +647,6 @@ export interface FileRoutesByFullPath {
   '/admin/menus': typeof AuthenticatedAdminMenusRoute
   '/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
   '/admin/offers': typeof AuthenticatedAdminOffersRoute
-  '/admin/reports': typeof AuthenticatedAdminReportsRoute
   '/admin/reviews': typeof AuthenticatedAdminReviewsRoute
   '/admin/search': typeof AuthenticatedAdminSearchRoute
   '/admin/seo': typeof AuthenticatedAdminSeoRoute
@@ -744,7 +736,6 @@ export interface FileRoutesByTo {
   '/admin/menus': typeof AuthenticatedAdminMenusRoute
   '/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
   '/admin/offers': typeof AuthenticatedAdminOffersRoute
-  '/admin/reports': typeof AuthenticatedAdminReportsRoute
   '/admin/reviews': typeof AuthenticatedAdminReviewsRoute
   '/admin/search': typeof AuthenticatedAdminSearchRoute
   '/admin/seo': typeof AuthenticatedAdminSeoRoute
@@ -837,7 +828,6 @@ export interface FileRoutesById {
   '/_authenticated/admin/menus': typeof AuthenticatedAdminMenusRoute
   '/_authenticated/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
   '/_authenticated/admin/offers': typeof AuthenticatedAdminOffersRoute
-  '/_authenticated/admin/reports': typeof AuthenticatedAdminReportsRoute
   '/_authenticated/admin/reviews': typeof AuthenticatedAdminReviewsRoute
   '/_authenticated/admin/search': typeof AuthenticatedAdminSearchRoute
   '/_authenticated/admin/seo': typeof AuthenticatedAdminSeoRoute
@@ -930,7 +920,6 @@ export interface FileRouteTypes {
     | '/admin/menus'
     | '/admin/notifications'
     | '/admin/offers'
-    | '/admin/reports'
     | '/admin/reviews'
     | '/admin/search'
     | '/admin/seo'
@@ -1020,7 +1009,6 @@ export interface FileRouteTypes {
     | '/admin/menus'
     | '/admin/notifications'
     | '/admin/offers'
-    | '/admin/reports'
     | '/admin/reviews'
     | '/admin/search'
     | '/admin/seo'
@@ -1112,7 +1100,6 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/menus'
     | '/_authenticated/admin/notifications'
     | '/_authenticated/admin/offers'
-    | '/_authenticated/admin/reports'
     | '/_authenticated/admin/reviews'
     | '/_authenticated/admin/search'
     | '/_authenticated/admin/seo'
@@ -1557,13 +1544,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminReviewsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/admin/reports': {
-      id: '/_authenticated/admin/reports'
-      path: '/admin/reports'
-      fullPath: '/admin/reports'
-      preLoaderRoute: typeof AuthenticatedAdminReportsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/admin/offers': {
       id: '/_authenticated/admin/offers'
       path: '/admin/offers'
@@ -1890,7 +1870,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminMenusRoute: typeof AuthenticatedAdminMenusRoute
   AuthenticatedAdminNotificationsRoute: typeof AuthenticatedAdminNotificationsRoute
   AuthenticatedAdminOffersRoute: typeof AuthenticatedAdminOffersRoute
-  AuthenticatedAdminReportsRoute: typeof AuthenticatedAdminReportsRoute
   AuthenticatedAdminReviewsRoute: typeof AuthenticatedAdminReviewsRoute
   AuthenticatedAdminSearchRoute: typeof AuthenticatedAdminSearchRoute
   AuthenticatedAdminSeoRoute: typeof AuthenticatedAdminSeoRoute
@@ -1934,7 +1913,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminMenusRoute: AuthenticatedAdminMenusRoute,
   AuthenticatedAdminNotificationsRoute: AuthenticatedAdminNotificationsRoute,
   AuthenticatedAdminOffersRoute: AuthenticatedAdminOffersRoute,
-  AuthenticatedAdminReportsRoute: AuthenticatedAdminReportsRoute,
   AuthenticatedAdminReviewsRoute: AuthenticatedAdminReviewsRoute,
   AuthenticatedAdminSearchRoute: AuthenticatedAdminSearchRoute,
   AuthenticatedAdminSeoRoute: AuthenticatedAdminSeoRoute,
