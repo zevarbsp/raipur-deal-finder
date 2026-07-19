@@ -718,6 +718,11 @@ function GuideBusinessCard({
           <p className="mt-0.5 line-clamp-1 text-[11px] uppercase tracking-tight text-muted-foreground">
             {m.category?.name ?? "Business"}
           </p>
+          {m.badge && (
+            <span className="mt-1 inline-flex items-center gap-0.5 rounded-full bg-gradient-to-r from-indigo-50 to-violet-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 ring-1 ring-indigo-100 dark:from-indigo-900/30 dark:to-violet-900/30 dark:text-indigo-200 dark:ring-indigo-800/30">
+              {m.badge}
+            </span>
+          )}
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
             {m.rating_count > 0 && (
               <span className="inline-flex items-center gap-0.5 font-semibold text-foreground">
