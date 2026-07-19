@@ -91,7 +91,7 @@ async function fetchMerchantsByCategorySlugs(slugs: string[], limit = 6): Promis
 async function fetchPlaces(destination: string, tripType: TripAnswers["tripType"]): Promise<GuidePlace[]> {
   const sb = publicClient();
   let q = sb.from("places")
-    .select("id, slug, name, category, description, address, distance_from_raipur_km, google_maps_url, lat, lng, best_time_to_visit, opening_hours, entry_fee, parking_available, family_friendly, couple_friendly, kids_friendly, images, tags, nearby_restaurants, nearby_hotels, nearby_petrol_pump, nearby_atm, rating_avg")
+    .select("id, slug, name, category, description, address, distance_km, google_maps_url, lat, lng, best_time_to_visit, opening_hours, entry_fee, parking_available, family_friendly, couple_friendly, kids_friendly, images, tags, nearby_restaurants, nearby_hotels, nearby_petrol_pump, nearby_atm, rating_avg")
     .eq("is_published", true).limit(6);
   const flagMap: Record<string, string> = { family: "family_friendly", couple: "couple_friendly", kids: "kids_friendly" };
   const flag = flagMap[tripType];
@@ -106,7 +106,7 @@ async function fetchPlaces(destination: string, tripType: TripAnswers["tripType"
     category: (r.category as string) ?? "attraction",
     description: (r.description as string) ?? null,
     address: (r.address as string) ?? null,
-    distance_km: (r.distance_from_raipur_km as number) ?? null,
+    distance_km: (r.distance_km as number) ?? null,
     google_maps_url: (r.google_maps_url as string) ?? null,
     lat: (r.lat as number) ?? null, lng: (r.lng as number) ?? null,
     best_time_to_visit: (r.best_time_to_visit as string) ?? null,
