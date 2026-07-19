@@ -558,10 +558,6 @@ function MessageBubble({
     );
   }
 
-  const hasResults =
-    msg.reply.merchants.length > 0 ||
-    (msg.reply.places && msg.reply.places.length > 0);
-
   return (
     <div className="flex gap-2">
       <div
