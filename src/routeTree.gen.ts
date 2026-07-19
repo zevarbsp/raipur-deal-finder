@@ -18,6 +18,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RentalsRouteImport } from './routes/rentals'
 import { Route as PropertyRouteImport } from './routes/property'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as PhoneDirectoryRouteImport } from './routes/phone-directory'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as JobsRouteImport } from './routes/jobs'
 import { Route as EventsRouteImport } from './routes/events'
@@ -101,6 +102,11 @@ const PropertyRoute = PropertyRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PhoneDirectoryRoute = PhoneDirectoryRouteImport.update({
+  id: '/phone-directory',
+  path: '/phone-directory',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MarketplaceRoute = MarketplaceRouteImport.update({
@@ -322,6 +328,7 @@ export interface FileRoutesByFullPath {
   '/events': typeof EventsRouteWithChildren
   '/jobs': typeof JobsRouteWithChildren
   '/marketplace': typeof MarketplaceRouteWithChildren
+  '/phone-directory': typeof PhoneDirectoryRoute
   '/privacy': typeof PrivacyRoute
   '/property': typeof PropertyRouteWithChildren
   '/rentals': typeof RentalsRouteWithChildren
@@ -371,6 +378,7 @@ export interface FileRoutesByTo {
   '/events': typeof EventsRouteWithChildren
   '/jobs': typeof JobsRouteWithChildren
   '/marketplace': typeof MarketplaceRouteWithChildren
+  '/phone-directory': typeof PhoneDirectoryRoute
   '/privacy': typeof PrivacyRoute
   '/property': typeof PropertyRouteWithChildren
   '/rentals': typeof RentalsRouteWithChildren
@@ -421,6 +429,7 @@ export interface FileRoutesById {
   '/events': typeof EventsRouteWithChildren
   '/jobs': typeof JobsRouteWithChildren
   '/marketplace': typeof MarketplaceRouteWithChildren
+  '/phone-directory': typeof PhoneDirectoryRoute
   '/privacy': typeof PrivacyRoute
   '/property': typeof PropertyRouteWithChildren
   '/rentals': typeof RentalsRouteWithChildren
@@ -472,6 +481,7 @@ export interface FileRouteTypes {
     | '/events'
     | '/jobs'
     | '/marketplace'
+    | '/phone-directory'
     | '/privacy'
     | '/property'
     | '/rentals'
@@ -521,6 +531,7 @@ export interface FileRouteTypes {
     | '/events'
     | '/jobs'
     | '/marketplace'
+    | '/phone-directory'
     | '/privacy'
     | '/property'
     | '/rentals'
@@ -570,6 +581,7 @@ export interface FileRouteTypes {
     | '/events'
     | '/jobs'
     | '/marketplace'
+    | '/phone-directory'
     | '/privacy'
     | '/property'
     | '/rentals'
@@ -621,6 +633,7 @@ export interface RootRouteChildren {
   EventsRoute: typeof EventsRouteWithChildren
   JobsRoute: typeof JobsRouteWithChildren
   MarketplaceRoute: typeof MarketplaceRouteWithChildren
+  PhoneDirectoryRoute: typeof PhoneDirectoryRoute
   PrivacyRoute: typeof PrivacyRoute
   PropertyRoute: typeof PropertyRouteWithChildren
   RentalsRoute: typeof RentalsRouteWithChildren
@@ -695,6 +708,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/phone-directory': {
+      id: '/phone-directory'
+      path: '/phone-directory'
+      fullPath: '/phone-directory'
+      preLoaderRoute: typeof PhoneDirectoryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/marketplace': {
@@ -1193,6 +1213,7 @@ const rootRouteChildren: RootRouteChildren = {
   EventsRoute: EventsRouteWithChildren,
   JobsRoute: JobsRouteWithChildren,
   MarketplaceRoute: MarketplaceRouteWithChildren,
+  PhoneDirectoryRoute: PhoneDirectoryRoute,
   PrivacyRoute: PrivacyRoute,
   PropertyRoute: PropertyRouteWithChildren,
   RentalsRoute: RentalsRouteWithChildren,
