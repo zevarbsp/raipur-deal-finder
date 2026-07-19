@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { motion } from "framer-motion";
 import { X, ChevronRight, ChevronLeft, Loader2 } from "lucide-react";
 import { TRIP_TYPES, DEFAULT_ANSWERS, type TripAnswers } from "@/lib/trip-planner";
@@ -13,7 +13,7 @@ type Props = {
 type Step = {
   id: keyof TripAnswers | "tripType" | "destination";
   title: string;
-  render: (a: TripAnswers, set: (patch: Partial<TripAnswers>) => void) => JSX.Element;
+  render: (a: TripAnswers, set: (patch: Partial<TripAnswers>) => void) => ReactElement;
   valid: (a: TripAnswers) => boolean;
 };
 
