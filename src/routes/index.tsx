@@ -327,7 +327,7 @@ function HeroSlide({ b, isFirst }: { b: Banner; isFirst: boolean }) {
           alt=""
           className="h-full w-full object-cover"
           loading={isFirst ? "eager" : "lazy"}
-          fetchpriority={isFirst ? "high" : "auto"}
+          fetchPriority={isFirst ? "high" : "auto"}
         />
       </div>
       {/* Uniform dark overlay across all slides */}
