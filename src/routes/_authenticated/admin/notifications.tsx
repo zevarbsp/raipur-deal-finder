@@ -84,7 +84,7 @@ function NotificationsPage() {
         </Button>
       </div>
 
-      <PanelCard>
+      <PanelCard title="Outbox">
         <DataTable data={q.data ?? []} columns={columns} loading={q.isLoading}
           searchPlaceholder="Search notifications…" getRowId={(r: any) => r.id} />
       </PanelCard>
