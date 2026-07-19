@@ -37,12 +37,22 @@ export type GuideMerchant = {
   area: { slug: string; name: string } | null;
   distance_km?: number | null;
   reason?: string | null;
+  badge?: string | null;
+};
+
+export type GuideSection = {
+  id: string;
+  icon: string;
+  title: string;
+  merchants: GuideMerchant[];
 };
 
 export type GuideReply = {
   kind: "results" | "empty" | "offtopic" | "error";
   message: string;
   merchants: GuideMerchant[];
+  sections?: GuideSection[];
+  mode?: Mode;
   places?: GuidePlace[];
   followup?: string;
   chips?: { icon?: string; label: string; query: string }[];
@@ -152,6 +162,369 @@ function classifyIntent(q: string) {
     if (a.match.test(q)) return { expanded: a.expand, kind: a.kind ?? "generic" };
   }
   return { expanded: q, kind: "generic" as const };
+}
+
+// ============================================================
+// SMART CONTEXT-AWARE RECOMMENDATION ENGINE
+// ============================================================
+// Every user query is mapped to exactly one Mode. Each Mode has a strict
+// category whitelist so we NEVER show unrelated businesses. Wedding Mode is
+// special: it returns grouped sections (Bridal, Jewellery, Beauty, etc.).
+
+export type Mode =
+  | "wedding"
+  | "food"
+  | "healthcare"
+  | "fitness"
+  | "property"
+  | "service"
+  | "travel"
+  | "shopping"
+  | "generic";
+
+type SectionSpec = {
+  id: string;
+  icon: string;
+  title: string;
+  categorySlugs?: string[];
+  keywords?: string[]; // matched against merchant name/tagline/description
+  limit?: number;
+};
+
+type ModeSpec = {
+  mode: Mode;
+  // Strict category whitelist (slugs). Merchants outside this set are hidden.
+  allowCategorySlugs?: string[];
+  // Extra keyword matches on merchant name/tagline for narrow modes.
+  allowKeywords?: string[];
+  // If set, results are grouped into these sections instead of a flat list.
+  sections?: SectionSpec[];
+  // Contextual related-category chips
+  chips?: { icon?: string; label: string; query: string }[];
+};
+
+// Wedding = build a complete Wedding Experience across many categories.
+const WEDDING_MODE: ModeSpec = {
+  mode: "wedding",
+  sections: [
+    { id: "bridal", icon: "👗", title: "Bridal Wear",
+      categorySlugs: ["clothing", "fashion"],
+      keywords: ["bridal", "boutique", "lehenga", "saree", "designer", "wedding wear"] },
+    { id: "groom", icon: "🤵", title: "Groom Collection",
+      keywords: ["sherwani", "suit", "tailor", "groom", "men's wear", "mens wear"] },
+    { id: "jewellery", icon: "💍", title: "Jewellery",
+      categorySlugs: ["jewellery"] },
+    { id: "beauty", icon: "💄", title: "Beauty & Makeup",
+      categorySlugs: ["salons", "beauty", "spas", "salon-at-home"],
+      keywords: ["makeup", "bridal makeup", "hair"] },
+    { id: "mehendi", icon: "🌸", title: "Mehendi Artists",
+      keywords: ["mehendi", "mehandi", "henna"] },
+    { id: "photography", icon: "📸", title: "Photography",
+      categorySlugs: ["photography"],
+      keywords: ["photographer", "videographer", "drone"] },
+    { id: "venue", icon: "🏛️", title: "Wedding Venues",
+      categorySlugs: ["hotels"],
+      keywords: ["banquet", "garden", "marriage", "lawn", "resort", "hall"] },
+    { id: "decoration", icon: "🎊", title: "Decoration",
+      categorySlugs: ["event-planning", "party-supplies"],
+      keywords: ["decorator", "flower", "lighting", "decoration"] },
+    { id: "catering", icon: "🍽", title: "Catering",
+      keywords: ["caterer", "catering"] },
+    { id: "cakes", icon: "🎂", title: "Cakes",
+      categorySlugs: ["sweets", "desserts"],
+      keywords: ["cake", "bakery", "pastry"] },
+    { id: "gifts", icon: "🎁", title: "Gifts",
+      keywords: ["gift"] },
+    { id: "invitations", icon: "💌", title: "Invitation Cards",
+      keywords: ["printing", "invitation", "wedding card"] },
+    { id: "transport", icon: "🚗", title: "Transportation",
+      keywords: ["car rental", "taxi", "cab", "wedding car"] },
+  ],
+  chips: [
+    { icon: "💍", label: "Jewellery", query: "wedding jewellery" },
+    { icon: "💄", label: "Makeup", query: "bridal makeup artist" },
+    { icon: "📸", label: "Photographer", query: "wedding photographer" },
+    { icon: "🏛️", label: "Venue", query: "banquet hall" },
+  ],
+};
+
+const MODE_TABLE: Record<Exclude<Mode, "wedding" | "generic">, ModeSpec> = {
+  food: {
+    mode: "food",
+    allowCategorySlugs: [
+      "restaurants", "cafes", "fast-food", "chinese", "north-indian",
+      "south-indian", "multicuisine", "sweets", "desserts", "bars-pubs",
+    ],
+    chips: [
+      { icon: "🍕", label: "Fast Food", query: "fast food" },
+      { icon: "☕", label: "Cafes", query: "cafes" },
+      { icon: "🍰", label: "Desserts", query: "desserts" },
+      { icon: "🅿️", label: "With Parking", query: "restaurants with parking" },
+    ],
+  },
+  healthcare: {
+    mode: "healthcare",
+    allowCategorySlugs: ["hospitals", "clinics", "dentists", "pharmacies", "opticians"],
+    chips: [
+      { icon: "🏥", label: "Hospitals", query: "hospitals" },
+      { icon: "💊", label: "Pharmacies", query: "pharmacies" },
+      { icon: "🦷", label: "Dentists", query: "dentists" },
+      { icon: "📍", label: "Nearby", query: "clinics near me" },
+    ],
+  },
+  fitness: {
+    mode: "fitness",
+    allowCategorySlugs: ["gyms", "spas"],
+    allowKeywords: ["yoga", "zumba", "fitness", "crossfit"],
+    chips: [
+      { icon: "💪", label: "Gyms", query: "gyms" },
+      { icon: "🧘", label: "Yoga", query: "yoga classes" },
+      { icon: "💆", label: "Spa", query: "spa" },
+    ],
+  },
+  property: {
+    mode: "property",
+    allowCategorySlugs: ["plots", "rent", "buy", "commercial", "pg-hostels", "packers-movers"],
+    allowKeywords: ["builder", "property", "real estate", "apartment", "flat"],
+    chips: [
+      { icon: "🏠", label: "For Rent", query: "flats for rent" },
+      { icon: "🏢", label: "For Sale", query: "apartments for sale" },
+      { icon: "🛏", label: "PG", query: "PG accommodation" },
+      { icon: "📦", label: "Movers", query: "packers and movers" },
+    ],
+  },
+  service: {
+    mode: "service",
+    allowCategorySlugs: [
+      "home-services", "cleaning", "appliance-repair", "car-service",
+      "salons", "salon-at-home", "spas", "packers-movers",
+    ],
+    allowKeywords: ["electrician", "plumber", "ac repair", "carpenter", "painter"],
+    chips: [
+      { icon: "🧽", label: "Cleaning", query: "cleaning services" },
+      { icon: "🔧", label: "Repair", query: "appliance repair" },
+      { icon: "⚡", label: "Electrician", query: "electrician" },
+      { icon: "🚗", label: "Car Service", query: "car service" },
+    ],
+  },
+  travel: {
+    mode: "travel",
+    allowCategorySlugs: ["hotels"],
+    chips: [
+      { icon: "🏨", label: "Hotels", query: "hotels" },
+      { icon: "🏝", label: "Resorts", query: "resorts" },
+      { icon: "🗺", label: "Plan Trip", query: "__plan_trip__" },
+    ],
+  },
+  shopping: {
+    mode: "shopping",
+    allowCategorySlugs: [
+      "shopping", "malls", "clothing", "fashion", "footwear",
+      "jewellery", "electronics", "electronics-store", "mobile-shops",
+      "furniture-stores", "furniture", "home-kitchen", "books", "bookstores",
+      "kids", "grocery-stores", "grocery",
+    ],
+    chips: [
+      { icon: "🛍", label: "Malls", query: "shopping malls" },
+      { icon: "👗", label: "Fashion", query: "clothing stores" },
+      { icon: "📱", label: "Electronics", query: "mobile shops" },
+      { icon: "🎁", label: "Gifts", query: "gift shops" },
+    ],
+  },
+};
+
+// Wedding first — must beat generic occasion aliases.
+const WEDDING_PATTERNS = [
+  /\b(wedding|marriage|shaadi|shadi|bridal|meri shaadi|meri shadi|bride|groom|engagement|reception|barat|baraat|sangeet|haldi)\b/i,
+  /\bshaadi ki (shopping|planning)\b/i,
+];
+
+const FOOD_PATTERNS = [
+  /\b(food|restaurant|cafe|coffee|tea|chai|pizza|burger|samosa|momos?|thali|biryani|dosa|idli|snack|breakfast|lunch|dinner|bakery|cake|dessert|ice ?cream|street food|khana|chaat|paratha|sweets?|mithai)\b/i,
+];
+
+const HEALTHCARE_PATTERNS = [
+  /\b(doctor|hospital|clinic|dentist|dental|pharmacy|medical|medicine|physio|optician|eye|lab|diagnostic|health|checkup|check-up|x-?ray|scan|surgery)\b/i,
+];
+
+const FITNESS_PATTERNS = [/\b(gym|fitness|yoga|zumba|workout|crossfit|trainer)\b/i];
+
+const PROPERTY_PATTERNS = [
+  /\b(property|flat|apartment|house|plot|land|pg|hostel|rent|rental|lease|real estate|builder|broker|makan|ghar)\b/i,
+];
+
+const SERVICE_PATTERNS = [
+  /\b(electrician|plumber|carpenter|painter|ac repair|fridge repair|washing machine|appliance|cleaning|packers|movers|car repair|garage|mechanic|salon|parlour|parlor|spa|haircut|beauty)\b/i,
+];
+
+const TRAVEL_PATTERNS = [
+  /\b(hotel|resort|stay|lodge|guest house|dharamshala|weekend|trip|tour|travel|vacation|getaway)\b/i,
+];
+
+const SHOPPING_PATTERNS = [
+  /\b(shopping|shop|store|mall|clothes|clothing|dress|kurta|saree|shirt|jewell?ery|gold|silver|mobile|laptop|electronics|furniture|book|toy|footwear|shoe|grocery)\b/i,
+];
+
+function detectMode(q: string): Mode {
+  const s = q.trim();
+  if (WEDDING_PATTERNS.some((r) => r.test(s))) return "wedding";
+  if (HEALTHCARE_PATTERNS.some((r) => r.test(s))) return "healthcare";
+  if (FITNESS_PATTERNS.some((r) => r.test(s))) return "fitness";
+  if (FOOD_PATTERNS.some((r) => r.test(s))) return "food";
+  if (TRAVEL_PATTERNS.some((r) => r.test(s))) return "travel";
+  if (PROPERTY_PATTERNS.some((r) => r.test(s))) return "property";
+  if (SERVICE_PATTERNS.some((r) => r.test(s))) return "service";
+  if (SHOPPING_PATTERNS.some((r) => r.test(s))) return "shopping";
+  return "generic";
+}
+
+function badgeFor(m: GuideMerchant, distanceKm: number | null): string {
+  const rating = Number(m.rating_avg) || 0;
+  if (m.is_verified && rating >= 4.5) return "🏆 Best Choice";
+  if (rating >= 4.6 && m.rating_count >= 10) return "⭐ Highest Rated";
+  if (m.rating_count >= 50) return "🔥 Trending";
+  if (distanceKm != null && distanceKm <= 3) return "🚶 Nearby";
+  if (m.is_verified) return "✅ Verified";
+  if (rating >= 4.2) return "❤️ Locals' Favourite";
+  return "🕒 Open Now";
+}
+
+// Fetch a section's merchants with strict category+keyword filter.
+async function fetchSectionMerchants(
+  spec: SectionSpec,
+  categoryIdBySlug: Map<string, string>,
+  limit = 3,
+): Promise<GuideMerchant[]> {
+  const supabase = publicClient();
+  const catIds = (spec.categorySlugs ?? [])
+    .map((s) => categoryIdBySlug.get(s))
+    .filter((v): v is string => !!v);
+
+  // Build OR clauses for keyword matches on name/tagline/description
+  const kwOr = (spec.keywords ?? [])
+    .flatMap((kw) => {
+      const like = `%${escapeLike(kw)}%`;
+      return [`name.ilike.${like}`, `tagline.ilike.${like}`, `description.ilike.${like}`];
+    })
+    .join(",");
+
+  let query = supabase
+    .from("merchants")
+    .select(
+      "id, slug, name, tagline, cover_image_url, logo_url, rating_avg, rating_count, is_verified, city, phone_e164, whatsapp_e164, address, lat, lng, category:categories(slug, name), area:areas(slug, name)",
+    )
+    .eq("status", "approved")
+    .eq("is_published", true)
+    .is("deleted_at", null);
+
+  // Neither category nor keyword → nothing to search
+  if (catIds.length === 0 && !kwOr) return [];
+
+  if (catIds.length > 0 && kwOr) {
+    // Match if category is in the whitelist OR any keyword matches.
+    // Use two round-trips and merge (Supabase .or() can't easily mix .in with .or).
+    const [catRes, kwRes] = await Promise.all([
+      supabase
+        .from("merchants")
+        .select(
+          "id, slug, name, tagline, cover_image_url, logo_url, rating_avg, rating_count, is_verified, city, phone_e164, whatsapp_e164, address, lat, lng, category:categories(slug, name), area:areas(slug, name)",
+        )
+        .eq("status", "approved").eq("is_published", true).is("deleted_at", null)
+        .in("category_id", catIds)
+        .order("is_verified", { ascending: false })
+        .order("rating_avg", { ascending: false })
+        .limit(limit * 2),
+      supabase
+        .from("merchants")
+        .select(
+          "id, slug, name, tagline, cover_image_url, logo_url, rating_avg, rating_count, is_verified, city, phone_e164, whatsapp_e164, address, lat, lng, category:categories(slug, name), area:areas(slug, name)",
+        )
+        .eq("status", "approved").eq("is_published", true).is("deleted_at", null)
+        .or(kwOr)
+        .order("is_verified", { ascending: false })
+        .order("rating_avg", { ascending: false })
+        .limit(limit * 2),
+    ]);
+    const merged = new Map<string, GuideMerchant>();
+    for (const r of (catRes.data ?? []) as unknown as GuideMerchant[]) merged.set(r.id, r);
+    for (const r of (kwRes.data ?? []) as unknown as GuideMerchant[])
+      if (!merged.has(r.id)) merged.set(r.id, r);
+    return [...merged.values()].slice(0, limit);
+  }
+
+  if (catIds.length > 0) query = query.in("category_id", catIds);
+  else if (kwOr) query = query.or(kwOr);
+
+  const { data, error } = await query
+    .order("is_verified", { ascending: false })
+    .order("rating_avg", { ascending: false })
+    .limit(limit);
+  if (error) return [];
+  return (data ?? []) as unknown as GuideMerchant[];
+}
+
+async function loadCategoryIndex(): Promise<Map<string, string>> {
+  const supabase = publicClient();
+  const { data } = await supabase.from("categories").select("id, slug");
+  const map = new Map<string, string>();
+  for (const c of data ?? []) map.set(c.slug, c.id);
+  return map;
+}
+
+// Constrained search for simple modes (food, healthcare, etc.).
+// Returns merchants ONLY from the mode's allowed categories.
+async function searchWithinMode(
+  spec: ModeSpec,
+  q: string,
+  categoryIdBySlug: Map<string, string>,
+  limit = 6,
+): Promise<GuideMerchant[]> {
+  const supabase = publicClient();
+  const catIds = (spec.allowCategorySlugs ?? [])
+    .map((s) => categoryIdBySlug.get(s))
+    .filter((v): v is string => !!v);
+
+  const term = q.trim();
+  const like = term ? `%${escapeLike(term)}%` : "";
+
+  // Base: strict category filter
+  let query = supabase
+    .from("merchants")
+    .select(
+      "id, slug, name, tagline, cover_image_url, logo_url, rating_avg, rating_count, is_verified, city, phone_e164, whatsapp_e164, address, lat, lng, category:categories(slug, name), area:areas(slug, name)",
+    )
+    .eq("status", "approved").eq("is_published", true).is("deleted_at", null);
+  if (catIds.length > 0) query = query.in("category_id", catIds);
+
+  if (like) {
+    query = query.or(
+      [`name.ilike.${like}`, `tagline.ilike.${like}`, `description.ilike.${like}`, `address.ilike.${like}`].join(","),
+    );
+  }
+
+  const { data } = await query
+    .order("is_verified", { ascending: false })
+    .order("rating_avg", { ascending: false })
+    .limit(limit);
+
+  const rows = (data ?? []) as unknown as GuideMerchant[];
+  if (rows.length > 0) return rows;
+
+  // Fallback: same mode categories WITHOUT the search term (closest matching category).
+  if (catIds.length > 0) {
+    const { data: d2 } = await supabase
+      .from("merchants")
+      .select(
+        "id, slug, name, tagline, cover_image_url, logo_url, rating_avg, rating_count, is_verified, city, phone_e164, whatsapp_e164, address, lat, lng, category:categories(slug, name), area:areas(slug, name)",
+      )
+      .eq("status", "approved").eq("is_published", true).is("deleted_at", null)
+      .in("category_id", catIds)
+      .order("is_verified", { ascending: false })
+      .order("rating_avg", { ascending: false })
+      .limit(limit);
+    return (d2 ?? []) as unknown as GuideMerchant[];
+  }
+  return [];
 }
 
 function isFollowup(q: string): boolean {
@@ -619,7 +992,99 @@ export const askRaipurGuide = createServerFn({ method: "POST" })
         ...m,
         distance_km,
         reason: reasonFor(m, q, distance_km),
+        badge: badgeFor(m, distance_km),
       }));
+    }
+
+    // === Smart Mode Router ===
+    const mode = detectMode(q);
+
+    // WEDDING MODE — build a complete Wedding Experience with sections.
+    if (mode === "wedding") {
+      const catIndex = await loadCategoryIndex();
+      const rawSections = await Promise.all(
+        WEDDING_MODE.sections!.map(async (spec) => ({
+          spec,
+          rows: await fetchSectionMerchants(spec, catIndex, 3),
+        })),
+      );
+      const sections: GuideSection[] = rawSections
+        .filter((s) => s.rows.length > 0)
+        .map((s) => ({
+          id: s.spec.id,
+          icon: s.spec.icon,
+          title: s.spec.title,
+          merchants: enrich(s.rows),
+        }));
+
+      if (sections.length > 0) {
+        const totalCount = sections.reduce((n, s) => n + s.merchants.length, 0);
+        const aiMsg = await composeAiReply({
+          q, lang, history,
+          merchants: sections.flatMap((s) => s.merchants),
+          places: [], intentKind: "occasion",
+        });
+        return {
+          kind: "results",
+          mode,
+          message:
+            aiMsg ||
+            `Big day coming up! ✨ Here's everything you'll need — ${totalCount} handpicked options across ${sections.length} categories.`,
+          merchants: [], // grouped via sections instead
+          sections,
+          followup: "Want a full wedding checklist, budget-friendly picks, or premium only?",
+          chips: WEDDING_MODE.chips,
+          resolvedQuery: q,
+        };
+      }
+      // If DB has nothing for wedding, fall through to generic search (never dead-end).
+    }
+
+    // Strict single-mode search (food, healthcare, property, service, fitness, shopping, travel).
+    if (mode !== "generic" && mode !== "wedding") {
+      const spec = MODE_TABLE[mode];
+      if (spec) {
+        // Places are still valid for travel mode.
+        if (mode === "travel" && wantsPlaces(q)) {
+          let places = await searchPlaces(q);
+          if (places.length === 0) places = await topPlaces();
+          if (places.length > 0) {
+            const aiMsg = await composeAiReply({ q, lang, history, merchants: [], places, intentKind: "travel" });
+            return {
+              kind: "results", mode,
+              message: aiMsg || `Here ${places.length > 1 ? "are" : "is"} ${places.length} spot${places.length > 1 ? "s" : ""} worth visiting.`,
+              merchants: [], places,
+              followup: "Want nearby hotels or a food stop?",
+              chips: spec.chips, resolvedQuery: q,
+            };
+          }
+        }
+
+        const catIndex = await loadCategoryIndex();
+        const rows = await searchWithinMode(spec, normalized, catIndex, 6);
+        if (rows.length > 0) {
+          const top = enrich(rows);
+          const aiMsg = await composeAiReply({
+            q, lang, history, merchants: top, places: [], intentKind: mode,
+          });
+          return {
+            kind: "results", mode,
+            message: aiMsg || friendlyIntro(q, top.length, mode === "food" ? "food" : mode === "travel" ? "travel" : mode === "shopping" ? "shopping" : "generic"),
+            merchants: top,
+            followup: surpriseFollowup(mode === "food" ? "food" : mode === "travel" ? "travel" : "generic"),
+            chips: spec.chips,
+            resolvedQuery: q,
+          };
+        }
+        // Nothing in whitelisted categories → refuse to fall back to unrelated ones.
+        return {
+          kind: "empty", mode,
+          message: `I couldn't find a ${mode} match for "${q}" in Raipur yet. Try a related option below.`,
+          merchants: [],
+          chips: spec.chips,
+          resolvedQuery: q,
+        };
+      }
     }
 
     // 1. Places-first: if the query looks travel/tourist related, try places DB first.
