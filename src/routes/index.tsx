@@ -11,6 +11,10 @@ import { SiteLayout } from "@/components/layout/SiteLayout";
 import { DEALS, formatINR } from "@/lib/deals";
 import { SwipeDeals } from "@/components/shared/SwipeDeals";
 import { BlurImage } from "@/components/shared/BlurImage";
+import { RotatingMerchants } from "@/components/home/RotatingMerchants";
+import { useRotationWindow } from "@/hooks/use-rotation-window";
+import { rotate } from "@/lib/rotation";
+import { useMemo } from "react";
 import bannerResort640 from "@/assets/banner-resort-640.webp";
 import bannerResort960 from "@/assets/banner-resort-960.webp";
 import bannerResort1200 from "@/assets/banner-resort-1200.webp";
@@ -211,12 +215,24 @@ function Home() {
         <QuickCategories />
         <FeaturedCategories />
         <FeaturedBusinesses />
+        <RotatingMerchants
+          mode="trending"
+          eyebrow="Loved this week"
+          title="Trending Businesses"
+          limit={8}
+        />
         <PopularProducts />
         <PopularServices />
         <Restaurants />
         <Property />
         <TwoColumn />
         <Jobs />
+        <RotatingMerchants
+          mode="recent"
+          eyebrow="Fresh on Raipur Deal"
+          title="Recently Added Businesses"
+          limit={8}
+        />
         <Events />
         <Offers />
         <Blogs />
