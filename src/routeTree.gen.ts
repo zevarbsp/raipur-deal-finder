@@ -79,7 +79,6 @@ import { Route as AuthenticatedAdminBlogRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAdminBannersRouteImport } from './routes/_authenticated/admin/banners'
 import { Route as AuthenticatedAdminAreasRouteImport } from './routes/_authenticated/admin/areas'
 import { Route as AuthenticatedAdminApplicationsRouteImport } from './routes/_authenticated/admin.applications'
-import { Route as AuthenticatedAdminAnalyticsRouteImport } from './routes/_authenticated/admin/analytics'
 import { Route as AuthenticatedAdminAiGuideRouteImport } from './routes/_authenticated/admin/ai-guide'
 import { Route as AuthenticatedAdminActivityRouteImport } from './routes/_authenticated/admin/activity'
 import { Route as AuthenticatedAccountWishlistRouteImport } from './routes/_authenticated/account.wishlist'
@@ -468,12 +467,6 @@ const AuthenticatedAdminApplicationsRoute =
     path: '/admin/applications',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedAdminAnalyticsRoute =
-  AuthenticatedAdminAnalyticsRouteImport.update({
-    id: '/admin/analytics',
-    path: '/admin/analytics',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedAdminAiGuideRoute =
   AuthenticatedAdminAiGuideRouteImport.update({
     id: '/admin/ai-guide',
@@ -639,7 +632,6 @@ export interface FileRoutesByFullPath {
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/ai-guide': typeof AuthenticatedAdminAiGuideRoute
-  '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRouteWithChildren
   '/admin/areas': typeof AuthenticatedAdminAreasRoute
   '/admin/banners': typeof AuthenticatedAdminBannersRoute
@@ -729,7 +721,6 @@ export interface FileRoutesByTo {
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/ai-guide': typeof AuthenticatedAdminAiGuideRoute
-  '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRouteWithChildren
   '/admin/areas': typeof AuthenticatedAdminAreasRoute
   '/admin/banners': typeof AuthenticatedAdminBannersRoute
@@ -822,7 +813,6 @@ export interface FileRoutesById {
   '/_authenticated/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/_authenticated/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/_authenticated/admin/ai-guide': typeof AuthenticatedAdminAiGuideRoute
-  '/_authenticated/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/_authenticated/admin/applications': typeof AuthenticatedAdminApplicationsRouteWithChildren
   '/_authenticated/admin/areas': typeof AuthenticatedAdminAreasRoute
   '/_authenticated/admin/banners': typeof AuthenticatedAdminBannersRoute
@@ -915,7 +905,6 @@ export interface FileRouteTypes {
     | '/account/wishlist'
     | '/admin/activity'
     | '/admin/ai-guide'
-    | '/admin/analytics'
     | '/admin/applications'
     | '/admin/areas'
     | '/admin/banners'
@@ -1005,7 +994,6 @@ export interface FileRouteTypes {
     | '/account/wishlist'
     | '/admin/activity'
     | '/admin/ai-guide'
-    | '/admin/analytics'
     | '/admin/applications'
     | '/admin/areas'
     | '/admin/banners'
@@ -1097,7 +1085,6 @@ export interface FileRouteTypes {
     | '/_authenticated/account/wishlist'
     | '/_authenticated/admin/activity'
     | '/_authenticated/admin/ai-guide'
-    | '/_authenticated/admin/analytics'
     | '/_authenticated/admin/applications'
     | '/_authenticated/admin/areas'
     | '/_authenticated/admin/banners'
@@ -1662,13 +1649,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminApplicationsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/admin/analytics': {
-      id: '/_authenticated/admin/analytics'
-      path: '/admin/analytics'
-      fullPath: '/admin/analytics'
-      preLoaderRoute: typeof AuthenticatedAdminAnalyticsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/admin/ai-guide': {
       id: '/_authenticated/admin/ai-guide'
       path: '/admin/ai-guide'
@@ -1875,7 +1855,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedVendorRoute: typeof AuthenticatedVendorRouteWithChildren
   AuthenticatedAdminActivityRoute: typeof AuthenticatedAdminActivityRoute
   AuthenticatedAdminAiGuideRoute: typeof AuthenticatedAdminAiGuideRoute
-  AuthenticatedAdminAnalyticsRoute: typeof AuthenticatedAdminAnalyticsRoute
   AuthenticatedAdminApplicationsRoute: typeof AuthenticatedAdminApplicationsRouteWithChildren
   AuthenticatedAdminAreasRoute: typeof AuthenticatedAdminAreasRoute
   AuthenticatedAdminBannersRoute: typeof AuthenticatedAdminBannersRoute
@@ -1918,7 +1897,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedVendorRoute: AuthenticatedVendorRouteWithChildren,
   AuthenticatedAdminActivityRoute: AuthenticatedAdminActivityRoute,
   AuthenticatedAdminAiGuideRoute: AuthenticatedAdminAiGuideRoute,
-  AuthenticatedAdminAnalyticsRoute: AuthenticatedAdminAnalyticsRoute,
   AuthenticatedAdminApplicationsRoute:
     AuthenticatedAdminApplicationsRouteWithChildren,
   AuthenticatedAdminAreasRoute: AuthenticatedAdminAreasRoute,
