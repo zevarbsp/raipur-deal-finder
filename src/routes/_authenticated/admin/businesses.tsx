@@ -12,8 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { listMerchants, updateMerchant, deleteMerchant } from "@/lib/admin/content.functions";
-import { Trash2, ExternalLink } from "lucide-react";
+import { listMerchants, updateMerchant, deleteMerchant, bulkUpdateMerchants } from "@/lib/admin/content.functions";
+import { Trash2, ExternalLink, Download, CheckCircle2, XCircle, ShieldCheck, Star } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/businesses")({
   head: () => ({ meta: [{ title: "Businesses — Admin" }, { name: "robots", content: "noindex" }] }),
@@ -33,9 +33,18 @@ function BusinessesPage() {
   const listFn = useServerFn(listMerchants);
   const updateFn = useServerFn(updateMerchant);
   const deleteFn = useServerFn(deleteMerchant);
+  const bulkFn = useServerFn(bulkUpdateMerchants);
   const q = useQuery({ queryKey: ["admin", "merchants"], queryFn: () => listFn() });
   const [editing, setEditing] = useState<any | null>(null);
   const [saving, setSaving] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [verticalFilter, setVerticalFilter] = useState<string>("all");
+
+  const bulk = useMutation({
+    mutationFn: (v: { ids: string[]; action: any }) => bulkFn({ data: v }),
+    onSuccess: (r) => { toast.success(`Applied to ${r.count} record(s)`); qc.invalidateQueries({ queryKey: ["admin","merchants"] }); },
+    onError: (e: any) => toast.error(e.message ?? "Bulk failed"),
+  });
 
   const del = useMutation({
     mutationFn: (id: string) => deleteFn({ data: { id } }),
@@ -69,6 +78,13 @@ function BusinessesPage() {
   };
 
   const columns: any[] = [
+    { id: "select", header: ({ table }: any) => (
+      <input type="checkbox" checked={table.getIsAllPageRowsSelected()}
+        onChange={(e) => table.toggleAllPageRowsSelected(e.target.checked)} />
+    ), cell: ({ row }: any) => (
+      <input type="checkbox" checked={row.getIsSelected()} onClick={(e) => e.stopPropagation()}
+        onChange={(e) => row.toggleSelected(e.target.checked)} />
+    ), enableSorting: false },
     { accessorKey: "name", header: "Name", cell: ({ row }: any) => (
       <div className="flex flex-col">
         <span className="font-medium">{row.original.name}</span>
@@ -104,6 +120,22 @@ function BusinessesPage() {
     )},
   ];
 
+  const filtered = (q.data ?? []).filter((r: any) =>
+    (statusFilter === "all" || r.status === statusFilter) &&
+    (verticalFilter === "all" || r.vertical === verticalFilter),
+  );
+
+  const exportCsv = () => {
+    const cols = ["id","name","slug","vertical","status","is_published","is_verified","city","rating_avg","rating_count","created_at"];
+    const esc = (v: any) => v == null ? "" : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g,'""')}"` : String(v);
+    const csv = [cols.join(","), ...filtered.map((r: any) => cols.map((c) => esc(r[c])).join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `businesses-${new Date().toISOString().slice(0,10)}.csv`;
+    a.click(); URL.revokeObjectURL(url);
+  };
+
   return (
     <AdminShell title="Businesses">
       <div className="mb-4">
@@ -111,12 +143,54 @@ function BusinessesPage() {
         <p className="text-sm text-muted-foreground">Manage every merchant record across all verticals.</p>
       </div>
       <DataTable
-        data={q.data ?? []}
+        data={filtered}
         columns={columns}
         loading={q.isLoading}
         searchPlaceholder="Search businesses…"
         onRowClick={(row: any) => setEditing({ ...row })}
         getRowId={(r: any) => r.id}
+        toolbar={
+          <>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="h-9 w-[130px]"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All statuses</SelectItem>
+                {["pending","approved","rejected","suspended"].map((s) => (
+                  <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={verticalFilter} onValueChange={setVerticalFilter}>
+              <SelectTrigger className="h-9 w-[130px]"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All verticals</SelectItem>
+                {["shops","restaurants","services","property","rentals","marketplace","jobs","events"].map((v) => (
+                  <SelectItem key={v} value={v} className="capitalize">{v}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button variant="outline" size="sm" onClick={exportCsv}>
+              <Download className="size-4 mr-1" /> CSV
+            </Button>
+          </>
+        }
+        bulkActions={(selected) => {
+          const ids = selected.map((s: any) => s.id);
+          const call = (action: any) => bulk.mutate({ ids, action });
+          return (
+            <div className="flex flex-wrap gap-1">
+              <Button size="sm" variant="outline" onClick={() => call("approve")}><CheckCircle2 className="size-4 mr-1"/>Approve</Button>
+              <Button size="sm" variant="outline" onClick={() => call("reject")}><XCircle className="size-4 mr-1"/>Reject</Button>
+              <Button size="sm" variant="outline" onClick={() => call("suspend")}>Suspend</Button>
+              <Button size="sm" variant="outline" onClick={() => call("verify")}><ShieldCheck className="size-4 mr-1"/>Verify</Button>
+              <Button size="sm" variant="outline" onClick={() => call("feature")}><Star className="size-4 mr-1"/>Feature</Button>
+              <Button size="sm" variant="destructive"
+                onClick={() => confirm(`Delete ${ids.length} business(es)?`) && call("delete")}>
+                <Trash2 className="size-4 mr-1"/>Delete
+              </Button>
+            </div>
+          );
+        }}
       />
 
       <EntityDrawer
