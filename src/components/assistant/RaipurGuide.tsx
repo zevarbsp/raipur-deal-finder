@@ -671,7 +671,21 @@ function GuideBusinessCard({
                 {m.area?.name ?? m.city}
               </span>
             )}
+            {m.distance_km != null && (
+              <span className="inline-flex items-center gap-0.5 font-semibold text-indigo-700">
+                <Navigation className="size-3" />
+                {m.distance_km} km
+              </span>
+            )}
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200">
+              <span className="size-1.5 rounded-full bg-emerald-500" /> Open
+            </span>
           </div>
+          {m.reason && (
+            <p className="mt-1.5 line-clamp-2 text-[11.5px] leading-snug text-foreground/80">
+              💡 {m.reason}
+            </p>
+          )}
         </div>
       </div>
       <div className="flex flex-wrap gap-1 border-t border-black/5 bg-[#F8FAFC] px-2 py-2 text-[11px] dark:border-white/5 dark:bg-neutral-900/40">
@@ -680,24 +694,14 @@ function GuideBusinessCard({
           params={{ slug: m.slug }}
           className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 font-medium text-foreground ring-1 ring-black/5 hover:bg-indigo-50 dark:bg-neutral-800 dark:ring-white/10"
         >
-          <Eye className="size-3" /> View
+          📍 View Details
         </Link>
-        {mapsUrl && (
-          <a
-            href={mapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 font-medium text-foreground ring-1 ring-black/5 hover:bg-indigo-50 dark:bg-neutral-800 dark:ring-white/10"
-          >
-            <Navigation className="size-3" /> Directions
-          </a>
-        )}
         {m.phone_e164 && (
           <a
             href={`tel:${m.phone_e164}`}
             className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 font-medium text-foreground ring-1 ring-black/5 hover:bg-indigo-50 dark:bg-neutral-800 dark:ring-white/10"
           >
-            <Phone className="size-3" /> Call
+            📞 Call
           </a>
         )}
         {waUrl && (
@@ -707,7 +711,17 @@ function GuideBusinessCard({
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 font-medium text-emerald-600 ring-1 ring-black/5 hover:bg-emerald-50 dark:bg-neutral-800 dark:ring-white/10"
           >
-            <MessageCircle className="size-3" /> WhatsApp
+            💬 WhatsApp
+          </a>
+        )}
+        {mapsUrl && (
+          <a
+            href={mapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 font-medium text-foreground ring-1 ring-black/5 hover:bg-indigo-50 dark:bg-neutral-800 dark:ring-white/10"
+          >
+            🧭 Directions
           </a>
         )}
         <button
