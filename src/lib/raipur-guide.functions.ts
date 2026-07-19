@@ -992,7 +992,99 @@ export const askRaipurGuide = createServerFn({ method: "POST" })
         ...m,
         distance_km,
         reason: reasonFor(m, q, distance_km),
+        badge: badgeFor(m, distance_km),
       }));
+    }
+
+    // === Smart Mode Router ===
+    const mode = detectMode(q);
+
+    // WEDDING MODE — build a complete Wedding Experience with sections.
+    if (mode === "wedding") {
+      const catIndex = await loadCategoryIndex();
+      const rawSections = await Promise.all(
+        WEDDING_MODE.sections!.map(async (spec) => ({
+          spec,
+          rows: await fetchSectionMerchants(spec, catIndex, 3),
+        })),
+      );
+      const sections: GuideSection[] = rawSections
+        .filter((s) => s.rows.length > 0)
+        .map((s) => ({
+          id: s.spec.id,
+          icon: s.spec.icon,
+          title: s.spec.title,
+          merchants: enrich(s.rows),
+        }));
+
+      if (sections.length > 0) {
+        const totalCount = sections.reduce((n, s) => n + s.merchants.length, 0);
+        const aiMsg = await composeAiReply({
+          q, lang, history,
+          merchants: sections.flatMap((s) => s.merchants),
+          places: [], intentKind: "occasion",
+        });
+        return {
+          kind: "results",
+          mode,
+          message:
+            aiMsg ||
+            `Big day coming up! ✨ Here's everything you'll need — ${totalCount} handpicked options across ${sections.length} categories.`,
+          merchants: [], // grouped via sections instead
+          sections,
+          followup: "Want a full wedding checklist, budget-friendly picks, or premium only?",
+          chips: WEDDING_MODE.chips,
+          resolvedQuery: q,
+        };
+      }
+      // If DB has nothing for wedding, fall through to generic search (never dead-end).
+    }
+
+    // Strict single-mode search (food, healthcare, property, service, fitness, shopping, travel).
+    if (mode !== "generic") {
+      const spec = MODE_TABLE[mode];
+      if (spec) {
+        // Places are still valid for travel mode.
+        if (mode === "travel" && wantsPlaces(q)) {
+          let places = await searchPlaces(q);
+          if (places.length === 0) places = await topPlaces();
+          if (places.length > 0) {
+            const aiMsg = await composeAiReply({ q, lang, history, merchants: [], places, intentKind: "travel" });
+            return {
+              kind: "results", mode,
+              message: aiMsg || `Here ${places.length > 1 ? "are" : "is"} ${places.length} spot${places.length > 1 ? "s" : ""} worth visiting.`,
+              merchants: [], places,
+              followup: "Want nearby hotels or a food stop?",
+              chips: spec.chips, resolvedQuery: q,
+            };
+          }
+        }
+
+        const catIndex = await loadCategoryIndex();
+        const rows = await searchWithinMode(spec, normalized, catIndex, 6);
+        if (rows.length > 0) {
+          const top = enrich(rows);
+          const aiMsg = await composeAiReply({
+            q, lang, history, merchants: top, places: [], intentKind: mode,
+          });
+          return {
+            kind: "results", mode,
+            message: aiMsg || friendlyIntro(q, top.length, mode === "food" ? "food" : mode === "travel" ? "travel" : mode === "shopping" ? "shopping" : "generic"),
+            merchants: top,
+            followup: surpriseFollowup(mode === "food" ? "food" : mode === "travel" ? "travel" : "generic"),
+            chips: spec.chips,
+            resolvedQuery: q,
+          };
+        }
+        // Nothing in whitelisted categories → refuse to fall back to unrelated ones.
+        return {
+          kind: "empty", mode,
+          message: `I couldn't find a ${mode} match for "${q}" in Raipur yet. Try a related option below.`,
+          merchants: [],
+          chips: spec.chips,
+          resolvedQuery: q,
+        };
+      }
     }
 
     // 1. Places-first: if the query looks travel/tourist related, try places DB first.
