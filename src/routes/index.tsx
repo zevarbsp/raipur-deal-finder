@@ -424,7 +424,7 @@ function Hero() {
         aria-roledescription="carousel"
         aria-label="Featured offers"
       >
-        <div className="relative aspect-[16/9] w-full sm:aspect-[21/9] md:aspect-[24/9]">
+        <div className="relative aspect-[4/3] w-full sm:aspect-[16/9] md:aspect-[21/9]">
           <AnimatePresence initial={false} custom={dir} mode="popLayout">
             <motion.div
               key={idx}
