@@ -39,7 +39,9 @@ export function HomeSearchBar() {
     queryKey: ["home-search", debounced],
     queryFn: () => fn({ data: { q: debounced } }),
     enabled: debounced.length >= 2,
-    staleTime: 30_000,
+    // Cache identical queries for 5 min to cut duplicate DB hits
+    staleTime: 5 * 60_000,
+    gcTime: 10 * 60_000,
   });
 
   useEffect(() => {
