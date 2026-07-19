@@ -12,6 +12,7 @@ import { DEALS, formatINR } from "@/lib/deals";
 import { BlurImage } from "@/components/shared/BlurImage";
 import { RotatingMerchants } from "@/components/home/RotatingMerchants";
 import { HomeSearchBar } from "@/components/home/HomeSearchBar";
+import { TripPlannerHighlight } from "@/components/home/TripPlannerHighlight";
 import { useRotationWindow } from "@/hooks/use-rotation-window";
 import { rotate } from "@/lib/rotation";
 
@@ -250,6 +251,7 @@ function Home() {
     <SiteLayout>
       <div className="space-y-16 pb-20">
         <Hero />
+        <TripPlannerHighlight />
         <Suspense fallback={<div className="h-64" aria-hidden />}>
           <SwipeDeals />
         </Suspense>
