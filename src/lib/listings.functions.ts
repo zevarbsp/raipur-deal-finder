@@ -168,11 +168,14 @@ export const universalSearch = createServerFn({ method: "GET" })
   )
   .handler(async ({ data }) => {
     const supabase = publicClient();
+    // Escape ILIKE wildcards so user input can't blow up the query
+    const term = data.q.replace(/[%_]/g, (m) => `\\${m}`);
+    const like = `%${term}%`;
     const [listings, merchants] = await Promise.all([
       supabase
         .from("listings")
         .select(LISTING_LIST_COLUMNS)
-        .ilike("title", `%${data.q}%`)
+        .ilike("title", like)
         .eq("status", "approved")
         .eq("is_published", true)
         .is("deleted_at", null)
@@ -182,10 +185,20 @@ export const universalSearch = createServerFn({ method: "GET" })
         .select(
           "id, slug, name, tagline, cover_image_url, rating_avg, rating_count, is_verified, vertical, category:categories(slug, name), area:areas(slug, name)",
         )
-        .ilike("name", `%${data.q}%`)
+        // Search across name, tagline, description, address (all trigram-indexed)
+        .or(
+          [
+            `name.ilike.${like}`,
+            `tagline.ilike.${like}`,
+            `description.ilike.${like}`,
+            `address.ilike.${like}`,
+          ].join(","),
+        )
         .eq("status", "approved")
         .eq("is_published", true)
         .is("deleted_at", null)
+        .order("is_verified", { ascending: false })
+        .order("rating_avg", { ascending: false })
         .limit(12),
     ]);
     if (listings.error) throw new Error(listings.error.message);
