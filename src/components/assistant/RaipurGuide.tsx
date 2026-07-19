@@ -341,6 +341,35 @@ export function RaipurGuide() {
                 </div>
 
                 {/* Composer */}
+                {tripOpen ? (
+                  <TripPlannerFlow
+                    submitting={tripSubmitting}
+                    onCancel={() => setTripOpen(false)}
+                    onSubmit={async (ans: TripAnswers) => {
+                      setTripSubmitting(true);
+                      const label = `Plan a ${ans.tripType.replace("-", " ")} trip to ${ans.destination}`;
+                      const userMsg: ChatMessage = { id: newId(), role: "user", text: label, time: nowTime() };
+                      const typing: ChatMessage = { id: "typing", role: "typing" };
+                      setMessages((m) => [...m, userMsg, typing]);
+                      setTripOpen(false);
+                      try {
+                        const plan = (await buildTrip({ data: ans })) as BuiltPlan;
+                        setMessages((m) => [
+                          ...m.filter((x) => x.id !== "typing"),
+                          { id: newId(), role: "trip", plan, time: nowTime() },
+                        ]);
+                      } catch {
+                        setMessages((m) => [
+                          ...m.filter((x) => x.id !== "typing"),
+                          { id: newId(), role: "assistant", time: nowTime(),
+                            reply: { kind: "error", merchants: [], message: "Couldn't build your trip. Please try again." } },
+                        ]);
+                      } finally {
+                        setTripSubmitting(false);
+                      }
+                    }}
+                  />
+                ) : (
                 <form
                   onSubmit={onSubmit}
                   className="flex items-center gap-2 border-t border-black/5 bg-white px-3 py-2.5 dark:border-white/10 dark:bg-[#111827]"
@@ -376,6 +405,7 @@ export function RaipurGuide() {
                     <Send className="size-4" />
                   </button>
                 </form>
+                )}
               </>
             )}
           </motion.div>
