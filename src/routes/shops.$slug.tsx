@@ -87,48 +87,58 @@ export const Route = createFileRoute("/shops/$slug")({
       ],
     };
   },
-  errorComponent: ({ error, reset }) => {
-    const router = useRouter();
-    return (
-      <AppShell>
-        <div className="mx-auto max-w-md px-5 py-16 text-center">
-          <h1 className="text-xl font-semibold">Couldn't load this shop</h1>
-          <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
-          <button
-            type="button"
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="mt-6 rounded-full bg-foreground px-4 py-2 text-xs font-semibold text-background"
-          >
-            Try again
-          </button>
-        </div>
-      </AppShell>
-    );
-  },
-  notFoundComponent: () => {
-    const { slug } = Route.useParams();
-    return (
-      <AppShell>
-        <div className="mx-auto max-w-md px-5 py-16 text-center">
-          <h1 className="text-xl font-semibold">Shop not found</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            No published business matches “{slug}”.
-          </p>
-          <Link
-            to="/shops"
-            className="mt-6 inline-flex rounded-full bg-foreground px-4 py-2 text-xs font-semibold text-background"
-          >
-            Browse all shops
-          </Link>
-        </div>
-      </AppShell>
-    );
-  },
+  errorComponent: ShopErrorComponent,
+  notFoundComponent: ShopNotFoundComponent,
   component: ShopDetail,
 });
+
+function ShopErrorComponent({
+  error,
+  reset,
+}: {
+  error: Error;
+  reset: () => void;
+}) {
+  const router = useRouter();
+  return (
+    <AppShell>
+      <div className="mx-auto max-w-md px-5 py-16 text-center">
+        <h1 className="text-xl font-semibold">Couldn't load this shop</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
+        <button
+          type="button"
+          onClick={() => {
+            router.invalidate();
+            reset();
+          }}
+          className="mt-6 rounded-full bg-foreground px-4 py-2 text-xs font-semibold text-background"
+        >
+          Try again
+        </button>
+      </div>
+    </AppShell>
+  );
+}
+
+function ShopNotFoundComponent() {
+  const { slug } = Route.useParams();
+  return (
+    <AppShell>
+      <div className="mx-auto max-w-md px-5 py-16 text-center">
+        <h1 className="text-xl font-semibold">Shop not found</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          No published business matches “{slug}”.
+        </p>
+        <Link
+          to="/shops"
+          className="mt-6 inline-flex rounded-full bg-foreground px-4 py-2 text-xs font-semibold text-background"
+        >
+          Browse all shops
+        </Link>
+      </div>
+    </AppShell>
+  );
+}
 
 function ShopDetail() {
   const { slug } = Route.useParams();
