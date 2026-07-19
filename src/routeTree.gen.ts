@@ -33,6 +33,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ShopsIndexRouteImport } from './routes/shops.index'
+import { Route as TripSlugRouteImport } from './routes/trip.$slug'
 import { Route as ShopsSlugRouteImport } from './routes/shops.$slug'
 import { Route as ServicesSlugRouteImport } from './routes/services.$slug'
 import { Route as RentalsSlugRouteImport } from './routes/rentals.$slug'
@@ -179,6 +180,11 @@ const IndexRoute = IndexRouteImport.update({
 const ShopsIndexRoute = ShopsIndexRouteImport.update({
   id: '/shops/',
   path: '/shops/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TripSlugRoute = TripSlugRouteImport.update({
+  id: '/trip/$slug',
+  path: '/trip/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShopsSlugRoute = ShopsSlugRouteImport.update({
@@ -372,6 +378,7 @@ export interface FileRoutesByFullPath {
   '/rentals/$slug': typeof RentalsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
+  '/trip/$slug': typeof TripSlugRoute
   '/shops/': typeof ShopsIndexRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
@@ -424,6 +431,7 @@ export interface FileRoutesByTo {
   '/rentals/$slug': typeof RentalsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
+  '/trip/$slug': typeof TripSlugRoute
   '/shops': typeof ShopsIndexRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
@@ -479,6 +487,7 @@ export interface FileRoutesById {
   '/rentals/$slug': typeof RentalsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
+  '/trip/$slug': typeof TripSlugRoute
   '/shops/': typeof ShopsIndexRoute
   '/_authenticated/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/_authenticated/account/notifications': typeof AuthenticatedAccountNotificationsRoute
@@ -534,6 +543,7 @@ export interface FileRouteTypes {
     | '/rentals/$slug'
     | '/services/$slug'
     | '/shops/$slug'
+    | '/trip/$slug'
     | '/shops/'
     | '/account/addresses'
     | '/account/notifications'
@@ -586,6 +596,7 @@ export interface FileRouteTypes {
     | '/rentals/$slug'
     | '/services/$slug'
     | '/shops/$slug'
+    | '/trip/$slug'
     | '/shops'
     | '/account/addresses'
     | '/account/notifications'
@@ -640,6 +651,7 @@ export interface FileRouteTypes {
     | '/rentals/$slug'
     | '/services/$slug'
     | '/shops/$slug'
+    | '/trip/$slug'
     | '/shops/'
     | '/_authenticated/account/addresses'
     | '/_authenticated/account/notifications'
@@ -681,6 +693,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   ShopsSlugRoute: typeof ShopsSlugRoute
+  TripSlugRoute: typeof TripSlugRoute
   ShopsIndexRoute: typeof ShopsIndexRoute
 }
 
@@ -852,6 +865,13 @@ declare module '@tanstack/react-router' {
       path: '/shops'
       fullPath: '/shops/'
       preLoaderRoute: typeof ShopsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/trip/$slug': {
+      id: '/trip/$slug'
+      path: '/trip/$slug'
+      fullPath: '/trip/$slug'
+      preLoaderRoute: typeof TripSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/shops/$slug': {
@@ -1286,6 +1306,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   ShopsSlugRoute: ShopsSlugRoute,
+  TripSlugRoute: TripSlugRoute,
   ShopsIndexRoute: ShopsIndexRoute,
 }
 export const routeTree = rootRouteImport

@@ -848,6 +848,66 @@ export type Database = {
         }
         Relationships: []
       }
+      trip_plans: {
+        Row: {
+          alerts: Json
+          cost: Json
+          cover_image_url: string | null
+          created_at: string
+          destination: string | null
+          id: string
+          is_public: boolean
+          itinerary: Json
+          merchants_covered: Json
+          params: Json
+          places_covered: Json
+          share_slug: string
+          title: string
+          trip_type: string
+          updated_at: string
+          user_id: string | null
+          weather: Json | null
+        }
+        Insert: {
+          alerts?: Json
+          cost?: Json
+          cover_image_url?: string | null
+          created_at?: string
+          destination?: string | null
+          id?: string
+          is_public?: boolean
+          itinerary?: Json
+          merchants_covered?: Json
+          params?: Json
+          places_covered?: Json
+          share_slug?: string
+          title: string
+          trip_type: string
+          updated_at?: string
+          user_id?: string | null
+          weather?: Json | null
+        }
+        Update: {
+          alerts?: Json
+          cost?: Json
+          cover_image_url?: string | null
+          created_at?: string
+          destination?: string | null
+          id?: string
+          is_public?: boolean
+          itinerary?: Json
+          merchants_covered?: Json
+          params?: Json
+          places_covered?: Json
+          share_slug?: string
+          title?: string
+          trip_type?: string
+          updated_at?: string
+          user_id?: string | null
+          weather?: Json | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string

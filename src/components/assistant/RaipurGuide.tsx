@@ -32,14 +32,22 @@ import {
   type GuideReply,
 } from "@/lib/raipur-guide.functions";
 import { cn } from "@/lib/utils";
+import { TripPlannerFlow } from "@/components/assistant/TripPlannerFlow";
+import { TripPlanCard } from "@/components/assistant/TripPlanCard";
+import { buildTripPlan } from "@/lib/trip-planner.functions";
+import type { TripAnswers, TripPlan } from "@/lib/trip-planner";
+
+type BuiltPlan = Omit<TripPlan, "id" | "slug" | "createdAt">;
 
 type ChatMessage =
   | { id: string; role: "assistant"; reply: GuideReply; time: string }
   | { id: string; role: "user"; text: string; time: string }
+  | { id: string; role: "trip"; plan: BuiltPlan; time: string }
   | { id: string; role: "typing" };
 
 const QUICK_ACTIONS: { icon: string; label: string; query: string }[] = [
   { icon: "📍", label: "Places to Visit", query: "Best places to visit near Raipur" },
+  { icon: "🗺", label: "Plan a Trip", query: "__plan_trip__" },
   { icon: "🍽", label: "Restaurants", query: "Best Restaurants" },
   { icon: "☕", label: "Cafes", query: "Best cafes in Raipur" },
   { icon: "🛍", label: "Shopping", query: "Shopping in Raipur" },
@@ -112,9 +120,12 @@ export function RaipurGuide() {
   const [sending, setSending] = useState(false);
   const [listening, setListening] = useState(false);
   const [saved, setSaved] = useState<Set<string>>(new Set());
+  const [tripOpen, setTripOpen] = useState(false);
+  const [tripSubmitting, setTripSubmitting] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const ask = useServerFn(askRaipurGuide);
+  const buildTrip = useServerFn(buildTripPlan);
 
   useEffect(() => setSaved(loadSaved()), []);
 
@@ -153,6 +164,10 @@ export function RaipurGuide() {
   async function submit(q: string) {
     const text = q.trim();
     if (!text || sending) return;
+    if (text === "__plan_trip__") {
+      setTripOpen(true);
+      return;
+    }
     setInput("");
     setSending(true);
     const userMsg: ChatMessage = { id: newId(), role: "user", text, time: nowTime() };
@@ -326,6 +341,35 @@ export function RaipurGuide() {
                 </div>
 
                 {/* Composer */}
+                {tripOpen ? (
+                  <TripPlannerFlow
+                    submitting={tripSubmitting}
+                    onCancel={() => setTripOpen(false)}
+                    onSubmit={async (ans: TripAnswers) => {
+                      setTripSubmitting(true);
+                      const label = `Plan a ${ans.tripType.replace("-", " ")} trip to ${ans.destination}`;
+                      const userMsg: ChatMessage = { id: newId(), role: "user", text: label, time: nowTime() };
+                      const typing: ChatMessage = { id: "typing", role: "typing" };
+                      setMessages((m) => [...m, userMsg, typing]);
+                      setTripOpen(false);
+                      try {
+                        const plan = (await buildTrip({ data: ans })) as BuiltPlan;
+                        setMessages((m) => [
+                          ...m.filter((x) => x.id !== "typing"),
+                          { id: newId(), role: "trip", plan, time: nowTime() },
+                        ]);
+                      } catch {
+                        setMessages((m) => [
+                          ...m.filter((x) => x.id !== "typing"),
+                          { id: newId(), role: "assistant", time: nowTime(),
+                            reply: { kind: "error", merchants: [], message: "Couldn't build your trip. Please try again." } },
+                        ]);
+                      } finally {
+                        setTripSubmitting(false);
+                      }
+                    }}
+                  />
+                ) : (
                 <form
                   onSubmit={onSubmit}
                   className="flex items-center gap-2 border-t border-black/5 bg-white px-3 py-2.5 dark:border-white/10 dark:bg-[#111827]"
@@ -361,6 +405,7 @@ export function RaipurGuide() {
                     <Send className="size-4" />
                   </button>
                 </form>
+                )}
               </>
             )}
           </motion.div>
@@ -461,6 +506,17 @@ function MessageBubble({
           <span className="size-1.5 animate-bounce rounded-full bg-indigo-500 [animation-delay:-0.1s]" />
           <span className="size-1.5 animate-bounce rounded-full bg-indigo-500" />
         </div>
+      </div>
+    );
+  }
+  if (msg.role === "trip") {
+    return (
+      <div className="flex gap-2">
+        <div className="grid size-7 shrink-0 place-items-center rounded-full text-white"
+          style={{ background: "linear-gradient(135deg,#4F46E5,#7C3AED)" }}>
+          <Bot className="size-3.5" />
+        </div>
+        <div className="min-w-0 flex-1"><TripPlanCard plan={msg.plan} /></div>
       </div>
     );
   }
