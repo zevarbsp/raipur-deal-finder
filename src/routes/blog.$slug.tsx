@@ -1,44 +1,81 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getBlogPostBySlug } from "@/lib/blog.functions";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { ChevronLeft } from "lucide-react";
 
+const blogQO = (slug: string) =>
+  queryOptions({
+    queryKey: ["blog", slug],
+    queryFn: async () => {
+      const data = await getBlogPostBySlug({ data: { slug } });
+      if (!data) throw notFound();
+      return data;
+    },
+  });
+
 export const Route = createFileRoute("/blog/$slug")({
+  loader: async ({ context, params }) => {
+    const data = await context.queryClient.ensureQueryData(blogQO(params.slug));
+    return data;
+  },
+  head: ({ loaderData, params }) => {
+    if (!loaderData) {
+      return {
+        meta: [{ title: "Post — Raipur Deal" }, { name: "robots", content: "noindex" }],
+      };
+    }
+    const { post } = loaderData;
+    const title = `${post.title} | Raipur Deal Blog`;
+    const desc =
+      post.excerpt ?? post.body?.slice(0, 155) ?? `${post.title} — Raipur Deal blog.`;
+    const url = `/blog/${params.slug}`;
+    const image = post.cover_image_url ?? undefined;
+    const meta: Array<Record<string, string>> = [
+      { title },
+      { name: "description", content: desc },
+      { property: "og:title", content: title },
+      { property: "og:description", content: desc },
+      { property: "og:type", content: "article" },
+      { property: "og:url", content: url },
+      { name: "twitter:card", content: "summary_large_image" },
+    ];
+    if (image) {
+      meta.push({ property: "og:image", content: image });
+      meta.push({ name: "twitter:image", content: image });
+    }
+    return {
+      meta,
+      links: [{ rel: "canonical", href: url }],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Article",
+            headline: post.title,
+            description: desc,
+            image: image ?? undefined,
+            datePublished: post.published_at ?? undefined,
+            dateModified: post.updated_at ?? post.published_at ?? undefined,
+            author: { "@type": "Person", name: post.author_name ?? "Raipur Deal" },
+            publisher: {
+              "@type": "Organization",
+              name: "Raipur Deal",
+            },
+            mainEntityOfPage: url,
+          }),
+        },
+      ],
+    };
+  },
   component: BlogDetailPage,
 });
 
 function BlogDetailPage() {
   const { slug } = Route.useParams();
-  const fn = useServerFn(getBlogPostBySlug);
-  const q = useQuery({
-    queryKey: ["blog", slug],
-    queryFn: () => fn({ data: { slug } }),
-  });
-
-  if (q.isLoading) {
-    return (
-      <SiteLayout>
-        <div className="mx-auto max-w-3xl px-4 py-16 md:px-6">
-          <div className="h-96 animate-pulse rounded-2xl bg-muted" />
-        </div>
-      </SiteLayout>
-    );
-  }
-  if (!q.data) {
-    return (
-      <SiteLayout>
-        <div className="mx-auto max-w-3xl px-4 py-24 text-center md:px-6">
-          <h1 className="text-2xl font-bold">Post not found</h1>
-          <Link to="/blog" className="mt-4 inline-block text-sm underline">
-            Back to blog
-          </Link>
-        </div>
-      </SiteLayout>
-    );
-  }
-  const { post, related } = q.data;
+  const { data } = useSuspenseQuery(blogQO(slug));
+  const { post, related } = data;
 
   return (
     <SiteLayout>
