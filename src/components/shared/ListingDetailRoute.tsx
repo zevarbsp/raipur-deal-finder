@@ -1,7 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
-import { getListingBySlug } from "@/lib/listings.functions";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import type { VerticalConfig } from "@/lib/listings";
+import { listingQueryOptions } from "@/lib/seo/listing-seo";
 import { ListingDetailView } from "./ListingDetail";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 
@@ -14,32 +13,16 @@ export function ListingDetailRoute({
   config: VerticalConfig;
   backTo: string;
 }) {
-  const fn = useServerFn(getListingBySlug);
-  const q = useQuery({
-    queryKey: ["listing", slug],
-    queryFn: () => fn({ data: { slug } }),
-  });
+  const { data } = useSuspenseQuery(listingQueryOptions(slug));
+  return <ListingDetailView item={data} config={config} backTo={backTo} />;
+}
 
-  if (q.isLoading) {
-    return (
-      <SiteLayout>
-        <div className="mx-auto max-w-6xl px-4 py-16 md:px-6">
-          <div className="h-96 animate-pulse rounded-3xl bg-muted" />
-        </div>
-      </SiteLayout>
-    );
-  }
-  if (!q.data) {
-    return (
-      <SiteLayout>
-        <div className="mx-auto max-w-6xl px-4 py-24 text-center md:px-6">
-          <h1 className="text-2xl font-bold">Listing not found</h1>
-          <p className="mt-2 text-muted-foreground">
-            This {config.emptyLabel.replace(/s$/, "")} is no longer available.
-          </p>
-        </div>
-      </SiteLayout>
-    );
-  }
-  return <ListingDetailView item={q.data} config={config} backTo={backTo} />;
+export function ListingDetailFallback() {
+  return (
+    <SiteLayout>
+      <div className="mx-auto max-w-6xl px-4 py-16 md:px-6">
+        <div className="h-96 animate-pulse rounded-3xl bg-muted" />
+      </div>
+    </SiteLayout>
+  );
 }
