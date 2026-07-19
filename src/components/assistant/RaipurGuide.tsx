@@ -120,9 +120,12 @@ export function RaipurGuide() {
   const [sending, setSending] = useState(false);
   const [listening, setListening] = useState(false);
   const [saved, setSaved] = useState<Set<string>>(new Set());
+  const [tripOpen, setTripOpen] = useState(false);
+  const [tripSubmitting, setTripSubmitting] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const ask = useServerFn(askRaipurGuide);
+  const buildTrip = useServerFn(buildTripPlan);
 
   useEffect(() => setSaved(loadSaved()), []);
 
@@ -161,6 +164,10 @@ export function RaipurGuide() {
   async function submit(q: string) {
     const text = q.trim();
     if (!text || sending) return;
+    if (text === "__plan_trip__") {
+      setTripOpen(true);
+      return;
+    }
     setInput("");
     setSending(true);
     const userMsg: ChatMessage = { id: newId(), role: "user", text, time: nowTime() };
