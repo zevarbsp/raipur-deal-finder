@@ -45,6 +45,8 @@ export type GuideReply = {
   merchants: GuideMerchant[];
   places?: GuidePlace[];
   followup?: string;
+  chips?: { icon?: string; label: string; query: string }[];
+  resolvedQuery?: string;
 };
 
 export type GuidePlace = {
@@ -110,6 +112,54 @@ const PLACE_KEYWORDS = [
   "nandan","purkhouti","vivekananda","budha talab","kanger","tirathgarh",
 ];
 
+// Short pronoun / follow-up phrases that should reuse the previous topic.
+const FOLLOWUP_PATTERNS = [
+  /^(show |give |get |find |list |any )?(me )?(some |a few |few |more|another|any other|other options?|others?|else|next)$/i,
+  /^(more|else|others?)$/i,
+  /^(and|or) ?\??$/i,
+];
+
+// Alias map: casual/hindi/food words -> a stronger search phrase.
+const INTENT_ALIASES: { match: RegExp; expand: string; kind?: "food" | "shopping" | "travel" | "service" | "occasion" }[] = [
+  // Food
+  { match: /\b(samosa|jalebi|kachori|poha|chaat|golgappa|paani puri|pani puri|momos?|thali|dosa|idli|paratha|biryani|snacks?|street food)\b/i, expand: "restaurants and street food", kind: "food" },
+  { match: /\b(pizza|burger|pasta|sandwich|fast food)\b/i, expand: "restaurants for fast food", kind: "food" },
+  { match: /\b(coffee|cafe|chai|tea)\b/i, expand: "cafes and tea places", kind: "food" },
+  { match: /\b(cake|bakery|pastry|dessert|ice ?cream)\b/i, expand: "bakery and cake shops", kind: "food" },
+  // Services
+  { match: /\b(ac repair|electrician|plumber|carpenter|mechanic|painter|cleaning)\b/i, expand: "home service providers", kind: "service" },
+  { match: /\b(salon|parlour|parlor|spa|makeup|haircut|beauty)\b/i, expand: "salons and spas", kind: "service" },
+  { match: /\b(gym|fitness|yoga|zumba)\b/i, expand: "gyms and fitness centres", kind: "service" },
+  // Shopping
+  { match: /\b(jewell?ery|gold|silver|diamond|ring)\b/i, expand: "jewellery shops", kind: "shopping" },
+  { match: /\b(clothes|clothing|kurta|saree|shirt|dress|boutique|fashion)\b/i, expand: "clothing and boutique stores", kind: "shopping" },
+  { match: /\b(mobile|phone|laptop|electronics|tv|appliance)\b/i, expand: "electronics stores", kind: "shopping" },
+  { match: /\b(gift|flower|bouquet)\b/i, expand: "gift and flower shops", kind: "shopping" },
+  // Health
+  { match: /\b(doctor|clinic|hospital|dentist|pharmacy|medical|physio)\b/i, expand: "doctors and clinics", kind: "service" },
+  // Stay
+  { match: /\b(hotel|resort|stay|lodge|guest house)\b/i, expand: "hotels and resorts", kind: "travel" },
+  // Occasion
+  { match: /\b(birthday|bday)\b/i, expand: "birthday plan", kind: "occasion" },
+  { match: /\b(anniversary)\b/i, expand: "anniversary plan", kind: "occasion" },
+  { match: /\b(date|girlfriend|boyfriend|romantic|proposal)\b/i, expand: "romantic date plan", kind: "occasion" },
+  { match: /\b(wedding|marriage|shaadi)\b/i, expand: "wedding shopping and services", kind: "occasion" },
+  { match: /\b(baby shower|godh ?bharai)\b/i, expand: "baby shower plan", kind: "occasion" },
+];
+
+function classifyIntent(q: string) {
+  for (const a of INTENT_ALIASES) {
+    if (a.match.test(q)) return { expanded: a.expand, kind: a.kind ?? "generic" };
+  }
+  return { expanded: q, kind: "generic" as const };
+}
+
+function isFollowup(q: string): boolean {
+  const t = q.trim();
+  if (t.length > 20) return false;
+  return FOLLOWUP_PATTERNS.some((p) => p.test(t));
+}
+
 function wantsPlaces(q: string): boolean {
   const s = q.toLowerCase();
   return PLACE_KEYWORDS.some((k) => s.includes(k));
@@ -159,13 +209,77 @@ function reasonFor(
   return s.charAt(0).toUpperCase() + s.slice(1) + ".";
 }
 
-function friendlyIntro(q: string, n: number): string {
-  const openers = [
-    `Got you! Here ${n > 1 ? "are" : "is"} ${n} spot${n > 1 ? "s" : ""} in Raipur I'd genuinely recommend for "${q}".`,
-    `Nice pick 👌 I've shortlisted ${n} great option${n > 1 ? "s" : ""} for "${q}" — see what fits you best.`,
-    `Here's what a local friend would suggest for "${q}" — ${n} handpicked option${n > 1 ? "s" : ""} below.`,
+function friendlyIntro(q: string, n: number, kind: string): string {
+  const s = n > 1 ? "s" : "";
+  const foodLines = [
+    `If you're craving ${q}, here ${n>1?"are":"is"} ${n} spot${s} locals actually love.`,
+    `Nice, ${q} it is! ${n} good pick${s} below — pick whatever's closest.`,
   ];
-  return openers[Math.floor(Math.random() * openers.length)];
+  const occLines = [
+    `Here's a little something to make it special — ${n} idea${s} to start with.`,
+    `Sounds fun! Try these ${n} option${s} — I can plan the full evening next.`,
+  ];
+  const travLines = [
+    `Some good ${q} options coming up — check timings before you head out.`,
+    `Alright, here ${n>1?"are":"is"} ${n} ${q} option${s} worth a look.`,
+  ];
+  const shopLines = [
+    `For ${q}, these ${n} shop${s} usually deliver good quality.`,
+    `Here ${n>1?"are":"is"} ${n} well-known place${s} for ${q}.`,
+  ];
+  const generic = [
+    `Here ${n>1?"are":"is"} ${n} option${s} for "${q}" — take a look.`,
+    `Try these ${n} option${s} for "${q}", tell me if you want something more specific.`,
+  ];
+  const pool =
+    kind === "food" ? foodLines
+    : kind === "occasion" ? occLines
+    : kind === "travel" ? travLines
+    : kind === "shopping" ? shopLines
+    : generic;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function contextualChips(kind: string): { icon?: string; label: string; query: string }[] {
+  if (kind === "food")
+    return [
+      { icon: "🍕", label: "Fast food", query: "fast food" },
+      { icon: "☕", label: "Cafes", query: "cafes in Raipur" },
+      { icon: "🍰", label: "Bakery", query: "bakery" },
+      { icon: "🔥", label: "Show more", query: "more" },
+    ];
+  if (kind === "travel")
+    return [
+      { icon: "🏨", label: "Hotels", query: "hotels in Raipur" },
+      { icon: "🍽", label: "Restaurants nearby", query: "restaurants nearby" },
+      { icon: "🗺", label: "Plan a trip", query: "__plan_trip__" },
+    ];
+  if (kind === "occasion")
+    return [
+      { icon: "🎂", label: "Cake shops", query: "cake shops" },
+      { icon: "🌹", label: "Flowers", query: "flower shops" },
+      { icon: "🍽", label: "Restaurants", query: "restaurants" },
+      { icon: "🎁", label: "Gifts", query: "gift shops" },
+    ];
+  if (kind === "shopping")
+    return [
+      { icon: "🛍", label: "Malls", query: "shopping malls Raipur" },
+      { icon: "🎉", label: "Offers", query: "today's offers" },
+      { icon: "📍", label: "Nearby", query: "shops near me" },
+    ];
+  return [
+    { icon: "📍", label: "Nearby", query: "near me" },
+    { icon: "🔥", label: "Trending", query: "trending in Raipur" },
+    { icon: "🎲", label: "Surprise me", query: "surprise me" },
+  ];
+}
+
+function surpriseFollowup(kind: string): string {
+  if (kind === "food") return "Want budget-friendly or something more premium?";
+  if (kind === "travel") return "Want me to add nearby hotels or a food stop?";
+  if (kind === "occasion") return "Want me to plan the full evening?";
+  if (kind === "shopping") return "Should I filter by area or budget?";
+  return "Want something more specific — area, budget, or timing?";
 }
 
 const PLACE_COLS =
@@ -272,11 +386,37 @@ export const askRaipurGuide = createServerFn({ method: "POST" })
         q: z.string().trim().min(1).max(200),
         lat: z.number().gte(-90).lte(90).optional(),
         lng: z.number().gte(-180).lte(180).optional(),
+        history: z
+          .array(
+            z.object({
+              role: z.enum(["user", "assistant"]),
+              text: z.string().max(400),
+            }),
+          )
+          .max(10)
+          .optional(),
       })
       .parse(data),
   )
   .handler(async ({ data }): Promise<GuideReply> => {
-    const q = data.q;
+    let q = data.q;
+    const history = data.history ?? [];
+
+    // Resolve follow-ups like "more", "give me", "show more" to previous topic.
+    if (isFollowup(q)) {
+      const lastUser = [...history].reverse().find((h) => h.role === "user" && !isFollowup(h.text));
+      if (lastUser) q = lastUser.text;
+    }
+
+    // "Surprise me" -> random topic
+    if (/surprise\s*me/i.test(q)) {
+      const pool = ["hidden gems in Raipur", "trending cafes", "weekend trip near Raipur", "best street food"];
+      q = pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    const intent = classifyIntent(q);
+    const searchTerm = intent.expanded;
+
     const userLoc =
       typeof data.lat === "number" && typeof data.lng === "number"
         ? { lat: data.lat, lng: data.lng }
@@ -312,29 +452,35 @@ export const askRaipurGuide = createServerFn({ method: "POST" })
       if (places.length > 0) {
         return {
           kind: "results",
-          message: `Here are ${places.length} great place${places.length > 1 ? "s" : ""} to visit in and around Raipur.`,
+          message: `Here ${places.length > 1 ? "are" : "is"} ${places.length} spot${places.length > 1 ? "s" : ""} worth visiting — check timings before heading out.`,
           merchants: [],
           places,
-          followup: "Want nearby hotels, resorts or restaurants for any of these?",
+          followup: "Want nearby hotels or a food stop for any of these?",
+          chips: contextualChips("travel"),
+          resolvedQuery: q,
         };
       }
     }
 
-    // 2. Try direct merchant search
-    let merchants = await searchMerchants(q);
+    // 2. Try direct merchant search (with expanded intent term)
+    let merchants = await searchMerchants(searchTerm);
+    if (merchants.length === 0 && searchTerm !== q) merchants = await searchMerchants(q);
 
     // 3. Fallback: try category-name search
     if (merchants.length === 0) {
-      merchants = await searchByCategoryName(q);
+      merchants = await searchByCategoryName(searchTerm);
+      if (merchants.length === 0 && searchTerm !== q) merchants = await searchByCategoryName(q);
     }
 
     if (merchants.length > 0) {
       const top = enrich(merchants);
       return {
         kind: "results",
-        message: friendlyIntro(q, top.length),
+        message: friendlyIntro(q, top.length, intent.kind),
         merchants: top,
-        followup: "Want me to show a few more or narrow down by area/budget?",
+        followup: surpriseFollowup(intent.kind),
+        chips: contextualChips(intent.kind),
+        resolvedQuery: q,
       };
     }
 
@@ -357,8 +503,9 @@ export const askRaipurGuide = createServerFn({ method: "POST" })
       return {
         kind: "offtopic",
         message:
-          "I'm Raipur Guide. I specialize in helping you discover businesses, services and information related to Raipur.",
+          "Haha, that's a bit outside my area — I mostly know Raipur. Try asking me about places to eat, visit or shop around the city.",
         merchants: [],
+        chips: contextualChips("generic"),
       };
     }
 
@@ -367,8 +514,9 @@ export const askRaipurGuide = createServerFn({ method: "POST" })
     if (!key) {
       return {
         kind: "empty",
-        message: `I couldn't find any listings for "${q}" yet. Try a broader term like restaurants, jewellery or doctors near you.`,
+        message: `Hmm, I couldn't find anything for "${q}" yet. Try something broader like restaurants, jewellery or doctors nearby.`,
         merchants: [],
+        chips: contextualChips(intent.kind),
       };
     }
     try {
@@ -386,8 +534,9 @@ export const askRaipurGuide = createServerFn({ method: "POST" })
               {
                 role: "system",
                 content:
-                  "You are Raipur Guide, a strictly local assistant for Raipur, Chhattisgarh. Only answer questions about local businesses, restaurants, hotels, doctors, jobs, property, offers, and services in Raipur. If the user asks anything else (coding, general knowledge, sports, etc.), reply exactly: \"I'm Raipur Guide. I specialize in helping you discover businesses, services and information related to Raipur.\" Otherwise, in 1-2 short sentences, suggest what category or nearby area the user could search on Raipur Deal. Never invent business names or phone numbers.",
+                  "You are Raipur Guide — a friendly local friend from Raipur, Chhattisgarh. Talk casually in 1-2 short sentences. Never introduce yourself, never say 'Raipur Deal', 'verified', 'database', or 'I specialize'. Suggest a category or area the user could try. Never invent business names or phone numbers. If clearly unrelated to Raipur/local life, gently steer back.",
               },
+              ...history.slice(-4).map((h) => ({ role: h.role, content: h.text })),
               { role: "user", content: q },
             ],
             max_tokens: 120,
@@ -401,13 +550,14 @@ export const askRaipurGuide = createServerFn({ method: "POST" })
       };
       const reply =
         j.choices?.[0]?.message?.content?.trim() ||
-        `I couldn't find matches for "${q}". Try browsing restaurants, hotels, doctors or jewellery.`;
-      return { kind: "empty", message: reply, merchants: [] };
+        `Couldn't find matches for "${q}" — try restaurants, hotels, doctors or jewellery.`;
+      return { kind: "empty", message: reply, merchants: [], chips: contextualChips(intent.kind) };
     } catch {
       return {
         kind: "empty",
-        message: `I couldn't find any listings for "${q}" yet. Try a broader term like restaurants, jewellery or doctors near you.`,
+        message: `Hmm, nothing came up for "${q}" yet. Try something broader like restaurants, jewellery or doctors nearby.`,
         merchants: [],
+        chips: contextualChips(intent.kind),
       };
     }
   });
