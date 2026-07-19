@@ -237,7 +237,18 @@ function SiteFooter() {
       <div className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground md:flex-row md:px-6">
           <span>© {new Date().getFullYear()} Raipur Deal. Made with care in Chhattisgarh.</span>
-          <span>Raipur · Bhilai · Durg — coming soon to your city.</span>
+          <span>
+            Business data ©{" "}
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noreferrer"
+              className="underline hover:text-foreground"
+            >
+              OpenStreetMap contributors
+            </a>
+            , ODbL.
+          </span>
         </div>
       </div>
     </footer>
