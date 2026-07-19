@@ -1041,7 +1041,7 @@ export const askRaipurGuide = createServerFn({ method: "POST" })
     }
 
     // Strict single-mode search (food, healthcare, property, service, fitness, shopping, travel).
-    if (mode !== "generic") {
+    if (mode !== "generic" && mode !== "wedding") {
       const spec = MODE_TABLE[mode];
       if (spec) {
         // Places are still valid for travel mode.
