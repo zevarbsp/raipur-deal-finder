@@ -31,7 +31,7 @@ const merchantUpdate = z.object({
   whatsapp_e164: z.string().nullish(),
   email: z.string().nullish(),
   website: z.string().nullish(),
-  status: z.enum(["draft", "pending", "approved", "rejected", "suspended"]).optional(),
+  status: z.enum(["pending", "approved", "rejected", "suspended"]).optional(),
   is_published: z.boolean().optional(),
   is_verified: z.boolean().optional(),
 });
