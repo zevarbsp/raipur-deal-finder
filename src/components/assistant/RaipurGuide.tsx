@@ -32,14 +32,22 @@ import {
   type GuideReply,
 } from "@/lib/raipur-guide.functions";
 import { cn } from "@/lib/utils";
+import { TripPlannerFlow } from "@/components/assistant/TripPlannerFlow";
+import { TripPlanCard } from "@/components/assistant/TripPlanCard";
+import { buildTripPlan } from "@/lib/trip-planner.functions";
+import type { TripAnswers, TripPlan } from "@/lib/trip-planner";
+
+type BuiltPlan = Omit<TripPlan, "id" | "slug" | "createdAt">;
 
 type ChatMessage =
   | { id: string; role: "assistant"; reply: GuideReply; time: string }
   | { id: string; role: "user"; text: string; time: string }
+  | { id: string; role: "trip"; plan: BuiltPlan; time: string }
   | { id: string; role: "typing" };
 
 const QUICK_ACTIONS: { icon: string; label: string; query: string }[] = [
   { icon: "📍", label: "Places to Visit", query: "Best places to visit near Raipur" },
+  { icon: "🗺", label: "Plan a Trip", query: "__plan_trip__" },
   { icon: "🍽", label: "Restaurants", query: "Best Restaurants" },
   { icon: "☕", label: "Cafes", query: "Best cafes in Raipur" },
   { icon: "🛍", label: "Shopping", query: "Shopping in Raipur" },
