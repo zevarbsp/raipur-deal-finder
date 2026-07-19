@@ -53,8 +53,21 @@ export const Route = createFileRoute("/places/$slug")({
     };
     return {
       meta,
+      links: [{ rel: "canonical", href: `/places/${place.slug}` }],
       scripts: [
         { type: "application/ld+json", children: JSON.stringify(jsonLd) },
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: "/" },
+              { "@type": "ListItem", position: 2, name: "Places", item: "/places" },
+              { "@type": "ListItem", position: 3, name: place.name, item: `/places/${place.slug}` },
+            ],
+          }),
+        },
       ],
     };
   },

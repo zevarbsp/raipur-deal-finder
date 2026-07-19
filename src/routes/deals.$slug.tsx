@@ -22,14 +22,31 @@ export const Route = createFileRoute("/deals/$slug")({
     const d = loaderData.deal;
     const title = `${d.headline} at ${d.merchant} — ${d.neighborhood}, Raipur`;
     const description = `${d.merchant} in ${d.neighborhood}, Raipur. ${d.headline}. Rated ${d.rating}★ by ${d.reviewCount} guests.`;
+    const url = `/deals/${d.slug}`;
+    const breadcrumbs = {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "/" },
+        { "@type": "ListItem", position: 2, name: "Deals", item: "/deals" },
+        { "@type": "ListItem", position: 3, name: d.merchant, item: url },
+      ],
+    };
     return {
       meta: [
         { title },
         { name: "description", content: description },
         { property: "og:title", content: title },
         { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: url },
         { property: "og:image", content: d.image },
+        { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:image", content: d.image },
+      ],
+      links: [{ rel: "canonical", href: url }],
+      scripts: [
+        { type: "application/ld+json", children: JSON.stringify(breadcrumbs) },
       ],
     };
   },

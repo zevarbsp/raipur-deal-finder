@@ -89,6 +89,18 @@ export const Route = createFileRoute("/shops/$slug")({
           type: "application/ld+json",
           children: JSON.stringify(jsonLd),
         },
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: "/" },
+              { "@type": "ListItem", position: 2, name: "Shops", item: "/shops" },
+              { "@type": "ListItem", position: 3, name: shop.name, item: `/shops/${shop.slug}` },
+            ],
+          }),
+        },
       ],
     };
   },
