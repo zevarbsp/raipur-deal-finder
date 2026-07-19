@@ -4,7 +4,7 @@ import {
   Heart, X, MapPin, Phone, MessageCircle, Star, ShieldCheck,
   Clock, Sparkles, RefreshCw, ArrowUp, ArrowDown,
 } from "lucide-react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { DEALS, formatINR, type Deal } from "@/lib/deals";
 
 type Action = "like" | "skip" | "up" | "down";
@@ -38,6 +38,7 @@ export function SwipeDeals() {
   const [index, setIndex] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const p = loadPrefs();
@@ -71,12 +72,11 @@ export function SwipeDeals() {
       bumpPref(deal.category, -0.4);
       advance();
     } else if (action === "up") {
-      // navigate handled via Link — advance too
-      advance();
+      navigate({ to: "/deals/$slug", params: { slug: deal.slug } });
     } else if (action === "down") {
-      advance();
+      navigate({ to: "/shops/$slug", params: { slug: deal.slug } });
     }
-  }, [bumpPref, advance, showToast]);
+  }, [bumpPref, advance, showToast, navigate]);
 
   const reset = useCallback(() => {
     setQueue(rankDeals(prefs));
