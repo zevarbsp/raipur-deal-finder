@@ -523,3 +523,279 @@ export const deleteMediaAsset = createServerFn({ method: "POST" })
     });
     return { ok: true };
   });
+
+/* ---------------- Offers ---------------- */
+
+export const listOffers = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { data, error } = await context.supabase
+      .from("offers")
+      .select("id, title, description, discount, terms, image_url, starts_at, ends_at, featured, enabled, merchant_id, created_at, merchant:merchants(name)")
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false })
+      .limit(1000);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+const offerInput = z.object({
+  id: z.string().uuid().optional(),
+  merchant_id: z.string().uuid().nullish(),
+  title: z.string().min(1),
+  description: z.string().nullish(),
+  discount: z.string().nullish(),
+  terms: z.string().nullish(),
+  image_url: z.string().nullish(),
+  starts_at: z.string().nullish(),
+  ends_at: z.string().nullish(),
+  featured: z.boolean().default(false),
+  enabled: z.boolean().default(true),
+});
+
+export const upsertOffer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v) => offerInput.parse(v))
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { data: row, error } = await context.supabase
+      .from("offers").upsert(data).select().single();
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: data.id ? "update" : "create",
+      entityType: "offer", entityId: row.id,
+      summary: `Saved offer ${data.title}`,
+    });
+    return row;
+  });
+
+export const deleteOffer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: { id: string }) => v)
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { error } = await context.supabase
+      .from("offers").update({ deleted_at: new Date().toISOString() }).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: "delete", entityType: "offer", entityId: data.id,
+      summary: `Deleted offer ${data.id}`,
+    });
+    return { ok: true };
+  });
+
+/* ---------------- Coupons ---------------- */
+
+export const listCoupons = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { data, error } = await context.supabase
+      .from("coupons").select("*")
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false })
+      .limit(1000);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+const couponInput = z.object({
+  id: z.string().uuid().optional(),
+  code: z.string().min(2).transform((s) => s.toUpperCase().trim()),
+  discount_type: z.enum(["percent", "flat"]),
+  discount_value: z.number().nonnegative(),
+  min_order: z.number().nonnegative().nullish(),
+  usage_limit: z.number().int().nonnegative().nullish(),
+  starts_at: z.string().nullish(),
+  expires_at: z.string().nullish(),
+  scope: z.any().nullish(),
+  enabled: z.boolean().default(true),
+});
+
+export const upsertCoupon = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v) => couponInput.parse(v))
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { data: row, error } = await context.supabase
+      .from("coupons").upsert(data).select().single();
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: data.id ? "update" : "create",
+      entityType: "coupon", entityId: row.id,
+      summary: `Saved coupon ${data.code}`,
+    });
+    return row;
+  });
+
+export const deleteCoupon = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: { id: string }) => v)
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { error } = await context.supabase
+      .from("coupons").update({ deleted_at: new Date().toISOString() }).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: "delete", entityType: "coupon", entityId: data.id,
+      summary: `Deleted coupon ${data.id}`,
+    });
+    return { ok: true };
+  });
+
+/* ---------------- Blog ---------------- */
+
+export const listBlogPostsAdmin = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { data, error } = await context.supabase
+      .from("blog_posts")
+      .select("id, slug, title, excerpt, cover_image_url, author_name, category, tags, is_published, published_at, created_at, updated_at")
+      .order("created_at", { ascending: false })
+      .limit(1000);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+const blogInput = z.object({
+  id: z.string().uuid().optional(),
+  slug: z.string().min(1).regex(/^[a-z0-9-]+$/, "lowercase, digits, hyphens only"),
+  title: z.string().min(1),
+  excerpt: z.string().nullish(),
+  body: z.string().nullish(),
+  cover_image_url: z.string().nullish(),
+  author_name: z.string().nullish(),
+  category: z.string().nullish(),
+  tags: z.array(z.string()).nullish(),
+  is_published: z.boolean().default(false),
+  published_at: z.string().nullish(),
+});
+
+export const upsertBlogPost = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v) => blogInput.parse(v))
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const payload: any = { ...data };
+    if (payload.is_published && !payload.published_at) payload.published_at = new Date().toISOString();
+    const { data: row, error } = await context.supabase
+      .from("blog_posts").upsert(payload).select().single();
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: data.id ? "update" : "create",
+      entityType: "blog_post", entityId: row.id,
+      summary: `Saved blog post ${data.title}`,
+    });
+    return row;
+  });
+
+export const deleteBlogPost = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: { id: string }) => v)
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { error } = await context.supabase.from("blog_posts").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: "delete", entityType: "blog_post", entityId: data.id,
+      summary: `Deleted blog post ${data.id}`,
+    });
+    return { ok: true };
+  });
+
+/* ---------------- Notifications ---------------- */
+
+export const listRecentNotifications = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("notifications")
+      .select("id, user_id, kind, title, body, url, read_at, created_at")
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+const broadcastInput = z.object({
+  kind: z.string().min(1).default("broadcast"),
+  title: z.string().min(1),
+  body: z.string().min(1),
+  url: z.string().nullish(),
+  audience: z.enum(["all", "vendors", "customers"]).default("all"),
+});
+
+export const broadcastNotification = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v) => broadcastInput.parse(v))
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    let userIds: string[] = [];
+    if (data.audience === "all") {
+      const { data: rows, error } = await supabaseAdmin.from("profiles").select("id");
+      if (error) throw new Error(error.message);
+      userIds = (rows ?? []).map((r: any) => r.id);
+    } else {
+      const role = data.audience === "vendors" ? "vendor_owner" : "customer";
+      const { data: rows, error } = await supabaseAdmin.from("user_roles").select("user_id").eq("role", role);
+      if (error) throw new Error(error.message);
+      userIds = Array.from(new Set((rows ?? []).map((r: any) => r.user_id)));
+    }
+
+    if (userIds.length === 0) {
+      await logActivity({
+        supabase: context.supabase, actorId: context.userId,
+        action: "create", entityType: "notification_broadcast",
+        summary: `Broadcast "${data.title}" reached 0 users`,
+      });
+      return { ok: true, count: 0 };
+    }
+
+    const rows = userIds.map((uid) => ({
+      user_id: uid, kind: data.kind, title: data.title,
+      body: data.body, url: data.url ?? null,
+    }));
+
+    // batch inserts to keep payloads small
+    const BATCH = 500;
+    for (let i = 0; i < rows.length; i += BATCH) {
+      const { error } = await supabaseAdmin.from("notifications").insert(rows.slice(i, i + BATCH));
+      if (error) throw new Error(error.message);
+    }
+
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: "create", entityType: "notification_broadcast",
+      summary: `Broadcast "${data.title}" → ${rows.length} users (${data.audience})`,
+      diff: { audience: data.audience, count: rows.length },
+    });
+    return { ok: true, count: rows.length };
+  });
+
+export const deleteNotification = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: { id: string }) => v)
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("notifications").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: "delete", entityType: "notification", entityId: data.id,
+      summary: `Deleted notification ${data.id}`,
+    });
+    return { ok: true };
+  });
