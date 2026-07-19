@@ -489,97 +489,181 @@ export type Database = {
       }
       places: {
         Row: {
+          accessibility: string | null
           address: string | null
+          ai_generated_at: string | null
+          average_budget: string | null
           best_time_to_visit: string | null
           category: string
           couple_friendly: boolean
+          cover_image: string | null
           created_at: string
           description: string | null
           distance_km: number | null
+          drone_allowed: boolean
           entry_fee: string | null
           family_friendly: boolean
+          faqs: Json
+          gallery: string[]
           google_maps_url: string | null
+          highlights: string[]
+          history: string | null
           id: string
           images: string[]
           is_published: boolean
+          itinerary: Json | null
           kids_friendly: boolean
           lat: number | null
           lng: number | null
+          meta_description: string | null
+          meta_title: string | null
           name: string
           nearby_atm: string[]
           nearby_businesses: string[]
+          nearby_cafes: string[]
+          nearby_hospitals: string[]
           nearby_hotels: string[]
           nearby_petrol_pump: string[]
           nearby_restaurants: string[]
+          nearby_shopping: string[]
           opening_hours: string | null
           parking_available: boolean
+          pet_friendly: boolean
+          photography_allowed: boolean
+          popularity_score: number
           rating_avg: number
+          recommended_duration: string | null
+          safety_tips: string[]
           slug: string
           sort_order: number
           tags: string[]
+          travel_guide_md: string | null
+          travel_time: string | null
+          travel_tips: string[]
+          trip_type: string[]
           updated_at: string
+          videos: Json
+          view_count: number
+          washroom_available: boolean
+          weather_summary: string | null
         }
         Insert: {
+          accessibility?: string | null
           address?: string | null
+          ai_generated_at?: string | null
+          average_budget?: string | null
           best_time_to_visit?: string | null
           category: string
           couple_friendly?: boolean
+          cover_image?: string | null
           created_at?: string
           description?: string | null
           distance_km?: number | null
+          drone_allowed?: boolean
           entry_fee?: string | null
           family_friendly?: boolean
+          faqs?: Json
+          gallery?: string[]
           google_maps_url?: string | null
+          highlights?: string[]
+          history?: string | null
           id?: string
           images?: string[]
           is_published?: boolean
+          itinerary?: Json | null
           kids_friendly?: boolean
           lat?: number | null
           lng?: number | null
+          meta_description?: string | null
+          meta_title?: string | null
           name: string
           nearby_atm?: string[]
           nearby_businesses?: string[]
+          nearby_cafes?: string[]
+          nearby_hospitals?: string[]
           nearby_hotels?: string[]
           nearby_petrol_pump?: string[]
           nearby_restaurants?: string[]
+          nearby_shopping?: string[]
           opening_hours?: string | null
           parking_available?: boolean
+          pet_friendly?: boolean
+          photography_allowed?: boolean
+          popularity_score?: number
           rating_avg?: number
+          recommended_duration?: string | null
+          safety_tips?: string[]
           slug: string
           sort_order?: number
           tags?: string[]
+          travel_guide_md?: string | null
+          travel_time?: string | null
+          travel_tips?: string[]
+          trip_type?: string[]
           updated_at?: string
+          videos?: Json
+          view_count?: number
+          washroom_available?: boolean
+          weather_summary?: string | null
         }
         Update: {
+          accessibility?: string | null
           address?: string | null
+          ai_generated_at?: string | null
+          average_budget?: string | null
           best_time_to_visit?: string | null
           category?: string
           couple_friendly?: boolean
+          cover_image?: string | null
           created_at?: string
           description?: string | null
           distance_km?: number | null
+          drone_allowed?: boolean
           entry_fee?: string | null
           family_friendly?: boolean
+          faqs?: Json
+          gallery?: string[]
           google_maps_url?: string | null
+          highlights?: string[]
+          history?: string | null
           id?: string
           images?: string[]
           is_published?: boolean
+          itinerary?: Json | null
           kids_friendly?: boolean
           lat?: number | null
           lng?: number | null
+          meta_description?: string | null
+          meta_title?: string | null
           name?: string
           nearby_atm?: string[]
           nearby_businesses?: string[]
+          nearby_cafes?: string[]
+          nearby_hospitals?: string[]
           nearby_hotels?: string[]
           nearby_petrol_pump?: string[]
           nearby_restaurants?: string[]
+          nearby_shopping?: string[]
           opening_hours?: string | null
           parking_available?: boolean
+          pet_friendly?: boolean
+          photography_allowed?: boolean
+          popularity_score?: number
           rating_avg?: number
+          recommended_duration?: string | null
+          safety_tips?: string[]
           slug?: string
           sort_order?: number
           tags?: string[]
+          travel_guide_md?: string | null
+          travel_time?: string | null
+          travel_tips?: string[]
+          trip_type?: string[]
           updated_at?: string
+          videos?: Json
+          view_count?: number
+          washroom_available?: boolean
+          weather_summary?: string | null
         }
         Relationships: []
       }
@@ -653,6 +737,35 @@ export type Database = {
             columns: ["merchant_id"]
             isOneToOne: false
             referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saved_places: {
+        Row: {
+          created_at: string
+          id: string
+          place_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          place_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          place_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_places_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
             referencedColumns: ["id"]
           },
         ]
