@@ -7,7 +7,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -15,8 +15,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
 import { LocationProvider } from "@/hooks/use-location";
-import { LocationPermissionModal } from "@/components/location/LocationPermissionModal";
-import { LocationPicker } from "@/components/location/LocationPicker";
+
+// Client-only, interaction-gated: keep off the initial JS/render path.
+const LocationPermissionModal = lazy(() =>
+  import("@/components/location/LocationPermissionModal").then((m) => ({
+    default: m.LocationPermissionModal,
+  })),
+);
+const LocationPicker = lazy(() =>
+  import("@/components/location/LocationPicker").then((m) => ({
+    default: m.LocationPicker,
+  })),
+);
 
 function NotFoundComponent() {
   return (
@@ -119,7 +129,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,600;1,700&family=JetBrains+Mono:wght@400;500&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:ital,wght@1,600&family=JetBrains+Mono:wght@500&display=swap",
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
@@ -183,8 +193,10 @@ function RootComponent() {
       <LocationProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
-        <LocationPermissionModal />
-        <LocationPicker />
+        <Suspense fallback={null}>
+          <LocationPermissionModal />
+          <LocationPicker />
+        </Suspense>
         <Toaster />
       </LocationProvider>
     </QueryClientProvider>
