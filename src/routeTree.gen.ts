@@ -33,6 +33,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ShopsIndexRouteImport } from './routes/shops.index'
+import { Route as TripSlugRouteImport } from './routes/trip.$slug'
 import { Route as ShopsSlugRouteImport } from './routes/shops.$slug'
 import { Route as ServicesSlugRouteImport } from './routes/services.$slug'
 import { Route as RentalsSlugRouteImport } from './routes/rentals.$slug'
@@ -48,7 +49,6 @@ import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated/vendor'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
-import { Route as TripRouteImport } from './routes/trip.'
 import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authenticated/account.index'
 import { Route as AuthenticatedVendorShopsRouteImport } from './routes/_authenticated/vendor.shops'
 import { Route as AuthenticatedVendorOnboardingRouteImport } from './routes/_authenticated/vendor.onboarding'
@@ -182,6 +182,11 @@ const ShopsIndexRoute = ShopsIndexRouteImport.update({
   path: '/shops/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TripSlugRoute = TripSlugRouteImport.update({
+  id: '/trip/$slug',
+  path: '/trip/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShopsSlugRoute = ShopsSlugRouteImport.update({
   id: '/shops/$slug',
   path: '/shops/$slug',
@@ -256,11 +261,6 @@ const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
   id: '/account',
   path: '/account',
   getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const TripRoute = TripRouteImport.update({
-  id: '/trip/',
-  path: '/trip/',
-  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAccountIndexRoute =
   AuthenticatedAccountIndexRouteImport.update({
@@ -363,7 +363,6 @@ export interface FileRoutesByFullPath {
   '/services': typeof ServicesRouteWithChildren
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
-  '/trip/': typeof TripRoute
   '/account': typeof AuthenticatedAccountRouteWithChildren
   '/profile': typeof AuthenticatedProfileRoute
   '/vendor': typeof AuthenticatedVendorRouteWithChildren
@@ -379,6 +378,7 @@ export interface FileRoutesByFullPath {
   '/rentals/$slug': typeof RentalsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
+  '/trip/$slug': typeof TripSlugRoute
   '/shops/': typeof ShopsIndexRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
@@ -417,7 +417,6 @@ export interface FileRoutesByTo {
   '/services': typeof ServicesRouteWithChildren
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
-  '/trip': typeof TripRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/vendor': typeof AuthenticatedVendorRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
@@ -432,6 +431,7 @@ export interface FileRoutesByTo {
   '/rentals/$slug': typeof RentalsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
+  '/trip/$slug': typeof TripSlugRoute
   '/shops': typeof ShopsIndexRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
@@ -472,7 +472,6 @@ export interface FileRoutesById {
   '/services': typeof ServicesRouteWithChildren
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
-  '/trip/': typeof TripRoute
   '/_authenticated/account': typeof AuthenticatedAccountRouteWithChildren
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/vendor': typeof AuthenticatedVendorRouteWithChildren
@@ -488,6 +487,7 @@ export interface FileRoutesById {
   '/rentals/$slug': typeof RentalsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
+  '/trip/$slug': typeof TripSlugRoute
   '/shops/': typeof ShopsIndexRoute
   '/_authenticated/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/_authenticated/account/notifications': typeof AuthenticatedAccountNotificationsRoute
@@ -528,7 +528,6 @@ export interface FileRouteTypes {
     | '/services'
     | '/sitemap.xml'
     | '/terms'
-    | '/trip/'
     | '/account'
     | '/profile'
     | '/vendor'
@@ -544,6 +543,7 @@ export interface FileRouteTypes {
     | '/rentals/$slug'
     | '/services/$slug'
     | '/shops/$slug'
+    | '/trip/$slug'
     | '/shops/'
     | '/account/addresses'
     | '/account/notifications'
@@ -582,7 +582,6 @@ export interface FileRouteTypes {
     | '/services'
     | '/sitemap.xml'
     | '/terms'
-    | '/trip'
     | '/profile'
     | '/vendor'
     | '/blog/$slug'
@@ -597,6 +596,7 @@ export interface FileRouteTypes {
     | '/rentals/$slug'
     | '/services/$slug'
     | '/shops/$slug'
+    | '/trip/$slug'
     | '/shops'
     | '/account/addresses'
     | '/account/notifications'
@@ -636,7 +636,6 @@ export interface FileRouteTypes {
     | '/services'
     | '/sitemap.xml'
     | '/terms'
-    | '/trip/'
     | '/_authenticated/account'
     | '/_authenticated/profile'
     | '/_authenticated/vendor'
@@ -652,6 +651,7 @@ export interface FileRouteTypes {
     | '/rentals/$slug'
     | '/services/$slug'
     | '/shops/$slug'
+    | '/trip/$slug'
     | '/shops/'
     | '/_authenticated/account/addresses'
     | '/_authenticated/account/notifications'
@@ -692,8 +692,8 @@ export interface RootRouteChildren {
   ServicesRoute: typeof ServicesRouteWithChildren
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
-  TripRoute: typeof TripRoute
   ShopsSlugRoute: typeof ShopsSlugRoute
+  TripSlugRoute: typeof TripSlugRoute
   ShopsIndexRoute: typeof ShopsIndexRoute
 }
 
@@ -867,6 +867,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShopsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/trip/$slug': {
+      id: '/trip/$slug'
+      path: '/trip/$slug'
+      fullPath: '/trip/$slug'
+      preLoaderRoute: typeof TripSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/shops/$slug': {
       id: '/shops/$slug'
       path: '/shops/$slug'
@@ -971,13 +978,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/account'
       preLoaderRoute: typeof AuthenticatedAccountRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/trip/': {
-      id: '/trip/'
-      path: '/trip'
-      fullPath: '/trip/'
-      preLoaderRoute: typeof TripRouteImport
-      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/account/': {
       id: '/_authenticated/account/'
@@ -1305,8 +1305,8 @@ const rootRouteChildren: RootRouteChildren = {
   ServicesRoute: ServicesRouteWithChildren,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
-  TripRoute: TripRoute,
   ShopsSlugRoute: ShopsSlugRoute,
+  TripSlugRoute: TripSlugRoute,
   ShopsIndexRoute: ShopsIndexRoute,
 }
 export const routeTree = rootRouteImport
