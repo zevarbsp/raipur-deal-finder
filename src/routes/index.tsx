@@ -39,11 +39,14 @@ export const Route = createFileRoute("/")({
 
 const BANNERS = [
   {
-    eyebrow: "Festival Sale",
-    title: "Diwali Deals — up to 60% off",
-    subtitle: "Curated offers from Raipur's most-loved brands.",
-    cta: "Shop the sale",
-    to: "/deals" as const,
+    eyebrow: "Local Marketplace",
+    title: "Discover the Best of Raipur",
+    subtitle:
+      "Shop smarter with verified businesses, exclusive offers and amazing local services.",
+    cta: "Find Nearby",
+    to: "/directory" as const,
+    ctaSecondary: "Explore Deals",
+    toSecondary: "/deals" as const,
     accent: "from-[oklch(0.62_0.19_28)] to-[oklch(0.55_0.17_18)]",
     image:
       "https://images.unsplash.com/photo-1604608672516-f1b9b1d1e63a?auto=format&fit=crop&w=900&q=80",
