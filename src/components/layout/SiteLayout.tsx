@@ -1,11 +1,22 @@
 import type { ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Search, Menu, X, Heart, Bell, ShoppingBag } from "lucide-react";
+import {
+  Search,
+  Menu,
+  X,
+  Heart,
+  Bell,
+  ShoppingBag,
+  ChevronDown,
+  BookMarked,
+} from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { RightSidebar } from "@/components/sidebar/RightSidebar";
+import { DIRECTORY_GROUPS } from "@/lib/directory-groups";
 
 const NAV = [
+  { to: "/directory", label: "Directory" },
   { to: "/marketplace", label: "Shop" },
   { to: "/services", label: "Services" },
   { to: "/property", label: "Property" },
@@ -36,6 +47,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
 
 function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const [dirOpen, setDirOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
@@ -47,6 +59,68 @@ function SiteHeader() {
         <nav className="hidden flex-1 items-center gap-1 lg:flex" aria-label="Primary">
           {NAV.map((item) => {
             const active = pathname.startsWith(item.to);
+            if (item.to === "/directory") {
+              return (
+                <div
+                  key={item.to}
+                  className="relative"
+                  onMouseEnter={() => setDirOpen(true)}
+                  onMouseLeave={() => setDirOpen(false)}
+                >
+                  <Link
+                    to={item.to}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
+                      active
+                        ? "bg-foreground text-background"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {item.label}
+                    <ChevronDown className="size-3.5" aria-hidden />
+                  </Link>
+                  {dirOpen && (
+                    <div className="absolute left-0 top-full z-50 min-w-[560px] pt-2">
+                      <div className="grid grid-cols-2 gap-1 rounded-2xl border border-border bg-card p-3 shadow-lg">
+                        {DIRECTORY_GROUPS.map((g) => (
+                          <Link
+                            key={g.slug}
+                            to={
+                              g.slug === "all"
+                                ? "/directory"
+                                : "/directory/$slug"
+                            }
+                            params={
+                              g.slug === "all" ? undefined : { slug: g.slug }
+                            }
+                            onClick={() => setDirOpen(false)}
+                            className="flex flex-col gap-0.5 rounded-xl px-3 py-2 text-sm text-foreground transition-colors hover:bg-muted"
+                          >
+                            <span className="font-semibold">{g.title}</span>
+                            <span className="line-clamp-1 text-[11px] text-muted-foreground">
+                              {g.description}
+                            </span>
+                          </Link>
+                        ))}
+                        <Link
+                          to="/phone-directory"
+                          onClick={() => setDirOpen(false)}
+                          className="col-span-2 mt-1 flex items-center justify-between rounded-xl border border-border bg-background px-3 py-2 text-sm font-semibold hover:bg-muted"
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <BookMarked className="size-4" aria-hidden />
+                            Phone Directory
+                          </span>
+                          <span className="text-[11px] text-muted-foreground">
+                            Every business, one tap away →
+                          </span>
+                        </Link>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            }
             return (
               <Link
                 key={item.to}
@@ -125,6 +199,13 @@ function SiteHeader() {
                 {item.label}
               </Link>
             ))}
+            <Link
+              to="/phone-directory"
+              onClick={() => setOpen(false)}
+              className="col-span-2 rounded-2xl border border-border bg-card px-4 py-3 text-sm font-semibold text-foreground"
+            >
+              Phone Directory
+            </Link>
             <Link
               to="/auth"
               onClick={() => setOpen(false)}
