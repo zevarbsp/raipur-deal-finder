@@ -28,6 +28,7 @@ import {
   type GuideMerchant,
   type GuidePlace,
   type GuideReply,
+  type GuideSection,
 } from "@/lib/raipur-guide.functions";
 import { cn } from "@/lib/utils";
 import { TripPlannerFlow } from "@/components/assistant/TripPlannerFlow";
@@ -578,6 +579,18 @@ function MessageBubble({
             ))}
           </div>
         )}
+        {msg.reply.sections && msg.reply.sections.length > 0 && (
+          <div className="space-y-3">
+            {msg.reply.sections.map((sec) => (
+              <GuideSectionBlock
+                key={sec.id}
+                section={sec}
+                saved={saved}
+                onToggleSave={onToggleSave}
+              />
+            ))}
+          </div>
+        )}
         {msg.reply.merchants.length > 0 && (
           <div className="space-y-2">
             {msg.reply.merchants.map((m) => (
@@ -591,6 +604,40 @@ function MessageBubble({
           </div>
         )}
         <SmartFooter chips={msg.reply.chips ?? DEFAULT_FOOTER_CHIPS} followup={msg.reply.followup} onPick={onPick} />
+      </div>
+    </div>
+  );
+}
+
+function GuideSectionBlock({
+  section,
+  saved,
+  onToggleSave,
+}: {
+  section: GuideSection;
+  saved: Set<string>;
+  onToggleSave: (id: string) => void;
+}) {
+  return (
+    <div>
+      <div className="mb-1.5 flex items-center gap-1.5 px-1">
+        <span className="text-base leading-none">{section.icon}</span>
+        <h5 className="text-[13px] font-bold uppercase tracking-wide text-foreground">
+          {section.title}
+        </h5>
+        <span className="ml-auto text-[10px] text-muted-foreground">
+          {section.merchants.length} pick{section.merchants.length > 1 ? "s" : ""}
+        </span>
+      </div>
+      <div className="space-y-2">
+        {section.merchants.map((m) => (
+          <GuideBusinessCard
+            key={m.id}
+            m={m}
+            saved={saved.has(m.id)}
+            onToggleSave={() => onToggleSave(m.id)}
+          />
+        ))}
       </div>
     </div>
   );
