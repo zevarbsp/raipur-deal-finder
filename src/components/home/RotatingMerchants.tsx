@@ -93,11 +93,13 @@ export function RotatingMerchants({
         {items.map((m) => {
           const premium = isPremium(m, Date.now());
           return (
-            <li
-              key={m.id}
-              className="flex flex-col rounded-3xl border border-border bg-card p-5 transition-shadow hover:shadow-md"
-            >
-              <div className="mb-3 flex items-start gap-3">
+            <li key={m.id} className="contents">
+              <Link
+                to="/shops/$slug"
+                params={{ slug: m.slug }}
+                className="group flex h-full flex-col rounded-3xl border border-border bg-card p-5 transition-all hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-lg"
+              >
+                <div className="mb-3 flex items-start gap-3">
                 <div className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl bg-foreground font-bold text-background">
                   {m.logo_url ? (
                     <img
@@ -132,9 +134,9 @@ export function RotatingMerchants({
                     {m.category?.name ?? m.vertical}
                     {m.area?.name ? ` · ${m.area.name}` : ""}
                   </p>
+                  </div>
                 </div>
-              </div>
-              <div className="mb-4 flex items-center gap-3 text-xs">
+                <div className="mb-4 flex items-center gap-3 text-xs">
                 <span className="flex items-center gap-1 font-semibold text-foreground">
                   <Star className="size-3.5 fill-accent text-accent" aria-hidden />
                   {Number(m.rating_avg).toFixed(1)}
@@ -142,13 +144,10 @@ export function RotatingMerchants({
                     ({m.rating_count})
                   </span>
                 </span>
-              </div>
-              <Link
-                to="/shops/$slug"
-                params={{ slug: m.slug }}
-                className="mt-auto block rounded-full bg-foreground py-2 text-center text-xs font-bold text-background hover:opacity-90"
-              >
-                View
+                </div>
+                <span className="mt-auto block rounded-full bg-foreground py-2 text-center text-xs font-bold text-background transition-opacity group-hover:opacity-90">
+                  View details
+                </span>
               </Link>
             </li>
           );
