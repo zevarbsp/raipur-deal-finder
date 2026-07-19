@@ -1110,6 +1110,12 @@ export type Database = {
         | "delivery"
         | "city_admin"
         | "super_admin"
+        | "moderator"
+        | "content_manager"
+        | "marketing_manager"
+        | "seo_manager"
+        | "vendor_manager"
+        | "support"
       application_status:
         | "draft"
         | "submitted"
@@ -1281,6 +1287,12 @@ export const Constants = {
         "delivery",
         "city_admin",
         "super_admin",
+        "moderator",
+        "content_manager",
+        "marketing_manager",
+        "seo_manager",
+        "vendor_manager",
+        "support",
       ],
       application_status: [
         "draft",
