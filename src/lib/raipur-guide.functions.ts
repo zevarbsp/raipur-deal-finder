@@ -170,6 +170,19 @@ function isOnTopic(q: string): boolean {
   return TOPIC_KEYWORDS.some((k) => s.includes(k));
 }
 
+// Only refuse if the user explicitly names another city. Otherwise assume Raipur.
+const OTHER_CITIES = [
+  "mumbai","delhi","new delhi","bangalore","bengaluru","hyderabad","chennai","kolkata",
+  "pune","ahmedabad","jaipur","lucknow","kanpur","nagpur","indore","bhopal","patna",
+  "surat","vadodara","gurgaon","gurugram","noida","goa","kochi","cochin","thiruvananthapuram",
+  "bhubaneswar","ranchi","guwahati","chandigarh","amritsar","ludhiana","varanasi","agra",
+  "bilaspur","durg","bhilai","jagdalpur","korba","rajnandgaon","ambikapur",
+];
+function mentionsOtherCity(q: string): boolean {
+  const s = ` ${q.toLowerCase()} `;
+  return OTHER_CITIES.some((c) => s.includes(` ${c} `) || s.includes(` in ${c}`));
+}
+
 function escapeLike(q: string) {
   return q.replace(/[%_,]/g, (m) => `\\${m}`);
 }
