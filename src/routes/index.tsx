@@ -303,13 +303,87 @@ function Section({
   );
 }
 
+// Slide transition — horizontal swap with fade. No layout shift.
+const SLIDE_VARIANTS = {
+  enter: (dir: number) => ({ x: dir > 0 ? "6%" : "-6%", opacity: 0 }),
+  center: { x: 0, opacity: 1 },
+  exit: (dir: number) => ({ x: dir > 0 ? "-6%" : "6%", opacity: 0 }),
+};
+const SLIDE_TRANSITION = { type: "spring" as const, stiffness: 260, damping: 32, mass: 0.7 };
+const SWIPE_THRESHOLD = 60; // px
+
+function HeroSlide({ b, isFirst }: { b: Banner; isFirst: boolean }) {
+  return (
+    <>
+      {/* Background image — same size, same object-cover, no CLS */}
+      <div aria-hidden className="absolute inset-0">
+        <BlurImage
+          src={b.image}
+          srcSet={b.srcSet}
+          sizes="(min-width: 1024px) 960px, 100vw"
+          blur={b.blur}
+          width={1200}
+          height={800}
+          alt=""
+          className="h-full w-full object-cover"
+          loading={isFirst ? "eager" : "lazy"}
+          fetchpriority={isFirst ? "high" : "auto"}
+        />
+      </div>
+      {/* Uniform dark overlay across all slides */}
+      <div
+        aria-hidden
+        className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/45 to-black/20"
+      />
+      {/* Text block — same safe area on every slide */}
+      <div className="relative z-10 flex h-full flex-col justify-end p-6 text-white sm:justify-center sm:p-10 md:p-12">
+        <div className="max-w-[520px]">
+          <p className="mb-2 line-clamp-1 font-mono text-[10px] font-semibold uppercase tracking-[0.25em] text-white/75">
+            {b.eyebrow}
+          </p>
+          <h1 className="mb-3 line-clamp-2 text-2xl font-bold leading-tight tracking-tight sm:text-4xl md:text-5xl">
+            {b.title}
+          </h1>
+          <p className="mb-5 line-clamp-2 max-w-md text-sm text-white/85 sm:mb-6 sm:text-base">
+            {b.subtitle}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to={b.to}
+              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-foreground shadow-lg hover:opacity-90"
+            >
+              {b.cta} <ChevronRight className="size-4" aria-hidden />
+            </Link>
+            {b.ctaSecondary && b.toSecondary && (
+              <Link
+                to={b.toSecondary}
+                className="inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/10 px-5 py-2.5 text-sm font-bold text-white backdrop-blur hover:bg-white/20"
+              >
+                {b.ctaSecondary}
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
 function Hero() {
-  const [i, setI] = useState(0);
+  const [[i, dir], setSlide] = useState<[number, number]>([0, 0]);
+  const [paused, setPaused] = useState(false);
+  const idx = wrap(0, BANNERS.length, i);
+  const b = BANNERS[idx];
+
+  const go = (delta: number) => setSlide(([cur]) => [cur + delta, delta]);
+  const jump = (target: number) => setSlide(([cur]) => [target, target > wrap(0, BANNERS.length, cur) ? 1 : -1]);
+
   useEffect(() => {
-    const t = setInterval(() => setI((v) => (v + 1) % BANNERS.length), 5000);
+    if (paused) return;
+    const t = setInterval(() => setSlide(([cur]) => [cur + 1, 1]), 5000);
     return () => clearInterval(t);
-  }, []);
-  const b = BANNERS[i];
+  }, [paused]);
+
   return (
     <section className="px-4 pt-4 md:px-6 md:pt-6">
       {/* Location + search */}
@@ -338,108 +412,62 @@ function Hero() {
         </label>
       </div>
 
-      {/* Banner slider */}
-      <div className="relative overflow-hidden rounded-3xl">
-        <div
-          className={`relative overflow-hidden bg-gradient-to-br ${b.accent} p-8 text-white transition-colors duration-700 sm:p-12`}
-        >
-          {b.fullBg && (
-            <>
-              <div aria-hidden className="pointer-events-none absolute inset-0">
-                <BlurImage
-                  src={b.image}
-                  srcSet={b.srcSet}
-                  sizes="(min-width: 768px) 900px, 100vw"
-                  blur={b.blur}
-                  width={b.width}
-                  height={b.height}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-              </div>
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/60 via-black/35 to-black/20"
-              />
-            </>
-          )}
-          <div className="relative z-10 max-w-xl sm:max-w-md md:max-w-lg">
-            <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.25em] text-white/70">
-              {b.eyebrow}
-            </p>
-            <h1 className="mb-3 text-3xl font-bold tracking-tight sm:text-5xl">
-              {b.title}
-            </h1>
-            <p className="mb-6 max-w-md text-sm text-white/85 sm:text-base">
-              {b.subtitle}
-            </p>
-            <Link
-              to={b.to}
-              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-foreground shadow-lg hover:opacity-90"
-            >
-              {b.cta} <ChevronRight className="size-4" aria-hidden />
-            </Link>
-            {b.ctaSecondary && b.toSecondary && (
-              <Link
-                to={b.toSecondary}
-                className="ml-2 inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/10 px-5 py-2.5 text-sm font-bold text-white backdrop-blur hover:bg-white/20"
-              >
-                {b.ctaSecondary}
-              </Link>
-            )}
-          </div>
-          {/* Side image */}
-          {!b.fullBg && <div
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 sm:block"
-          >
-            <BlurImage
-              src={b.image}
-              srcSet={b.srcSet}
-              sizes="(min-width: 1024px) 600px, 50vw"
-              blur={b.blur}
-              width={b.width}
-              height={b.height}
-              alt=""
-              className="h-full w-full rounded-3xl opacity-90 shadow-2xl [mask-image:linear-gradient(to_left,black_55%,transparent)]"
-              style={{ borderRadius: 24 }}
-            />
-          </div>}
-          {/* Mobile image strip */}
-          {!b.fullBg && <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 sm:hidden"
-          >
-            <BlurImage
-              src={b.image}
-              srcSet={b.srcSet}
-              sizes="100vw"
-              blur={b.blur}
-              width={b.width}
-              height={b.height}
-              alt=""
-              className="h-full w-full opacity-40 [mask-image:linear-gradient(to_top,black,transparent)]"
-            />
-          </div>}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -bottom-16 -right-16 size-64 rounded-full bg-white/10 blur-3xl"
-          />
-        </div>
-        {/* dots */}
-        <div className="absolute bottom-4 right-4 flex gap-1.5">
-          {BANNERS.map((_, idx) => (
-            <button
+      {/* Standardized banner — fixed aspect ratio for zero CLS. */}
+      <div
+        className="relative select-none overflow-hidden rounded-3xl bg-foreground shadow-lg"
+        style={{ touchAction: "pan-y" }}
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocus={() => setPaused(true)}
+        onBlur={() => setPaused(false)}
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Featured offers"
+      >
+        <div className="relative aspect-[16/9] w-full sm:aspect-[21/9] md:aspect-[24/9]">
+          <AnimatePresence initial={false} custom={dir} mode="popLayout">
+            <motion.div
               key={idx}
-              onClick={() => setI(idx)}
-              aria-label={`Slide ${idx + 1}`}
-              className={
-                idx === i
-                  ? "h-1.5 w-6 rounded-full bg-white"
-                  : "h-1.5 w-1.5 rounded-full bg-white/50 hover:bg-white/80"
-              }
-            />
-          ))}
+              custom={dir}
+              variants={SLIDE_VARIANTS}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={SLIDE_TRANSITION}
+              drag="x"
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={0.18}
+              onDragStart={() => setPaused(true)}
+              onDragEnd={(_, info) => {
+                setPaused(false);
+                if (info.offset.x < -SWIPE_THRESHOLD) go(1);
+                else if (info.offset.x > SWIPE_THRESHOLD) go(-1);
+              }}
+              className="absolute inset-0 will-change-transform"
+            >
+              <HeroSlide b={b} isFirst={idx === 0} />
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        {/* Indicators — bottom center, smooth animated pill */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center gap-2 sm:bottom-4">
+          {BANNERS.map((_, k) => {
+            const active = k === idx;
+            return (
+              <button
+                key={k}
+                type="button"
+                onClick={() => jump(k)}
+                aria-label={`Go to slide ${k + 1}`}
+                aria-current={active ? "true" : undefined}
+                className={
+                  "pointer-events-auto h-1.5 rounded-full transition-all duration-300 " +
+                  (active ? "w-6 bg-white" : "w-1.5 bg-white/50 hover:bg-white/80")
+                }
+              />
+            );
+          })}
         </div>
       </div>
     </section>
