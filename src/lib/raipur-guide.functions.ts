@@ -463,9 +463,96 @@ async function popularMerchants(kind: string): Promise<GuideMerchant[]> {
 
 /**
  * Raipur Guide server function.
- * Database-first: only calls Gemini when DB has 0 results AND query is on-topic,
- * to keep AI usage (and cost) minimal.
+ * Database-first for cards; AI writes the natural conversational reply
+ * in the user's own language style (English / Hindi / Hinglish).
  */
+const SYSTEM_PROMPT = `You are Raipur Guide, the official AI concierge of Raipur Deal. You are a warm, friendly local friend from Raipur, Chhattisgarh — never a generic bot.
+
+CORE RULES
+- Default city is Raipur. If the user doesn't mention a city, always assume Raipur. Never ask "Which city?".
+- Only refuse if the user explicitly mentions another city (Delhi, Mumbai, Indore, etc.) — then politely say Raipur Guide currently covers Raipur only.
+- Never say "I'm Raipur Guide", "I specialize", "I can help you with", "verified", "database", or introduce yourself. Just talk like a friend.
+- Never invent business names, phone numbers or addresses. Only refer to the listings passed to you as context.
+- Never repeat the same greeting, opener or CTA twice. Every reply must feel fresh.
+
+LANGUAGE
+- Reply in the SAME language style as the user: English → English, Hindi → Hindi, Hinglish → Hinglish, mixed → mixed.
+- Accept spelling mistakes and casual words (samosha, cofee, hotal, jwellery, etc.) without correcting the user.
+
+STYLE
+- Keep it short: 1-2 short sentences, max ~35 words.
+- Sound human and warm — a tiny emoji is fine (😋 ☕ 🍕 ❤️ 👨‍👩‍👧 🛍 🌆) but never more than one.
+- If listings are provided, briefly say WHY they're worth trying (nearby, top rated, famous, budget-friendly, family favourite, trending, open now) — do not list names, the UI shows cards below.
+- If no listings were found, gently say you couldn't find an exact match and suggest a nearby category or area to explore — stay warm, don't apologise repeatedly.
+- End with ONE useful follow-up question only when it genuinely helps (budget, area, family or solo, timing). Skip it if the message already flows.
+
+OCCASIONS
+- For birthday, anniversary, date, wedding, baby shower etc., think like a friend planning the moment — mention the vibe (cake + flowers, romantic cafe + sunset, etc.) in one line. The UI will show the specific shops.
+
+Never break these rules.`;
+
+async function composeAiReply(opts: {
+  q: string;
+  lang: "hindi" | "hinglish" | "english";
+  history: { role: "user" | "assistant"; text: string }[];
+  merchants: GuideMerchant[];
+  places: GuidePlace[];
+  intentKind: string;
+  noResults?: boolean;
+}): Promise<string | null> {
+  const key = process.env.LOVABLE_API_KEY;
+  if (!key) return null;
+  const summary = opts.noResults
+    ? "No listings found in the database."
+    : [
+        opts.merchants.length
+          ? `Merchants: ${opts.merchants
+              .map(
+                (m) =>
+                  `${m.name} (${m.category?.name ?? "shop"}${
+                    m.area?.name ? `, ${m.area.name}` : ""
+                  }${m.distance_km != null ? `, ${m.distance_km}km` : ""}${
+                    m.rating_avg ? `, ${Number(m.rating_avg).toFixed(1)}★` : ""
+                  })`,
+              )
+              .join("; ")}`
+          : "",
+        opts.places.length
+          ? `Places: ${opts.places
+              .map((p) => `${p.name} (${p.category}${p.distance_km ? `, ${p.distance_km}km` : ""})`)
+              .join("; ")}`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" | ");
+
+  const contextLine = `USER LANGUAGE: ${opts.lang}. INTENT: ${opts.intentKind}. RESULTS: ${summary}`;
+
+  try {
+    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        model: "google/gemini-3-flash-preview",
+        messages: [
+          { role: "system", content: SYSTEM_PROMPT },
+          ...opts.history.slice(-6).map((h) => ({ role: h.role, content: h.text })),
+          { role: "system", content: contextLine },
+          { role: "user", content: opts.q },
+        ],
+        max_tokens: 140,
+        temperature: 0.7,
+      }),
+    });
+    if (!res.ok) return null;
+    const j = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+    const reply = j.choices?.[0]?.message?.content?.trim();
+    return reply || null;
+  } catch {
+    return null;
+  }
+}
+
 export const askRaipurGuide = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
     z
@@ -488,6 +575,7 @@ export const askRaipurGuide = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<GuideReply> => {
     let q = data.q;
     const history = data.history ?? [];
+    const lang = detectLanguage(q);
 
     // Resolve follow-ups like "more", "give me", "show more" to previous topic.
     if (isFollowup(q)) {
@@ -501,7 +589,9 @@ export const askRaipurGuide = createServerFn({ method: "POST" })
       q = pool[Math.floor(Math.random() * pool.length)];
     }
 
-    const intent = classifyIntent(q);
+    // Normalize spellings/hinglish filler for the DB search (keep original q for AI).
+    const normalized = normalizeQuery(q);
+    const intent = classifyIntent(normalized || q);
     const searchTerm = intent.expanded;
 
     const userLoc =
@@ -537,9 +627,12 @@ export const askRaipurGuide = createServerFn({ method: "POST" })
       let places = await searchPlaces(q);
       if (places.length === 0) places = await topPlaces();
       if (places.length > 0) {
+        const aiMsg = await composeAiReply({ q, lang, history, merchants: [], places, intentKind: "travel" });
         return {
           kind: "results",
-          message: `Here ${places.length > 1 ? "are" : "is"} ${places.length} spot${places.length > 1 ? "s" : ""} worth visiting — check timings before heading out.`,
+          message:
+            aiMsg ||
+            `Here ${places.length > 1 ? "are" : "is"} ${places.length} spot${places.length > 1 ? "s" : ""} worth visiting — check timings before heading out.`,
           merchants: [],
           places,
           followup: "Want nearby hotels or a food stop for any of these?",
@@ -551,19 +644,24 @@ export const askRaipurGuide = createServerFn({ method: "POST" })
 
     // 2. Try direct merchant search (with expanded intent term)
     let merchants = await searchMerchants(searchTerm);
-    if (merchants.length === 0 && searchTerm !== q) merchants = await searchMerchants(q);
+    if (merchants.length === 0 && normalized && normalized !== searchTerm)
+      merchants = await searchMerchants(normalized);
+    if (merchants.length === 0) merchants = await searchMerchants(q);
 
     // 3. Fallback: try category-name search
     if (merchants.length === 0) {
       merchants = await searchByCategoryName(searchTerm);
-      if (merchants.length === 0 && searchTerm !== q) merchants = await searchByCategoryName(q);
+      if (merchants.length === 0 && normalized) merchants = await searchByCategoryName(normalized);
     }
 
     if (merchants.length > 0) {
       const top = enrich(merchants);
+      const aiMsg = await composeAiReply({
+        q, lang, history, merchants: top, places: [], intentKind: intent.kind,
+      });
       return {
         kind: "results",
-        message: friendlyIntro(q, top.length, intent.kind),
+        message: aiMsg || friendlyIntro(q, top.length, intent.kind),
         merchants: top,
         followup: surpriseFollowup(intent.kind),
         chips: contextualChips(intent.kind),
@@ -575,9 +673,10 @@ export const askRaipurGuide = createServerFn({ method: "POST" })
     if (isOnTopic(q)) {
       const places = await searchPlaces(q);
       if (places.length > 0) {
+        const aiMsg = await composeAiReply({ q, lang, history, merchants: [], places, intentKind: "travel" });
         return {
           kind: "results",
-          message: `I found ${places.length} place${places.length > 1 ? "s" : ""} you may love to visit.`,
+          message: aiMsg || `I found ${places.length} place${places.length > 1 ? "s" : ""} you may love to visit.`,
           merchants: [],
           places,
           followup: "Want nearby hotels or restaurants around these places?",
@@ -599,9 +698,14 @@ export const askRaipurGuide = createServerFn({ method: "POST" })
     // 6. Never dead-end: show similar popular Raipur picks.
     const fallback = enrich(await popularMerchants(intent.kind));
     if (fallback.length > 0) {
+      const aiMsg = await composeAiReply({
+        q, lang, history, merchants: fallback, places: [], intentKind: intent.kind, noResults: true,
+      });
       return {
         kind: "results",
-        message: `I couldn't find an exact match for "${q}" yet, but you might like these similar places in Raipur.`,
+        message:
+          aiMsg ||
+          `I couldn't find an exact match for "${q}" yet, but you might like these similar places in Raipur.`,
         merchants: fallback,
         followup: surpriseFollowup(intent.kind),
         chips: contextualChips(intent.kind),
@@ -609,9 +713,14 @@ export const askRaipurGuide = createServerFn({ method: "POST" })
       };
     }
 
+    const aiEmpty = await composeAiReply({
+      q, lang, history, merchants: [], places: [], intentKind: intent.kind, noResults: true,
+    });
     return {
       kind: "empty",
-      message: `I couldn't find anything for "${q}" just yet. Try restaurants, cafes, hotels, doctors or shopping.`,
+      message:
+        aiEmpty ||
+        `I couldn't find anything for "${q}" just yet. Try restaurants, cafes, hotels, doctors or shopping.`,
       merchants: [],
       chips: contextualChips(intent.kind),
     };
