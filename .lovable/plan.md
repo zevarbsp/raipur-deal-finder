@@ -1,66 +1,79 @@
-# Smart Dynamic Content Rotation
+## AI Smart Trip Planner — Implementation Plan
 
-Rotate all homepage sections except **Featured Businesses** every 30 minutes with a fair, weighted, location-aware mix — no page flicker, no full reloads.
+Build inside existing Raipur Guide assistant. Reuse `places`, `merchants`, `listings` tables. No duplicate schemas.
 
-## Architecture
+### 1. Data & Storage
+- New table `trip_plans` (user_id, title, params jsonb, itinerary jsonb, cost jsonb, weather jsonb, share_slug, created_at). RLS: owner-only + public read when `is_public=true` for share links.
+- Reuse existing `saved_places` pattern for "Save Trip".
+- No new merchant/place tables — always query DB first.
 
-**Deterministic 30-min window** = `Math.floor(Date.now() / (30*60*1000))`. Used as:
-- Cache key (React Query `queryKey`)
-- Random seed for shuffling (so all users in the same window see the same order → PostgreSQL/CDN caching works, but ordering still varies per window)
+### 2. Server Functions (`src/lib/trip-planner.functions.ts`)
+- `startTripPlan({ tripType })` → returns question set (15 supported trip types → adaptive question list).
+- `buildTripPlan({ answers })` → the core:
+  1. Query `places` by destination + trip_type flags (family/couple/kids/adventure/religious).
+  2. Query `merchants` around each stop coord (haversine, verified/rating boost, category filter for hotels/restaurants/cafes/shopping/fuel/hospital/atm/pharmacy/parking).
+  3. Query `listings` for current offers/events at those merchants.
+  4. Call Gemini via Lovable AI gateway ONLY to compose narrative + time-slot assignment from the DB rows (structured JSON output). Never generate business names.
+  5. Fetch weather via Google Maps Weather API through gateway (already connected).
+  6. Estimate cost: fuel = distance * rate / mileage; hotel/food/entry from DB `price` fields with budget/standard/luxury tiers.
+  7. Persist to `trip_plans`, return full plan.
+- `saveTripPlan`, `getTripPlan(slug)`, `listMyTrips` — auth-scoped.
 
-**Weighted scoring** (server-side, in SQL):
-```
-score =  (rating * 10)
-       + (is_verified ? 15 : 0)
-       + (is_premium  ? 25 : 0)
-       + (recency_boost)                    -- newer listings get small boost
-       + (nearby_boost by area/pincode)
-       + (fairness_jitter based on window)  -- pseudo-random per window
-       - (recently_viewed_penalty)          -- client-side re-rank
-```
+### 3. UI — Extend `RaipurGuide.tsx`
+- Add "Plan a Trip" chip in quick actions. Opens `TripPlannerFlow` inside the same chat surface.
+- **Wizard mode** (in-chat cards, not a modal):
+  - Q1 Trip type (15 chips) → Q2 destination (autocomplete from `places` + freeform) → Q3–Q12 remaining questions (skippable, smart defaults).
+- **Generated itinerary card** rendered as timeline: Morning → Breakfast → Fuel → Sightseeing → Lunch → Shopping → Tea → Sunset → Dinner → Hotel → Night → Return. Each slot shows a `GuideBusinessCard`/`GuidePlaceCard` with Call/WhatsApp/Directions.
+- **Summary card**: duration, distance, cost tiers (Budget/Standard/Luxury), places covered.
+- **Weather + Alerts strip**: pulls from Weather API; alerts derived from rain probability, temp >40°C, holiday flag, place `is_closed`.
+- **Action buttons**: Open Route (Google Maps waypoint URL), Save (auth-gated), Share (copy `/trip/$slug`), Add to Calendar (.ics blob), Download PDF (client-side jsPDF), WhatsApp share.
+- **Book Everything** button → routes to `/trip/$slug/book` showing categorized merchant list (hotels, restaurants, resorts, cab, photographers, adventure, wedding venues if trip type = wedding) — all filtered from `merchants` DB.
 
-Order = `ORDER BY score DESC, random_seeded ASC LIMIT N*3` on the server; client trims to N and applies "recently viewed" penalty locally.
+### 4. Public share route
+- `src/routes/trip.$slug.tsx` — public read via server publishable client. SSR head with OG image (place cover), JSON-LD `TouristTrip` schema.
 
-## Sections rotated
+### 5. Interactive Map
+- Existing `MapPicker` component + Google Maps browser key. Show polyline through stops, marker per category. Lazy-loaded.
 
-Deals, Restaurants, Services, Products, Jobs, Property, Events, Offers, Blogs, Recently Added, Trending.
-**Featured Businesses stays static** (existing curated list).
+### 6. Personalization
+- Session `localStorage` key `rd:trip:prefs` stores last answers → pre-fills next wizard.
+- Ranking boost for previously interacted merchants (reuse `use-recently-viewed`).
 
-## Technical
+### 7. Cost rules (transparent)
+- fuel: `distance_km * 2 * fuel_price / mileage` (car 15 / bike 45)
+- hotel: nights * tier median (budget 1200 / standard 3000 / luxury 7000) or DB price when available
+- food: adults*meals*tier (150/400/900) + children*0.5
+- entry: sum of place `entry_fee`
+- parking/misc: flat per day
 
-### 1. New server fn `src/lib/rotation.functions.ts`
-- `getRotatedSection({ vertical, limit, windowKey, area? })` — returns weighted, seeded listings from `listings` / `merchants` / `blog_posts`.
-- Uses `setseed(<window-derived float>)` + `random()` in a single query for deterministic shuffle within a 30-min window.
-- Filters by `area` (from `useLocation()` when available) to prioritize nearby.
-- `getRecentlyAdded`, `getTrending` (order by created_at / view proxy).
+### 8. Files
+**New**
+- `src/lib/trip-planner.functions.ts`
+- `src/lib/trip-planner.ts` (types, question config, cost helpers)
+- `src/components/assistant/TripPlannerFlow.tsx`
+- `src/components/assistant/TripItinerary.tsx`
+- `src/components/assistant/TripSummaryCard.tsx`
+- `src/routes/trip.$slug.tsx`
+- `src/routes/trip.$slug.book.tsx`
+- Migration for `trip_plans`
 
-### 2. Recently viewed store `src/hooks/use-recently-viewed.tsx`
-- `localStorage` ring buffer (last 30 merchant IDs).
-- Exposes `penalize(list)` that pushes viewed items down.
+**Edit**
+- `src/components/assistant/RaipurGuide.tsx` — add "Plan a Trip" entry + render TripPlannerFlow
+- `src/routes/sitemap[.]xml.tsx` — include public trips
+- `src/components/layout/NavigationDrawer.tsx` — "My Trips" under account
 
-### 3. Homepage integration `src/routes/index.tsx`
-- Wrap each rotating section in a `<RotatingSection vertical="restaurants" />` component using `useQuery` with:
-  - `queryKey: ["rot", vertical, windowKey, area]`
-  - `staleTime: 30 * 60 * 1000`
-  - `placeholderData: keepPreviousData` → no flicker on swap
-  - `refetchInterval: 30 * 60 * 1000`
-- Featured Businesses stays as-is (no change).
+### 9. Guardrails (per constitution)
+- Reuse `GuideBusinessCard`, `GuidePlaceCard`, `ListingCard`, existing map component. No duplicate UI primitives.
+- Zod validate every server fn input.
+- Rate limit: max 20 plan builds/day/user (checked in server fn).
+- AI cost control: single Gemini call per plan; itinerary cached in `trip_plans.itinerary`.
+- All merchants/places come from DB — Gemini only orders & narrates.
 
-### 4. Cache behavior
-- 30-min server response cache via `Cache-Control` header on server fn response.
-- Same window key across all users → warm cache after first hit.
-- Only the affected section re-renders (React Query per-section keys).
+### 10. Ship order
+1. Migration + types.
+2. Server functions (build/save/get/list).
+3. TripPlannerFlow wizard + itinerary rendering inside Raipur Guide.
+4. Public share route + Book Everything page.
+5. PDF / calendar / WhatsApp export utilities.
 
-## Files
-
-- `src/lib/rotation.functions.ts` — server fns (new)
-- `src/hooks/use-recently-viewed.tsx` — client store (new)
-- `src/components/home/RotatingSection.tsx` — wrapper (new)
-- `src/routes/index.tsx` — swap current static arrays for `<RotatingSection>` calls
-- Migration: add index on `listings(vertical, is_published, rating DESC)` if missing
-
-## Non-goals
-
-- No auth changes, no schema changes beyond one index.
-- Featured Businesses untouched.
-- No admin UI (weights hardcoded, tuneable later).
+Approve to start implementation.
