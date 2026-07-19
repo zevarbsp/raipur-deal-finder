@@ -15,10 +15,17 @@ import {
   ExternalLink,
   BadgeCheck,
   Minus,
+  Clock,
+  Ticket,
+  Users,
+  Baby,
+  Heart,
+  ParkingCircle,
 } from "lucide-react";
 import {
   askRaipurGuide,
   type GuideMerchant,
+  type GuidePlace,
   type GuideReply,
 } from "@/lib/raipur-guide.functions";
 import { cn } from "@/lib/utils";
@@ -29,6 +36,10 @@ type ChatMessage =
   | { id: string; role: "typing" };
 
 const QUICK_ACTIONS: { label: string; icon: string; query: string }[] = [
+  { label: "Places to Visit", icon: "🗺", query: "Best places to visit near Raipur" },
+  { label: "Weekend Trip", icon: "🚗", query: "Weekend trip near Raipur" },
+  { label: "Waterfalls", icon: "💧", query: "Waterfalls near Raipur" },
+  { label: "Temples", icon: "🛕", query: "Famous temples near Raipur" },
   { label: "Restaurants", icon: "🍽", query: "Best Restaurants" },
   { label: "Hotels", icon: "🏨", query: "Hotels Near Me" },
   { label: "Jewellery", icon: "💍", query: "Jewellery Shops" },
@@ -50,7 +61,7 @@ const WELCOME: ChatMessage = {
     kind: "results",
     merchants: [],
     message:
-      "Hi 👋 I'm Raipur Guide. I can help you discover businesses, restaurants, hotels, doctors, jobs, property, offers and everything in Raipur. Ask me anything.",
+      "Hi 👋 I'm Raipur Guide — your smart local travel + business guide. Ask me about places to visit, weekend trips, waterfalls, temples, restaurants, hotels or any business in Raipur.",
   },
 };
 
