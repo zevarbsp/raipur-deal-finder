@@ -71,9 +71,10 @@ function OnboardingRoute() {
     enabled: Boolean(app.data),
   });
 
+  const vertical = app.data?.vertical as Vertical | undefined;
   const steps: StepKey[] = useMemo(
-    () => (app.data ? stepsFor(app.data.vertical as Vertical) : ["category"]),
-    [app.data?.vertical],
+    () => (vertical ? stepsFor(vertical) : ["category"]),
+    [vertical],
   );
   const currentIndex = Math.min(step ?? 0, steps.length - 1);
   const currentKey = steps[currentIndex];
