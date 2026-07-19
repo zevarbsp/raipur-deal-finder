@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Search, MapPin, ChevronRight, Star, ShieldCheck, Phone,
   MessageCircle, Clock, Heart, ShoppingBag, Eye, Briefcase,
@@ -11,6 +11,15 @@ import { SiteLayout } from "@/components/layout/SiteLayout";
 import { DEALS, formatINR } from "@/lib/deals";
 import { SwipeDeals } from "@/components/shared/SwipeDeals";
 import { BlurImage } from "@/components/shared/BlurImage";
+import { RotatingMerchants } from "@/components/home/RotatingMerchants";
+import { useRotationWindow } from "@/hooks/use-rotation-window";
+import { rotate } from "@/lib/rotation";
+
+/** Deterministically shuffle a static list every 30 min. */
+function useRotated<T>(items: readonly T[], scope: string, take?: number): T[] {
+  const windowKey = useRotationWindow();
+  return useMemo(() => rotate(items, scope, windowKey, take), [items, scope, windowKey, take]);
+}
 import bannerResort640 from "@/assets/banner-resort-640.webp";
 import bannerResort960 from "@/assets/banner-resort-960.webp";
 import bannerResort1200 from "@/assets/banner-resort-1200.webp";
@@ -211,12 +220,24 @@ function Home() {
         <QuickCategories />
         <FeaturedCategories />
         <FeaturedBusinesses />
+        <RotatingMerchants
+          mode="trending"
+          eyebrow="Loved this week"
+          title="Trending Businesses"
+          limit={8}
+        />
         <PopularProducts />
         <PopularServices />
         <Restaurants />
         <Property />
         <TwoColumn />
         <Jobs />
+        <RotatingMerchants
+          mode="recent"
+          eyebrow="Fresh on Raipur Deal"
+          title="Recently Added Businesses"
+          limit={8}
+        />
         <Events />
         <Offers />
         <Blogs />
@@ -547,10 +568,11 @@ function ProductThumb({ name }: { name: string }) {
 }
 
 function PopularProducts() {
+  const items = useRotated(POPULAR_PRODUCTS, "popular-products");
   return (
     <Section eyebrow="Trending in Raipur" title="Popular Products" cta="Shop all" ctaTo="/marketplace">
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        {POPULAR_PRODUCTS.map((p) => {
+        {items.map((p) => {
           const off = Math.round(((p.mrp - p.price) / p.mrp) * 100);
           return (
             <li
@@ -611,10 +633,11 @@ function PopularProducts() {
 }
 
 function PopularServices() {
+  const items = useRotated(POPULAR_SERVICES, "popular-services");
   return (
     <Section eyebrow="Book in minutes" title="Popular Services" cta="All services" ctaTo="/services">
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {POPULAR_SERVICES.map((s) => (
+        {items.map((s) => (
           <li
             key={s.name}
             className="flex flex-col rounded-3xl border border-border bg-card p-5 hover:shadow-md"
@@ -655,10 +678,11 @@ function PopularServices() {
 }
 
 function Restaurants() {
+  const items = useRotated(RESTAURANTS, "restaurants");
   return (
     <Section eyebrow="Hungry?" title="Restaurants near you" cta="Explore" ctaTo="/restaurants">
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {RESTAURANTS.map((r, idx) => (
+        {items.map((r, idx) => (
           <li
             key={r.name}
             className="overflow-hidden rounded-3xl border border-border bg-card hover:shadow-md"
@@ -703,10 +727,11 @@ function Restaurants() {
 }
 
 function Property() {
+  const items = useRotated(PROPERTIES, "property");
   return (
     <Section eyebrow="Real estate" title="Property in Raipur" cta="All listings" ctaTo="/property">
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {PROPERTIES.map((p, i) => (
+        {items.map((p, i) => (
           <li
             key={p.title + i}
             className="overflow-hidden rounded-3xl border border-border bg-card hover:shadow-md"
@@ -771,6 +796,8 @@ function ListRow({
 }
 
 function TwoColumn() {
+  const classifieds = useRotated(CLASSIFIEDS, "buy-sell");
+  const rentals = useRotated(RENTALS, "rentals");
   return (
     <section className="grid gap-6 px-4 md:px-6 lg:grid-cols-2">
       <div className="rounded-3xl border border-border bg-card p-6">
@@ -783,7 +810,7 @@ function TwoColumn() {
         <p className="mb-3 text-xs text-muted-foreground">
           Fresh classifieds posted in Raipur.
         </p>
-        <ListRow items={CLASSIFIEDS} tag="sell" />
+        <ListRow items={classifieds} tag="sell" />
       </div>
       <div className="rounded-3xl border border-border bg-card p-6">
         <header className="mb-2 flex items-baseline justify-between">
@@ -795,17 +822,18 @@ function TwoColumn() {
         <p className="mb-3 text-xs text-muted-foreground">
           Rent equipment, vehicles &amp; more.
         </p>
-        <ListRow items={RENTALS} tag="rent" />
+        <ListRow items={rentals} tag="rent" />
       </div>
     </section>
   );
 }
 
 function Jobs() {
+  const items = useRotated(JOBS, "jobs");
   return (
     <Section eyebrow="Careers in Raipur" title="Latest Jobs" cta="All jobs" ctaTo="/jobs">
       <ul className="grid gap-4 sm:grid-cols-2">
-        {JOBS.map((j) => (
+        {items.map((j) => (
           <li
             key={j.title}
             className="flex items-center gap-4 rounded-3xl border border-border bg-card p-5 hover:shadow-md"
@@ -838,10 +866,11 @@ function Jobs() {
 }
 
 function Events() {
+  const items = useRotated(EVENTS, "events");
   return (
     <Section eyebrow="What's on" title="Upcoming Events" cta="All events" ctaTo="/events">
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {EVENTS.map((e, i) => (
+        {items.map((e, i) => (
           <li
             key={e.title}
             className="overflow-hidden rounded-3xl border border-border bg-card hover:shadow-md"
@@ -978,10 +1007,11 @@ function Offers() {
 }
 
 function Blogs() {
+  const items = useRotated(BLOGS, "blogs");
   return (
     <Section eyebrow="Editorial" title="Latest from the Blog" cta="Read more" ctaTo="/blog">
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {BLOGS.map((b, i) => (
+        {items.map((b, i) => (
           <li
             key={b.title}
             className="overflow-hidden rounded-3xl border border-border bg-card hover:shadow-md"
