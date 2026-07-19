@@ -8,6 +8,7 @@ import { BadgeCheck, MapPin, Star } from "lucide-react";
 export const Route = createFileRoute("/restaurants")({
   head: () => ({
     meta: [
+      { property: "og:url", content: "/restaurants" },
       { title: "Best Restaurants & Cafés in Raipur | Raipur Deal" },
       {
         name: "description",

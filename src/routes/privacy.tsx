@@ -3,7 +3,8 @@ import { SiteLayout } from "@/components/layout/SiteLayout";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
-    meta: [{ title: "Privacy Policy — Raipur Deal" }, { name: "robots", content: "noindex" }],
+    meta: [
+      { property: "og:url", content: "/privacy" },{ title: "Privacy Policy — Raipur Deal" }, { name: "robots", content: "noindex" }],
   }),
   component: () => (
     <SiteLayout>

@@ -57,6 +57,7 @@ export const Route = createFileRoute("/directory")({
   },
   head: () => ({
     meta: [
+      { property: "og:url", content: "/directory" },
       { title: "Business Directory — Raipur Deal" },
       {
         name: "description",

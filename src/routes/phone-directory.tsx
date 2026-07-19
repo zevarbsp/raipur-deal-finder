@@ -37,6 +37,7 @@ export const Route = createFileRoute("/phone-directory")({
     ),
   head: () => ({
     meta: [
+      { property: "og:url", content: "/phone-directory" },
       { title: "Raipur Phone Directory — Local Business Numbers" },
       {
         name: "description",

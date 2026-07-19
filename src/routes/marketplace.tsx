@@ -5,6 +5,7 @@ import { VERTICALS } from "@/lib/listings";
 export const Route = createFileRoute("/marketplace")({
   head: () => ({
     meta: [
+      { property: "og:url", content: "/marketplace" },
       { title: "Marketplace — Shop Raipur's Best Products | Raipur Deal" },
       {
         name: "description",
