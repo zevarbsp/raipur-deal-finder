@@ -35,6 +35,8 @@ export type GuideMerchant = {
   lng: number | null;
   category: { slug: string; name: string } | null;
   area: { slug: string; name: string } | null;
+  distance_km?: number | null;
+  reason?: string | null;
 };
 
 export type GuideReply = {
@@ -122,6 +124,50 @@ function escapeLike(q: string) {
   return q.replace(/[%_,]/g, (m) => `\\${m}`);
 }
 
+function haversineKm(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number },
+): number {
+  const R = 6371;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+  const s =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((a.lat * Math.PI) / 180) *
+      Math.cos((b.lat * Math.PI) / 180) *
+      Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
+}
+
+function reasonFor(
+  m: GuideMerchant,
+  q: string,
+  distanceKm: number | null,
+): string {
+  const bits: string[] = [];
+  if (distanceKm != null && distanceKm <= 3) bits.push("very close to you");
+  else if (distanceKm != null && distanceKm <= 8) bits.push("nearby");
+  if (m.is_verified) bits.push("verified by Raipur Deal");
+  if (m.rating_count >= 20 && Number(m.rating_avg) >= 4.3)
+    bits.push(`loved by locals (${Number(m.rating_avg).toFixed(1)}★)`);
+  else if (Number(m.rating_avg) >= 4.5) bits.push("top rated");
+  if (bits.length === 0) {
+    const cat = m.category?.name ?? "local pick";
+    return `Popular ${cat.toLowerCase()} in ${m.area?.name ?? m.city} for "${q}".`;
+  }
+  const s = bits.slice(0, 2).join(" · ");
+  return s.charAt(0).toUpperCase() + s.slice(1) + ".";
+}
+
+function friendlyIntro(q: string, n: number): string {
+  const openers = [
+    `Got you! Here ${n > 1 ? "are" : "is"} ${n} spot${n > 1 ? "s" : ""} in Raipur I'd genuinely recommend for "${q}".`,
+    `Nice pick 👌 I've shortlisted ${n} great option${n > 1 ? "s" : ""} for "${q}" — see what fits you best.`,
+    `Here's what a local friend would suggest for "${q}" — ${n} handpicked option${n > 1 ? "s" : ""} below.`,
+  ];
+  return openers[Math.floor(Math.random() * openers.length)];
+}
+
 const PLACE_COLS =
   "id, slug, name, category, description, address, distance_km, google_maps_url, lat, lng, best_time_to_visit, opening_hours, entry_fee, parking_available, family_friendly, couple_friendly, kids_friendly, images, tags, nearby_restaurants, nearby_hotels, nearby_petrol_pump, nearby_atm, rating_avg";
 
@@ -183,7 +229,7 @@ async function searchMerchants(q: string): Promise<GuideMerchant[]> {
     .is("deleted_at", null)
     .order("is_verified", { ascending: false })
     .order("rating_avg", { ascending: false })
-    .limit(8);
+    .limit(12);
   if (error) return [];
   return (data ?? []) as unknown as GuideMerchant[];
 }
@@ -209,7 +255,7 @@ async function searchByCategoryName(q: string): Promise<GuideMerchant[]> {
     .is("deleted_at", null)
     .order("is_verified", { ascending: false })
     .order("rating_avg", { ascending: false })
-    .limit(8);
+    .limit(12);
   if (error) return [];
   return (data ?? []) as unknown as GuideMerchant[];
 }
@@ -221,10 +267,43 @@ async function searchByCategoryName(q: string): Promise<GuideMerchant[]> {
  */
 export const askRaipurGuide = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
-    z.object({ q: z.string().trim().min(1).max(200) }).parse(data),
+    z
+      .object({
+        q: z.string().trim().min(1).max(200),
+        lat: z.number().gte(-90).lte(90).optional(),
+        lng: z.number().gte(-180).lte(180).optional(),
+      })
+      .parse(data),
   )
   .handler(async ({ data }): Promise<GuideReply> => {
     const q = data.q;
+    const userLoc =
+      typeof data.lat === "number" && typeof data.lng === "number"
+        ? { lat: data.lat, lng: data.lng }
+        : null;
+
+    function enrich(list: GuideMerchant[]): GuideMerchant[] {
+      const scored = list.map((m) => {
+        const distance_km =
+          userLoc && m.lat != null && m.lng != null
+            ? Math.round(haversineKm(userLoc, { lat: m.lat, lng: m.lng }) * 10) / 10
+            : null;
+        return { m, distance_km };
+      });
+      // Prefer nearer if we have distance; otherwise keep existing rating/verified order.
+      if (userLoc) {
+        scored.sort((a, b) => {
+          const da = a.distance_km ?? 9999;
+          const db = b.distance_km ?? 9999;
+          return da - db;
+        });
+      }
+      return scored.slice(0, 3).map(({ m, distance_km }) => ({
+        ...m,
+        distance_km,
+        reason: reasonFor(m, q, distance_km),
+      }));
+    }
 
     // 1. Places-first: if the query looks travel/tourist related, try places DB first.
     if (wantsPlaces(q)) {
@@ -250,11 +329,12 @@ export const askRaipurGuide = createServerFn({ method: "POST" })
     }
 
     if (merchants.length > 0) {
+      const top = enrich(merchants);
       return {
         kind: "results",
-        message: `Here are ${merchants.length} great option${merchants.length > 1 ? "s" : ""} in Raipur for "${q}".`,
-        merchants,
-        followup: "Would you like more options?",
+        message: friendlyIntro(q, top.length),
+        merchants: top,
+        followup: "Want me to show a few more or narrow down by area/budget?",
       };
     }
 
