@@ -21,6 +21,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as JobsRouteImport } from './routes/jobs'
 import { Route as EventsRouteImport } from './routes/events'
+import { Route as DirectoryRouteImport } from './routes/directory'
 import { Route as DealsRouteImport } from './routes/deals'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as BuySellRouteImport } from './routes/buy-sell'
@@ -114,6 +115,11 @@ const JobsRoute = JobsRouteImport.update({
 const EventsRoute = EventsRouteImport.update({
   id: '/events',
   path: '/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DirectoryRoute = DirectoryRouteImport.update({
+  id: '/directory',
+  path: '/directory',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DealsRoute = DealsRouteImport.update({
@@ -306,6 +312,7 @@ export interface FileRoutesByFullPath {
   '/buy-sell': typeof BuySellRouteWithChildren
   '/contact': typeof ContactRoute
   '/deals': typeof DealsRouteWithChildren
+  '/directory': typeof DirectoryRoute
   '/events': typeof EventsRouteWithChildren
   '/jobs': typeof JobsRouteWithChildren
   '/marketplace': typeof MarketplaceRouteWithChildren
@@ -353,6 +360,7 @@ export interface FileRoutesByTo {
   '/buy-sell': typeof BuySellRouteWithChildren
   '/contact': typeof ContactRoute
   '/deals': typeof DealsRouteWithChildren
+  '/directory': typeof DirectoryRoute
   '/events': typeof EventsRouteWithChildren
   '/jobs': typeof JobsRouteWithChildren
   '/marketplace': typeof MarketplaceRouteWithChildren
@@ -401,6 +409,7 @@ export interface FileRoutesById {
   '/buy-sell': typeof BuySellRouteWithChildren
   '/contact': typeof ContactRoute
   '/deals': typeof DealsRouteWithChildren
+  '/directory': typeof DirectoryRoute
   '/events': typeof EventsRouteWithChildren
   '/jobs': typeof JobsRouteWithChildren
   '/marketplace': typeof MarketplaceRouteWithChildren
@@ -450,6 +459,7 @@ export interface FileRouteTypes {
     | '/buy-sell'
     | '/contact'
     | '/deals'
+    | '/directory'
     | '/events'
     | '/jobs'
     | '/marketplace'
@@ -497,6 +507,7 @@ export interface FileRouteTypes {
     | '/buy-sell'
     | '/contact'
     | '/deals'
+    | '/directory'
     | '/events'
     | '/jobs'
     | '/marketplace'
@@ -544,6 +555,7 @@ export interface FileRouteTypes {
     | '/buy-sell'
     | '/contact'
     | '/deals'
+    | '/directory'
     | '/events'
     | '/jobs'
     | '/marketplace'
@@ -593,6 +605,7 @@ export interface RootRouteChildren {
   BuySellRoute: typeof BuySellRouteWithChildren
   ContactRoute: typeof ContactRoute
   DealsRoute: typeof DealsRouteWithChildren
+  DirectoryRoute: typeof DirectoryRoute
   EventsRoute: typeof EventsRouteWithChildren
   JobsRoute: typeof JobsRouteWithChildren
   MarketplaceRoute: typeof MarketplaceRouteWithChildren
@@ -691,6 +704,13 @@ declare module '@tanstack/react-router' {
       path: '/events'
       fullPath: '/events'
       preLoaderRoute: typeof EventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/directory': {
+      id: '/directory'
+      path: '/directory'
+      fullPath: '/directory'
+      preLoaderRoute: typeof DirectoryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/deals': {
@@ -1138,6 +1158,7 @@ const rootRouteChildren: RootRouteChildren = {
   BuySellRoute: BuySellRouteWithChildren,
   ContactRoute: ContactRoute,
   DealsRoute: DealsRouteWithChildren,
+  DirectoryRoute: DirectoryRoute,
   EventsRoute: EventsRouteWithChildren,
   JobsRoute: JobsRouteWithChildren,
   MarketplaceRoute: MarketplaceRouteWithChildren,
