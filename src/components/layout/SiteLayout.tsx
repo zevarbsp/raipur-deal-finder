@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Search,
@@ -11,10 +11,16 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { RightSidebar } from "@/components/sidebar/RightSidebar";
 import { DIRECTORY_GROUPS } from "@/lib/directory-groups";
-import { NavigationDrawer } from "@/components/layout/NavigationDrawer";
 import { LocationPill } from "@/components/location/LocationPill";
+
+// Below-the-fold / interaction-gated — lazy split off the initial bundle.
+const RightSidebar = lazy(() =>
+  import("@/components/sidebar/RightSidebar").then((m) => ({ default: m.RightSidebar })),
+);
+const NavigationDrawer = lazy(() =>
+  import("@/components/layout/NavigationDrawer").then((m) => ({ default: m.NavigationDrawer })),
+);
 
 const NAV = [
   { to: "/directory", label: "Directory" },
@@ -38,12 +44,18 @@ export function SiteLayout({ children }: { children: ReactNode }) {
         <main className="min-w-0">{children}</main>
         <div className="hidden lg:block">
           <div className="sticky top-24">
-            <RightSidebar />
+            <Suspense fallback={<div className="h-64" aria-hidden />}>
+              <RightSidebar />
+            </Suspense>
           </div>
         </div>
       </div>
       <SiteFooter />
-      <NavigationDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+      {drawerOpen && (
+        <Suspense fallback={null}>
+          <NavigationDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }

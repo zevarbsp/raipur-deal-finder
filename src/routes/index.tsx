@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
   Search, MapPin, ChevronRight, Star, ShieldCheck, Phone,
   MessageCircle, Clock, Heart, ShoppingBag, Eye, Briefcase,
@@ -9,12 +9,16 @@ import {
 } from "lucide-react";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { DEALS, formatINR } from "@/lib/deals";
-import { SwipeDeals } from "@/components/shared/SwipeDeals";
 import { BlurImage } from "@/components/shared/BlurImage";
 import { RotatingMerchants } from "@/components/home/RotatingMerchants";
 import { HomeSearchBar } from "@/components/home/HomeSearchBar";
 import { useRotationWindow } from "@/hooks/use-rotation-window";
 import { rotate } from "@/lib/rotation";
+
+// Client-interactive deck — heavy framer-motion + gesture code. Split off.
+const SwipeDeals = lazy(() =>
+  import("@/components/shared/SwipeDeals").then((m) => ({ default: m.SwipeDeals })),
+);
 
 /** Deterministically shuffle a static list every 30 min. */
 function useRotated<T>(items: readonly T[], scope: string, take?: number): T[] {
@@ -64,7 +68,18 @@ export const Route = createFileRoute("/")({
       { property: "og:url", content: "/" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "canonical", href: "/" }],
+    links: [
+      { rel: "canonical", href: "/" },
+      // Preload LCP hero image (mobile 640w variant covers most first paints).
+      {
+        rel: "preload",
+        as: "image",
+        href: heroShop640,
+        imageSrcset: HERO_SHOP_SRCSET,
+        imageSizes: "(min-width: 1024px) 960px, 100vw",
+        fetchPriority: "high",
+      } as unknown as { rel: string; as: string; href: string },
+    ],
   }),
   component: Home,
 });
@@ -235,7 +250,9 @@ function Home() {
     <SiteLayout>
       <div className="space-y-16 pb-20">
         <Hero />
-        <SwipeDeals />
+        <Suspense fallback={<div className="h-64" aria-hidden />}>
+          <SwipeDeals />
+        </Suspense>
         <QuickCategories />
         <FeaturedCategories />
         <FeaturedBusinesses />
