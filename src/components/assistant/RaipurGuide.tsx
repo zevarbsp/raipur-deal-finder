@@ -71,12 +71,10 @@ const POPULAR_QUESTIONS: string[] = [
   "Explore Raipur",
 ];
 
-const FOOTER_SUGGESTIONS: { icon: string; label: string; query: string }[] = [
-  { icon: "🍽", label: "Restaurants", query: "Best Restaurants" },
-  { icon: "🏨", label: "Hotels", query: "Hotels in Raipur" },
-  { icon: "🛍", label: "Shopping", query: "Shopping in Raipur" },
-  { icon: "🎉", label: "Offers", query: "Today's Offers" },
-  { icon: "📍", label: "Explore More", query: "Explore Raipur" },
+const DEFAULT_FOOTER_CHIPS: { icon: string; label: string; query: string }[] = [
+  { icon: "📍", label: "Nearby", query: "near me" },
+  { icon: "🎲", label: "Surprise me", query: "surprise me" },
+  { icon: "🔥", label: "Trending", query: "trending in Raipur" },
 ];
 
 const SAVED_KEY = "raipur-guide:saved";
@@ -196,9 +194,19 @@ export function RaipurGuide() {
     const typing: ChatMessage = { id: "typing", role: "typing" };
     setMessages((m) => [...m, userMsg, typing]);
     try {
+      // Build lightweight conversation history (last 8 real turns).
+      const history = messages
+        .filter((x) => x.role === "user" || x.role === "assistant")
+        .slice(-8)
+        .map((x) =>
+          x.role === "user"
+            ? { role: "user" as const, text: x.text }
+            : { role: "assistant" as const, text: x.reply.message },
+        );
       const reply = await ask({
         data: {
           q: text,
+          history,
           ...(location.lat != null && location.lng != null
             ? { lat: location.lat, lng: location.lng }
             : {}),
@@ -586,26 +594,37 @@ function MessageBubble({
             ))}
           </div>
         )}
-        {hasResults && <SmartFooter onPick={onPick} />}
+        <SmartFooter chips={msg.reply.chips ?? DEFAULT_FOOTER_CHIPS} followup={msg.reply.followup} onPick={onPick} />
       </div>
     </div>
   );
 }
 
-function SmartFooter({ onPick }: { onPick: (q: string) => void }) {
+function SmartFooter({
+  chips,
+  followup,
+  onPick,
+}: {
+  chips: { icon?: string; label: string; query: string }[];
+  followup?: string;
+  onPick: (q: string) => void;
+}) {
+  if (!chips || chips.length === 0) return null;
   return (
     <div className="rounded-2xl border border-black/5 bg-white/80 p-2.5 shadow-sm dark:border-white/10 dark:bg-neutral-900/60">
-      <p className="mb-1.5 px-1 text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
-        You may also like
-      </p>
+      {followup && (
+        <p className="mb-1.5 px-1 text-[11.5px] leading-snug text-foreground/80">
+          {followup}
+        </p>
+      )}
       <div className="no-scrollbar flex gap-1.5 overflow-x-auto">
-        {FOOTER_SUGGESTIONS.map((s) => (
+        {chips.map((s) => (
           <button
             key={s.label}
             onClick={() => onPick(s.query)}
             className="flex shrink-0 items-center gap-1 rounded-full bg-indigo-50 px-3 py-1.5 text-[11px] font-medium text-indigo-700 transition-colors hover:bg-indigo-100 dark:bg-indigo-900/30 dark:text-indigo-200"
           >
-            <span>{s.icon}</span>
+            {s.icon && <span>{s.icon}</span>}
             <span>{s.label}</span>
           </button>
         ))}
