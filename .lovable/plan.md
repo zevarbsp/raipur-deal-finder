@@ -1,134 +1,98 @@
 
-# Raipur Deal — Refactoring & Optimization Plan
+# Raipur Deal — Complete SEO Optimization Plan
 
-Goal: pay down technical debt uncovered across prior audits without changing product surface, visual design, or breaking URLs. Every step is independently shippable, reversible, and gated by build + typecheck + a smoke pass on the affected routes.
+## Current state (audited)
 
-Guiding rules (from constitution): reuse over duplication, no new shells/tokens, no rewrites — extract-in-place, one module at a time, RLS + Zod on every server write, LCP/perf budget respected.
+Solid foundation already shipped by prior sprints:
+- `__root.tsx` has default title/description, OG tags, Organization + WebSite JSON-LD.
+- `robots.txt` correctly disallows `/auth`, `/reset-password`, `/vendor`, `/admin`, `/account`.
+- Dynamic `sitemap.xml` route indexes shops (merchants), listings (5 verticals), blog posts.
+- Detail routes (`deals/$slug`, `shops/$slug`, `resorts/$slug`, `blog/$slug`, `places/$slug`, `jobs/$slug`, `events/$slug`, `property/$slug`, `marketplace/$slug`, `services/$slug`) all set title, description, og, canonical + JSON-LD.
+- Vertical index routes all have unique head metadata.
 
----
-
-## Step 0 — Safety net (0.5 day)
-Prevent regressions before touching anything.
-- Add `bun run typecheck` + `bun run build` to a single `verify` script; run after every step.
-- Snapshot current bundle size (`vite build --mode production` stats) and Lighthouse scores for `/`, `/shops`, `/deals/$slug`, `/admin`.
-- Freeze list of public URLs that must keep working (redirect table if any move).
-
-**Exit:** baseline metrics stored in `.lovable/perf-baseline.json`.
-
----
-
-## Step 1 — Critical correctness fixes (0.5 day)
-Pure bug fixes, no refactor.
-- `useSessionUser`: role list is already fixed — audit call sites and delete any remaining hardcoded `"admin"`/`"vendor"` string checks in components.
-- Replace remaining `window.confirm()` in admin routes with the existing shadcn `AlertDialog` pattern used in `/admin/blog`.
-- Add `zod` UUID validation on every server fn that accepts an `id` (grep `\.functions\.ts` for `z.string()` on id params).
-- Verify `admin_activity_logs` INSERT policy is admin-only (not any authenticated).
-
-**Exit:** typecheck green, no `window.confirm` in `src/routes/_authenticated/admin/**`.
+**Gaps to close (this plan):**
+1. `privacy.tsx` and `terms.tsx` mistakenly ship `robots: noindex` — public policy pages should be indexable.
+2. Sitemap missing: `/resorts`, `/trip-planner`, all 16 resort slugs (data in `src/lib/resorts.ts`), `/search` (intentionally excluded).
+3. Sitemap `BASE_URL = ""` — should resolve absolute URLs from request host (crawlers accept relative but absolute is preferred, and required for `og:url` server-side rendering).
+4. 16 route components render no `<h1>` (jobs/events/property/marketplace/services/rentals/buy-sell index + all $slug detail routes that rely on template components).
+5. Shared card components (`ListingCard`, `MerchantCard`, `ListingItemCard`) and 12 in-route `<img>` tags are missing `alt` attributes.
+6. No `loading="lazy"` / explicit `width`/`height` on non-hero images → CLS + LCP hit.
+7. No `BreadcrumbList` JSON-LD on deep routes (detail pages) → weaker rich results.
+8. No `og:image` fallback on vertical index routes (share previews on `/shops`, `/deals`, etc. use root fallback).
+9. Internal-linking is thin: card grids link out but no cross-vertical "Related" or "Nearby" blocks on detail pages.
+10. No absolute `og:url` — relative paths work but social crawlers prefer absolute.
 
 ---
 
-## Step 2 — Consolidate card primitives (1 day)
-Kill the `ListingCard` / `MerchantCard` / `ListingItemCard` triplet.
-- Introduce `src/components/shared/EntityCard.tsx` with a discriminated `variant` prop (`listing | merchant | compact`) covering the union of current props.
-- Re-export old names as thin adapters that forward to `EntityCard` — **zero import-site changes**.
-- Ship. Later, migrate call sites opportunistically; delete adapters only when unused.
+## Step 1 — Indexability & policy fixes (30 min)
+- Remove `robots: noindex` from `privacy.tsx` and `terms.tsx`; keep `noindex` only on `/auth`, `/reset-password`, `/vendor/*`, `/admin/*`, `/account/*`, `/search`.
+- Add explicit `robots: noindex` head entries on `/search`, `/vendor.*`, `/account.*`, `/admin.*` routes as a belt-and-braces layer beside robots.txt.
+- Verify `robots.txt` `Sitemap:` line is absent (correct — we serve dynamic sitemap; hosting adds directive at deploy).
 
-**Exit:** three files become adapters (<20 LOC each), one canonical implementation.
+## Step 2 — Sitemap completeness (30 min)
+Extend `src/routes/sitemap[.]xml.tsx`:
+- Add static entries: `/resorts`, `/trip-planner`.
+- Import `RESORTS` from `src/lib/resorts.ts` → emit one entry per `resort.slug` under `/resorts/${slug}`.
+- Resolve `BASE_URL` from request headers (`x-forwarded-proto` + `host`) so `<loc>` is absolute.
+- Emit `<lastmod>` for every entry (fall back to build time when missing).
 
----
+## Step 3 — Heading hierarchy (H1-H6) (45 min)
+One and only one `<h1>` per route, semantic H2/H3 below.
+- Add `<h1 className="sr-only">…</h1>` (or visible where the page has a real title) to each of the 16 routes missing one — index pages get a visible H1 in the hero band; detail templates (`ListingDetailRoute`, `ListingDetail`) render a top-level `<h1>` for the listing title, existing subheads demote to `<h2>`.
+- Audit `src/components/shared/ListingDetail.tsx` + `ListingDetailRoute.tsx` — ensure title is `<h1>`, section labels are `<h2>`, card grid items are `<h3>`.
+- No skipped levels (H1→H3) anywhere.
 
-## Step 3 — Layout shell consolidation (1 day)
-Four shells (`AppShell`, `PageShell`, `SiteLayout`, `AdminShell`) → two (`SiteLayout` for public, `AdminShell` for admin).
-- Migrate the 17 routes on `AppShell` to `SiteLayout` (mobile-first `max-w` container + `BottomNav` already match).
-- Move legacy `admin.applications.*` + `admin.widgets.tsx` under `AdminShell`; add TanStack redirect from old paths.
-- Delete `AppShell.tsx` and `PageShell.tsx` once no imports remain.
+## Step 4 — Alt text + image accessibility (45 min)
+- Add descriptive `alt` (business/listing name + type) to every `<img>` in:
+  - `ListingCard`, `MerchantCard`, `ListingItemCard`
+  - `RotatingMerchants`, `SwipeDeals`
+  - `blog.tsx`, `blog.$slug.tsx`, `deals.$slug.tsx`, `shops.$slug.tsx`, `resorts.tsx`, `directory.tsx`, `places.tsx`, `restaurants.tsx`, `vendor.shops.*`
+- Decorative-only images (badges, icon backdrops) get `alt=""` + `role="presentation"`.
+- Same pass adds explicit `width`/`height` to prevent CLS.
 
-**Exit:** `rg "AppShell|PageShell"` returns zero hits; all old URLs redirect.
+## Step 5 — Lazy loading & performance (Core Web Vitals) (45 min)
+- Every `<img>` below the fold gets `loading="lazy"` + `decoding="async"`.
+- LCP images (hero on `/`, cover on detail routes) get `loading="eager"` + `fetchpriority="high"` and a `<link rel="preload" as="image">` via `head().links`.
+- `BlurImage` component: ensure `sizes` attribute set on responsive images.
+- Confirm `RaipurGuide` stays `React.lazy` (verify no static SSR import).
+- Add `Cache-Control: public, max-age=1800, s-maxage=1800` on sitemap (already present ✔), add same for any new public JSON endpoints.
 
----
+## Step 6 — Structured data (JSON-LD) expansion (45 min)
+- Add `BreadcrumbList` JSON-LD to every detail route (`/shops/$slug`, `/deals/$slug`, `/resorts/$slug`, `/blog/$slug`, `/places/$slug`, `/jobs/$slug`, `/events/$slug`, `/property/$slug`, `/marketplace/$slug`, `/services/$slug`). Helper `src/lib/seo/breadcrumbs.ts`.
+- Add `ItemList` JSON-LD to vertical index routes (`/shops`, `/deals`, `/resorts`, `/restaurants`, `/property`, `/jobs`, `/events`, `/marketplace`, `/services`) enumerating first 20 items.
+- `Article` schema on `/blog/$slug` — verify `datePublished`, `dateModified`, `author`, `image` populated.
+- `LocalBusiness` schema on `/shops/$slug` — verify `address`, `geo`, `telephone`, `openingHours`, `aggregateRating` when reviews > 0.
+- `FAQPage` on `/resorts/$slug` (already present ✔) — add to any other route with FAQs.
+- Sitewide `WebSite` schema in `__root.tsx` (present ✔) — extend with `SearchAction` pointing to `/search?q={search_term_string}`.
 
-## Step 4 — Split oversized files (1.5 days)
-No behaviour change — pure extraction.
-- `src/routes/index.tsx` (1200 LOC) → `src/components/home/{Hero,Sections,Grid,Rotator}.tsx`, driven by existing `homepage_sections`. Keep hardcoded fallback if table empty.
-- `src/components/assistant/RaipurGuide.tsx` (948 LOC) → `MessageRenderer`, `SectionBlocks`, `ActionBar` subcomponents in `src/components/assistant/parts/`.
-- `src/lib/raipur-guide.functions.ts` (1191 LOC) → mode routers under `src/lib/guide/{wedding,food,health,travel,shopping}.ts`, orchestrator keeps public API.
-- `src/lib/resorts.ts` (939 LOC) → seed into `listings` table (vertical=`resort`) via migration; `/resorts` and `/admin/verticals/hotels` share one source.
+## Step 7 — Canonical, og:image & friendly URLs (30 min)
+- Verify every leaf route has exactly ONE `<link rel="canonical">` (in leaf `head().links`, not root).
+- Add `og:image` fallback to each vertical INDEX route (`/shops`, `/deals`, `/resorts`, etc.) using a category cover from `src/assets/` (uploaded via `lovable-assets` when a real hero image is picked; skip if not — no placeholders).
+- Confirm URLs are lowercase-slug, hyphen-separated (already true in DB — spot-check merchant slug generator).
+- Add TanStack `redirect()` for any legacy admin URLs moving under new shell (from prior refactor plan) — no dead 404s.
 
-**Exit:** no single file >500 LOC in touched paths; public API of guide unchanged.
-
----
-
-## Step 5 — Database & query performance (0.5 day)
-- Migration: composite indexes  
-  `merchants(area_id, category_id)`, `listings(vertical, status, published_at DESC)`, `reviews(merchant_id, is_approved)`.
-- Run `supabase--slow_queries`; add targeted indexes for top 5.
-- Convert dynamic `.select("...")` variable chains to the `sel()` + `.returns<T>()` pattern (query-builder-type-performance) in `content.functions.ts` and `listings.functions.ts` to cut tsgo time.
-- Verify all admin server fns call `assertAdmin` + `logActivity`.
-
-**Exit:** typecheck wall-time down measurably; slow-query top-5 improved.
-
----
-
-## Step 6 — Frontend performance (1 day)
-- Route-level code split audit: ensure no route file `export`s its component (breaks auto-split).
-- Preload LCP image on `/` via `head().links`.
-- Convert bundled hero/cover images to AVIF+WebP via `vite-imagetools`.
-- Add `loading="lazy"` + explicit width/height on every `BlurImage` usage.
-- Move `RaipurGuide` behind `React.lazy` + `<ClientOnly>` (already lazy — verify no static import from SSR routes).
-
-**Exit:** LCP < 2.5s on `/`, JS transfer for `/` down ≥20% vs. baseline.
-
----
-
-## Step 7 — SEO & metadata pass (0.5 day)
-- Add `og:image` to every leaf detail route (`deals/$slug`, `shops/$slug`, `resorts/$slug`, `blog/$slug`, `places/$slug`, `property/$slug`, `jobs/$slug`, `events/$slug`, `marketplace/$slug`). Derive from loader data; omit when absent.
-- Ensure every public route has unique `title`, `description`, `canonical`, JSON-LD (`LocalBusiness` / `Article` / `Event` / `Product`).
-- Regenerate `sitemap.xml` route to include new leaves.
-
-**Exit:** Lighthouse SEO = 100 on 5 sampled routes.
+## Step 8 — Internal linking strategy (1h)
+Increases crawl depth and topical authority.
+- **Detail pages**: add a "Related in {area}" block (4 cards) + "More in {category}" block (4 cards) at the bottom of each `$slug` route. Reuse `ListingCard`; server-fetch in loader.
+- **Vertical index pages**: add a "Popular areas" chip row linking to filtered views (`/shops?area=civil-lines`, etc.) → drives long-tail crawl.
+- **Footer** (already in `SiteLayout`): audit; ensure every top-level vertical + city area (top 10) linked.
+- **Blog `/blog/$slug`**: add "Related posts" (3 cards) by tag/category.
+- **Home `/`**: verify every vertical section has a "View all →" link to its index.
+- **`Breadcrumbs` component** rendered visibly on every detail page (semantic `<nav aria-label="Breadcrumb">` with `<ol>`).
 
 ---
 
-## Step 8 — Security & validation hardening (0.5 day)
-- Zod schema for every `createServerFn().inputValidator()` — no `z.any()`, no bare `z.string()` for ids.
-- Storage: enforce mime + size limits on `merchant-media` / `vendor-docs` at upload time (server fn), not just client.
-- Rate-limit sensitive endpoints (`raipur-guide`, `auth`, review submission) via a simple `rate_limits` table + server-fn middleware.
-- Confirm no client-side role gates decide data access (server always re-checks via `assertAdmin` / RLS).
-
-**Exit:** security scan clean; ignored findings documented in `@security-memory`.
-
----
-
-## Step 9 — Dead code & dependency prune (0.5 day)
-- `knip` (or `ts-prune`) pass → delete unused exports, routes, components.
-- Re-run `bun add`/`bun remove` cycle to drop transitive deps orphaned after Step 3.
-- Delete adapter files from Step 2 whose original names are no longer imported.
-
-**Exit:** `knip` reports 0 unused files/exports in `src/`.
-
----
-
-## Step 10 — Verification & docs (0.5 day)
-- Compare against Step 0 baseline: bundle size, LCP, TTI, typecheck time.
-- Update `.lovable/plan.md` audit section with new numbers.
-- Update `mem://constitution` only if a new rule emerged.
-- Publish.
-
-**Exit:** baseline improved on every tracked metric; no product regression.
-
----
-
-## Sequencing & risk
-
-```text
-Step 0 ──► 1 ──► 2 ──► 3 ──► 4 ──► 5 ──► 6 ──► 7 ──► 8 ──► 9 ──► 10
- safety   bugs  cards shells split  db    perf  seo   sec  prune ship
-```
-
-Total: ~7 working days. Each step is independently shippable — stop at any point without leaving the app in a broken state.
+## Verification (after all steps)
+- Run `bun run build` — zero TypeScript errors.
+- Trigger `seo_chat--trigger_scan` and confirm zero failing findings.
+- Manual spot-check with Playwright: fetch `/`, `/shops/<slug>`, `/blog/<slug>` and assert `<h1>`, `<link rel="canonical">`, JSON-LD blocks, and `og:image` present.
+- Curl `/sitemap.xml` → verify `<loc>` absolute, resort URLs included.
+- Curl `/robots.txt` → verify only intended paths disallowed.
 
 ## Non-goals
-- No new features. No redesign. No token/color changes. No new shells. No URL changes without a redirect. No rewrites — extract only.
+- No visual redesign, no new routes, no shell changes.
+- No paid schema (Product schema on marketplace items is deferred until pricing is real).
+- No hreflang (single-city today — will add when second city launches).
 
-Reply **"Start Step N"** (or a range like "Steps 1-3") to begin.
+## Effort
+~5 hours total across 8 steps. Steps 1–2 shippable in one small edit batch; Steps 3–5 are the bulk of the touched files (~30 files); Steps 6–8 add helpers + loader tweaks.
