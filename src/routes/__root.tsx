@@ -27,6 +27,11 @@ const LocationPicker = lazy(() =>
     default: m.LocationPicker,
   })),
 );
+const RaipurGuide = lazy(() =>
+  import("@/components/assistant/RaipurGuide").then((m) => ({
+    default: m.RaipurGuide,
+  })),
+);
 
 function NotFoundComponent() {
   return (
@@ -196,6 +201,7 @@ function RootComponent() {
         <Suspense fallback={null}>
           <LocationPermissionModal />
           <LocationPicker />
+          <RaipurGuide />
         </Suspense>
         <Toaster />
       </LocationProvider>
