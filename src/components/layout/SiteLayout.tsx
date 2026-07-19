@@ -29,9 +29,10 @@ const NAV = [
 ] as const;
 
 export function SiteLayout({ children }: { children: ReactNode }) {
+  const [drawerOpen, setDrawerOpen] = useState(false);
   return (
     <div className="min-h-dvh bg-background text-foreground">
-      <SiteHeader />
+      <SiteHeader onOpenDrawer={() => setDrawerOpen(true)} />
       <div className="mx-auto grid max-w-[1400px] gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-6 lg:py-6">
         <main className="min-w-0">{children}</main>
         <div className="hidden lg:block">
@@ -41,12 +42,12 @@ export function SiteLayout({ children }: { children: ReactNode }) {
         </div>
       </div>
       <SiteFooter />
+      <NavigationDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
     </div>
   );
 }
 
-function SiteHeader() {
-  const [drawerOpen, setDrawerOpen] = useState(false);
+function SiteHeader({ onOpenDrawer }: { onOpenDrawer: () => void }) {
   const [dirOpen, setDirOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
@@ -54,7 +55,7 @@ function SiteHeader() {
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 md:px-6">
         <button
           type="button"
-          onClick={() => setDrawerOpen(true)}
+          onClick={onOpenDrawer}
           aria-label="Open navigation"
           className="grid size-10 shrink-0 place-items-center rounded-full border border-border bg-card text-foreground hover:border-foreground/20"
         >
@@ -183,7 +184,6 @@ function SiteHeader() {
           </Link>
         </div>
       </div>
-      <NavigationDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
     </header>
   );
 }
