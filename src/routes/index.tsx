@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Search, MapPin, ChevronRight, Star, ShieldCheck, Phone,
   MessageCircle, Clock, Heart, ShoppingBag, Eye, Briefcase,
@@ -14,7 +14,12 @@ import { BlurImage } from "@/components/shared/BlurImage";
 import { RotatingMerchants } from "@/components/home/RotatingMerchants";
 import { useRotationWindow } from "@/hooks/use-rotation-window";
 import { rotate } from "@/lib/rotation";
-import { useMemo } from "react";
+
+/** Deterministically shuffle a static list every 30 min. */
+function useRotated<T>(items: readonly T[], scope: string, take?: number): T[] {
+  const windowKey = useRotationWindow();
+  return useMemo(() => rotate(items, scope, windowKey, take), [items, scope, windowKey, take]);
+}
 import bannerResort640 from "@/assets/banner-resort-640.webp";
 import bannerResort960 from "@/assets/banner-resort-960.webp";
 import bannerResort1200 from "@/assets/banner-resort-1200.webp";
