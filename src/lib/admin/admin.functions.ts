@@ -30,7 +30,7 @@ export const getDashboardStats = createServerFn({ method: "GET" })
         supabase.from("merchants").select("id", { count: "exact", head: true }).eq("status", "pending"),
         supabase.from("listings").select("id", { count: "exact", head: true }),
         supabase.from("reviews").select("id", { count: "exact", head: true }),
-        supabase.from("reviews").select("id", { count: "exact", head: true }).eq("status", "pending"),
+        supabase.from("reviews").select("id", { count: "exact", head: true }).eq("is_approved", false),
         supabase.from("vendor_applications").select("id", { count: "exact", head: true }).eq("status", "submitted"),
         supabase.from("profiles").select("id", { count: "exact", head: true }),
         supabase.from("ai_conversation_logs").select("id", { count: "exact", head: true }).gte("created_at", iso),
@@ -107,7 +107,7 @@ export const listActivity = createServerFn({ method: "GET" })
     await assertAdmin(context);
     const { data: rows } = await context.supabase
       .from("admin_activity_logs")
-      .select("*")
+      .select("id, actor_id, action, entity_type, entity_id, summary, diff, user_agent, created_at")
       .order("created_at", { ascending: false })
       .limit(data.limit ?? 100);
     return rows ?? [];
