@@ -1,117 +1,134 @@
 
-# Raipur Deal — Audit Report & Implementation Plan
+# Raipur Deal — Refactoring & Optimization Plan
 
-## 1. Audit findings (no code changed)
+Goal: pay down technical debt uncovered across prior audits without changing product surface, visual design, or breaking URLs. Every step is independently shippable, reversible, and gated by build + typecheck + a smoke pass on the affected routes.
 
-### Inventory
-- **91 routes**, 51 components, 27.9K LOC (2.1K generated).
-- **Admin**: 34 admin route files. **31 are `AdminPlaceholder` stubs** — only `/admin` (dashboard), `activity`, `settings` are wired. `admin.applications.*` and `admin.widgets.tsx` live under the old `AppShell` and are not linked from the new `AdminShell` sidebar.
-- **Public verticals**: 7 verticals (jobs, property, marketplace, events, places, restaurants, services) exist both at top-level (real pages) and under `admin/verticals/*` (stubs). Not duplicates — intentional public vs admin pair.
-- **Supabase**: 38 tables, all with RLS + policies. `is_admin()`, `has_role()`, guard triggers on merchants/vendor_applications are healthy.
-
-### Duplicates / consolidation candidates
-- **Cards**: `ListingCard` + `MerchantCard` + `ListingItemCard` — 3 card primitives with overlapping props (image, title, rating, area, price). Consolidate into a single `EntityCard` variant API; keep existing exports as thin adapters.
-- **Layouts**: `AppShell`, `PageShell`, `SiteLayout`, `AdminShell` — 4 shells. `AppShell` (17 routes) and `SiteLayout` overlap; `admin.applications.*` + `admin.widgets.tsx` still on `AppShell` and should move under `AdminShell` chrome.
-- **Detail templates**: `ListingDetail` + `ListingDetailRoute` — collapse into one.
-
-### Largest files (technical debt to split, not rewrite)
-- `src/routes/index.tsx` **1,200 LOC** — extract homepage sections into `src/components/home/*` blocks driven by `homepage_sections` table.
-- `src/lib/raipur-guide.functions.ts` **1,191 LOC** — split by mode (wedding/food/health/travel router modules).
-- `src/components/assistant/RaipurGuide.tsx` **948 LOC** — extract message renderer, section blocks, action bar. Already lazy-loaded ✔.
-- `src/lib/resorts.ts` **939 LOC** — migrate demo array into DB (`listings` w/ vertical='resort') so admin CRUD manages it.
-
-### Dead / risky
-- Duplicate `use-session-user` hardcodes role names `"vendor"`/`"admin"` — schema uses `vendor_owner`, `super_admin`, etc. `isAdmin`/`isVendor` always return **false**. Bug.
-- No `og:image` on leaf routes (deal/shop/resort/place detail) — SEO gap flagged in prior audit still open.
-- Missing composite indexes: `merchants(area_id, category_id)`, `listings(vertical, status, published_at)`, `reviews(merchant_id, is_approved)`.
-- `admin.applications.tsx` (legacy) not reachable from new sidebar → dead surface.
-
-### Security / validation
-- All tables RLS ✔, GRANTs ✔. `admin_activity_logs` write-open to any authenticated user (schema check needed) — verify insert policy restricts to admin/service.
-- `upsertSetting` writes activity log ✔, but most admin server fns not yet written — must all `assertAdmin` + log.
+Guiding rules (from constitution): reuse over duplication, no new shells/tokens, no rewrites — extract-in-place, one module at a time, RLS + Zod on every server write, LCP/perf budget respected.
 
 ---
 
-## 2. Phased implementation plan
+## Step 0 — Safety net (0.5 day)
+Prevent regressions before touching anything.
+- Add `bun run typecheck` + `bun run build` to a single `verify` script; run after every step.
+- Snapshot current bundle size (`vite build --mode production` stats) and Lighthouse scores for `/`, `/shops`, `/deals/$slug`, `/admin`.
+- Freeze list of public URLs that must keep working (redirect table if any move).
 
-Every phase reuses `AdminShell`, `KpiCard`/`PanelCard`, `EntityCard` (post-Phase-2), `EmptyState`, shadcn `DataTable`, `Sheet` (drawer), Zod + `react-hook-form`. **No new shells, no new card libraries.**
-
-### Phase 0 — Foundations (shared primitives) ~ 4 files
-Ships the reusable pieces every later phase depends on. Skipping this = each admin page reinvents its table + drawer.
-- Add `src/components/admin/DataTable.tsx` (TanStack Table wrapper: sort, filter, pagination, row selection, bulk actions).
-- Add `src/components/admin/EntityDrawer.tsx` (side sheet + Zod form scaffold).
-- Add `src/lib/admin/audit.ts` helper — every write goes through `logActivity()`.
-- Fix `use-session-user` role names (bug fix; unblocks role-gated UI). **Breaking risk: low** — only affects `isAdmin/isVendor` booleans that were already false.
-
-### Phase 1 — Core content CRUD (replace 6 stubs) ~ 12 files
-Highest-value: unlocks non-code control of everything users see.
-- `/admin/businesses` — merchants CRUD, bulk verify/publish, area/category filters.
-- `/admin/categories` — tree editor (dnd-kit already installed via shadcn? verify), icon/color/SEO.
-- `/admin/areas` — CRUD + map picker (reuse `MapPicker`).
-- `/admin/reviews` — moderation queue (approve/reject/feature).
-- `/admin/users` — list + role assignment (writes to `user_roles`).
-- `/admin/vendors` — merges legacy `admin.applications.*` into new shell, then delete legacy files.
-- **Reuses**: `AdminShell`, `DataTable`, `EntityDrawer`, `MapPicker`, `StatusBadge`, `EmptyState`.
-- **Breaking risk**: legacy `/admin/applications` URL — add TanStack redirect to `/admin/vendors`.
-
-### Phase 2 — Frontend builder (replace 4 stubs) ~ 10 files
-Lets admins reshape the site without code — the whole point of the panel.
-- `/admin/homepage` — sortable `homepage_sections` editor, live preview iframe.
-- `/admin/menus` — header/footer/bottom-nav JSON editor with schema.
-- `/admin/banners` — schedule + placement CRUD, already table exists.
-- `/admin/media` — media library (bucket `merchant-media` + `media_assets` table).
-- Refactor `src/routes/index.tsx` (1200 LOC) to consume `homepage_sections` — split into `<HomeHero>`, `<HomeSection>`, `<HomeGrid>` blocks in `src/components/home/`. **Existing visual design preserved** — same tokens, same components, only source-of-truth changes.
-- **Breaking risk**: medium. Mitigation: keep hardcoded fallback if `homepage_sections` returns empty.
-
-### Phase 3 — Commerce & engagement (replace 4 stubs) ~ 8 files
-- `/admin/offers` — deals/coupons CRUD (tables exist).
-- `/admin/coupons` — code generator + validity/usage caps.
-- `/admin/blog` — blog CRUD with markdown editor (reuse existing `blog_posts`).
-- `/admin/notifications` — outbox viewer + broadcast composer.
-
-### Phase 4 — AI, Search, SEO (replace 5 stubs) ~ 8 files
-- `/admin/ai-guide` — `ai_prompts` version editor + preview, `ai_conversation_logs` viewer.
-- `/admin/search` — `search_synonyms`, `search_blocked_terms`, `popular_searches` CRUD.
-- `/admin/seo` — per-route meta templates via `site_settings` (`seo.templates` key). Adds `og:image` to leaf detail routes (fixes prior audit gap).
-- **Split** `raipur-guide.functions.ts` into mode routers (`guide/wedding.ts`, `guide/food.ts`, …) as pure refactor — same public API.
-
-### Phase 5 — Ops & Analytics (replace 4 stubs) ~ 6 files
-- `/admin/analytics` — Recharts dashboards from `admin_activity_logs`, `ai_conversation_logs`, `popular_searches`.
-- `/admin/reports` — saved views (table exists).
-- `/admin/import-export` — CSV importer/exporter jobs (tables exist).
-- `/admin/demo-data` — one-click reset of `is_demo=true` rows.
-
-### Phase 6 — Perf + DB hardening ~ migration + 3 files
-- Add composite indexes listed above (migration).
-- Split `RaipurGuide.tsx` + `routes/index.tsx` per audit.
-- Consolidate `ListingCard`/`MerchantCard`/`ListingItemCard` into one `EntityCard` (adapters keep old imports working — **no breaking changes**).
-- Move resorts demo data into `listings` table so `/resorts` and `/admin/verticals/hotels` share one source.
+**Exit:** baseline metrics stored in `.lovable/perf-baseline.json`.
 
 ---
 
-## 3. Reusable components inventory (must reuse, never duplicate)
+## Step 1 — Critical correctness fixes (0.5 day)
+Pure bug fixes, no refactor.
+- `useSessionUser`: role list is already fixed — audit call sites and delete any remaining hardcoded `"admin"`/`"vendor"` string checks in components.
+- Replace remaining `window.confirm()` in admin routes with the existing shadcn `AlertDialog` pattern used in `/admin/blog`.
+- Add `zod` UUID validation on every server fn that accepts an `id` (grep `\.functions\.ts` for `z.string()` on id params).
+- Verify `admin_activity_logs` INSERT policy is admin-only (not any authenticated).
 
-| Purpose | Reuse |
-|---|---|
-| Admin chrome | `AdminShell` |
-| KPI / panel | `KpiCard`, `PanelCard` |
-| Cards | `EntityCard` (after Phase 6); today: `ListingCard` / `MerchantCard` |
-| Tables | `DataTable` (Phase 0) |
-| Forms | shadcn `Form` + Zod, `EntityDrawer` |
-| Empty/error | `EmptyState`, root `errorComponent` |
-| Media | `BlurImage`, `merchant-media` bucket |
-| Location | `MapPicker`, `LocationPicker` |
-| Auth guard | `_authenticated/route.tsx` (managed) + `assertAdmin()` server-side |
+**Exit:** typecheck green, no `window.confirm` in `src/routes/_authenticated/admin/**`.
 
-## 4. Non-goals / guardrails
-- No redesign, no new color tokens, no new shells.
-- No rewrite of homepage — extract-in-place.
-- Legacy `admin.applications.*` + `admin.widgets.tsx` are **migrated then deleted**, not left as duplicates.
-- Every write hits `logActivity`; every server fn calls `assertAdmin` (or `requireSupabaseAuth`).
+---
 
-## 5. Estimated impact
-- **~50 files touched** across all phases (35 new admin routes/components, 8 refactors, 5 deletes, 2 migrations).
-- **0 known breaking changes** for end users if Phase 2 homepage keeps a fallback.
-- **1 bug fix** shipped in Phase 0 (`use-session-user` role names).
+## Step 2 — Consolidate card primitives (1 day)
+Kill the `ListingCard` / `MerchantCard` / `ListingItemCard` triplet.
+- Introduce `src/components/shared/EntityCard.tsx` with a discriminated `variant` prop (`listing | merchant | compact`) covering the union of current props.
+- Re-export old names as thin adapters that forward to `EntityCard` — **zero import-site changes**.
+- Ship. Later, migrate call sites opportunistically; delete adapters only when unused.
 
-Reply **"Start Phase 0"** (or name any phase / combo) and I'll build it.
+**Exit:** three files become adapters (<20 LOC each), one canonical implementation.
+
+---
+
+## Step 3 — Layout shell consolidation (1 day)
+Four shells (`AppShell`, `PageShell`, `SiteLayout`, `AdminShell`) → two (`SiteLayout` for public, `AdminShell` for admin).
+- Migrate the 17 routes on `AppShell` to `SiteLayout` (mobile-first `max-w` container + `BottomNav` already match).
+- Move legacy `admin.applications.*` + `admin.widgets.tsx` under `AdminShell`; add TanStack redirect from old paths.
+- Delete `AppShell.tsx` and `PageShell.tsx` once no imports remain.
+
+**Exit:** `rg "AppShell|PageShell"` returns zero hits; all old URLs redirect.
+
+---
+
+## Step 4 — Split oversized files (1.5 days)
+No behaviour change — pure extraction.
+- `src/routes/index.tsx` (1200 LOC) → `src/components/home/{Hero,Sections,Grid,Rotator}.tsx`, driven by existing `homepage_sections`. Keep hardcoded fallback if table empty.
+- `src/components/assistant/RaipurGuide.tsx` (948 LOC) → `MessageRenderer`, `SectionBlocks`, `ActionBar` subcomponents in `src/components/assistant/parts/`.
+- `src/lib/raipur-guide.functions.ts` (1191 LOC) → mode routers under `src/lib/guide/{wedding,food,health,travel,shopping}.ts`, orchestrator keeps public API.
+- `src/lib/resorts.ts` (939 LOC) → seed into `listings` table (vertical=`resort`) via migration; `/resorts` and `/admin/verticals/hotels` share one source.
+
+**Exit:** no single file >500 LOC in touched paths; public API of guide unchanged.
+
+---
+
+## Step 5 — Database & query performance (0.5 day)
+- Migration: composite indexes  
+  `merchants(area_id, category_id)`, `listings(vertical, status, published_at DESC)`, `reviews(merchant_id, is_approved)`.
+- Run `supabase--slow_queries`; add targeted indexes for top 5.
+- Convert dynamic `.select("...")` variable chains to the `sel()` + `.returns<T>()` pattern (query-builder-type-performance) in `content.functions.ts` and `listings.functions.ts` to cut tsgo time.
+- Verify all admin server fns call `assertAdmin` + `logActivity`.
+
+**Exit:** typecheck wall-time down measurably; slow-query top-5 improved.
+
+---
+
+## Step 6 — Frontend performance (1 day)
+- Route-level code split audit: ensure no route file `export`s its component (breaks auto-split).
+- Preload LCP image on `/` via `head().links`.
+- Convert bundled hero/cover images to AVIF+WebP via `vite-imagetools`.
+- Add `loading="lazy"` + explicit width/height on every `BlurImage` usage.
+- Move `RaipurGuide` behind `React.lazy` + `<ClientOnly>` (already lazy — verify no static import from SSR routes).
+
+**Exit:** LCP < 2.5s on `/`, JS transfer for `/` down ≥20% vs. baseline.
+
+---
+
+## Step 7 — SEO & metadata pass (0.5 day)
+- Add `og:image` to every leaf detail route (`deals/$slug`, `shops/$slug`, `resorts/$slug`, `blog/$slug`, `places/$slug`, `property/$slug`, `jobs/$slug`, `events/$slug`, `marketplace/$slug`). Derive from loader data; omit when absent.
+- Ensure every public route has unique `title`, `description`, `canonical`, JSON-LD (`LocalBusiness` / `Article` / `Event` / `Product`).
+- Regenerate `sitemap.xml` route to include new leaves.
+
+**Exit:** Lighthouse SEO = 100 on 5 sampled routes.
+
+---
+
+## Step 8 — Security & validation hardening (0.5 day)
+- Zod schema for every `createServerFn().inputValidator()` — no `z.any()`, no bare `z.string()` for ids.
+- Storage: enforce mime + size limits on `merchant-media` / `vendor-docs` at upload time (server fn), not just client.
+- Rate-limit sensitive endpoints (`raipur-guide`, `auth`, review submission) via a simple `rate_limits` table + server-fn middleware.
+- Confirm no client-side role gates decide data access (server always re-checks via `assertAdmin` / RLS).
+
+**Exit:** security scan clean; ignored findings documented in `@security-memory`.
+
+---
+
+## Step 9 — Dead code & dependency prune (0.5 day)
+- `knip` (or `ts-prune`) pass → delete unused exports, routes, components.
+- Re-run `bun add`/`bun remove` cycle to drop transitive deps orphaned after Step 3.
+- Delete adapter files from Step 2 whose original names are no longer imported.
+
+**Exit:** `knip` reports 0 unused files/exports in `src/`.
+
+---
+
+## Step 10 — Verification & docs (0.5 day)
+- Compare against Step 0 baseline: bundle size, LCP, TTI, typecheck time.
+- Update `.lovable/plan.md` audit section with new numbers.
+- Update `mem://constitution` only if a new rule emerged.
+- Publish.
+
+**Exit:** baseline improved on every tracked metric; no product regression.
+
+---
+
+## Sequencing & risk
+
+```text
+Step 0 ──► 1 ──► 2 ──► 3 ──► 4 ──► 5 ──► 6 ──► 7 ──► 8 ──► 9 ──► 10
+ safety   bugs  cards shells split  db    perf  seo   sec  prune ship
+```
+
+Total: ~7 working days. Each step is independently shippable — stop at any point without leaving the app in a broken state.
+
+## Non-goals
+- No new features. No redesign. No token/color changes. No new shells. No URL changes without a redirect. No rewrites — extract only.
+
+Reply **"Start Step N"** (or a range like "Steps 1-3") to begin.
