@@ -633,10 +633,11 @@ function PopularProducts() {
 }
 
 function PopularServices() {
+  const items = useRotated(POPULAR_SERVICES, "popular-services");
   return (
     <Section eyebrow="Book in minutes" title="Popular Services" cta="All services" ctaTo="/services">
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {POPULAR_SERVICES.map((s) => (
+        {items.map((s) => (
           <li
             key={s.name}
             className="flex flex-col rounded-3xl border border-border bg-card p-5 hover:shadow-md"
@@ -677,10 +678,11 @@ function PopularServices() {
 }
 
 function Restaurants() {
+  const items = useRotated(RESTAURANTS, "restaurants");
   return (
     <Section eyebrow="Hungry?" title="Restaurants near you" cta="Explore" ctaTo="/restaurants">
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {RESTAURANTS.map((r, idx) => (
+        {items.map((r, idx) => (
           <li
             key={r.name}
             className="overflow-hidden rounded-3xl border border-border bg-card hover:shadow-md"
@@ -725,10 +727,11 @@ function Restaurants() {
 }
 
 function Property() {
+  const items = useRotated(PROPERTIES, "property");
   return (
     <Section eyebrow="Real estate" title="Property in Raipur" cta="All listings" ctaTo="/property">
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {PROPERTIES.map((p, i) => (
+        {items.map((p, i) => (
           <li
             key={p.title + i}
             className="overflow-hidden rounded-3xl border border-border bg-card hover:shadow-md"
@@ -793,6 +796,8 @@ function ListRow({
 }
 
 function TwoColumn() {
+  const classifieds = useRotated(CLASSIFIEDS, "buy-sell");
+  const rentals = useRotated(RENTALS, "rentals");
   return (
     <section className="grid gap-6 px-4 md:px-6 lg:grid-cols-2">
       <div className="rounded-3xl border border-border bg-card p-6">
@@ -805,7 +810,7 @@ function TwoColumn() {
         <p className="mb-3 text-xs text-muted-foreground">
           Fresh classifieds posted in Raipur.
         </p>
-        <ListRow items={CLASSIFIEDS} tag="sell" />
+        <ListRow items={classifieds} tag="sell" />
       </div>
       <div className="rounded-3xl border border-border bg-card p-6">
         <header className="mb-2 flex items-baseline justify-between">
@@ -817,17 +822,18 @@ function TwoColumn() {
         <p className="mb-3 text-xs text-muted-foreground">
           Rent equipment, vehicles &amp; more.
         </p>
-        <ListRow items={RENTALS} tag="rent" />
+        <ListRow items={rentals} tag="rent" />
       </div>
     </section>
   );
 }
 
 function Jobs() {
+  const items = useRotated(JOBS, "jobs");
   return (
     <Section eyebrow="Careers in Raipur" title="Latest Jobs" cta="All jobs" ctaTo="/jobs">
       <ul className="grid gap-4 sm:grid-cols-2">
-        {JOBS.map((j) => (
+        {items.map((j) => (
           <li
             key={j.title}
             className="flex items-center gap-4 rounded-3xl border border-border bg-card p-5 hover:shadow-md"
@@ -860,10 +866,11 @@ function Jobs() {
 }
 
 function Events() {
+  const items = useRotated(EVENTS, "events");
   return (
     <Section eyebrow="What's on" title="Upcoming Events" cta="All events" ctaTo="/events">
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {EVENTS.map((e, i) => (
+        {items.map((e, i) => (
           <li
             key={e.title}
             className="overflow-hidden rounded-3xl border border-border bg-card hover:shadow-md"
