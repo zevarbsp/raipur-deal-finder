@@ -545,66 +545,34 @@ export const askRaipurGuide = createServerFn({ method: "POST" })
       }
     }
 
-    // 5. Nothing in DB — decide whether to refuse or lightly suggest
-    if (!isOnTopic(q)) {
+    // 5. Only refuse if the user explicitly named another city.
+    if (mentionsOtherCity(q)) {
       return {
         kind: "offtopic",
         message:
-          "Haha, that's a bit outside my area — I mostly know Raipur. Try asking me about places to eat, visit or shop around the city.",
+          "I only cover Raipur right now — try asking about food, shopping or places to visit here.",
         merchants: [],
         chips: contextualChips("generic"),
       };
     }
 
-    // 4. On-topic but zero DB results — optional Gemini short suggestion.
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) {
+    // 6. Never dead-end: show similar popular Raipur picks.
+    const fallback = enrich(await popularMerchants(intent.kind));
+    if (fallback.length > 0) {
       return {
-        kind: "empty",
-        message: `Hmm, I couldn't find anything for "${q}" yet. Try something broader like restaurants, jewellery or doctors nearby.`,
-        merchants: [],
+        kind: "results",
+        message: `I couldn't find an exact match for "${q}" yet, but you might like these similar places in Raipur.`,
+        merchants: fallback,
+        followup: surpriseFollowup(intent.kind),
         chips: contextualChips(intent.kind),
+        resolvedQuery: q,
       };
     }
-    try {
-      const res = await fetch(
-        "https://ai.gateway.lovable.dev/v1/chat/completions",
-        {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            authorization: `Bearer ${key}`,
-          },
-          body: JSON.stringify({
-            model: "google/gemini-3-flash-preview",
-            messages: [
-              {
-                role: "system",
-                content:
-                  "You are Raipur Guide — a friendly local friend from Raipur, Chhattisgarh. Talk casually in 1-2 short sentences. Never introduce yourself, never say 'Raipur Deal', 'verified', 'database', or 'I specialize'. Suggest a category or area the user could try. Never invent business names or phone numbers. If clearly unrelated to Raipur/local life, gently steer back.",
-              },
-              ...history.slice(-4).map((h) => ({ role: h.role, content: h.text })),
-              { role: "user", content: q },
-            ],
-            max_tokens: 120,
-            temperature: 0.3,
-          }),
-        },
-      );
-      if (!res.ok) throw new Error(`gateway ${res.status}`);
-      const j = (await res.json()) as {
-        choices?: { message?: { content?: string } }[];
-      };
-      const reply =
-        j.choices?.[0]?.message?.content?.trim() ||
-        `Couldn't find matches for "${q}" — try restaurants, hotels, doctors or jewellery.`;
-      return { kind: "empty", message: reply, merchants: [], chips: contextualChips(intent.kind) };
-    } catch {
-      return {
-        kind: "empty",
-        message: `Hmm, nothing came up for "${q}" yet. Try something broader like restaurants, jewellery or doctors nearby.`,
-        merchants: [],
-        chips: contextualChips(intent.kind),
-      };
-    }
+
+    return {
+      kind: "empty",
+      message: `I couldn't find anything for "${q}" just yet. Try restaurants, cafes, hotels, doctors or shopping.`,
+      merchants: [],
+      chips: contextualChips(intent.kind),
+    };
   });
