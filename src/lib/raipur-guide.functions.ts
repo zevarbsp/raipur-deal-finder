@@ -387,6 +387,40 @@ async function searchByCategoryName(q: string): Promise<GuideMerchant[]> {
   return (data ?? []) as unknown as GuideMerchant[];
 }
 
+async function popularMerchants(kind: string): Promise<GuideMerchant[]> {
+  const supabase = publicClient();
+  // Bias fallback to the user's intent kind when possible.
+  const kindTerms: Record<string, string> = {
+    food: "restaurant",
+    shopping: "shop",
+    travel: "hotel",
+    service: "service",
+    occasion: "restaurant",
+    generic: "",
+  };
+  const term = kindTerms[kind] ?? "";
+  let query = supabase
+    .from("merchants")
+    .select(
+      "id, slug, name, tagline, cover_image_url, logo_url, rating_avg, rating_count, is_verified, city, phone_e164, whatsapp_e164, address, lat, lng, category:categories(slug, name), area:areas(slug, name)",
+    )
+    .eq("status", "approved")
+    .eq("is_published", true)
+    .is("deleted_at", null);
+  if (term) {
+    const like = `%${term}%`;
+    query = query.or(
+      [`name.ilike.${like}`, `tagline.ilike.${like}`, `description.ilike.${like}`].join(","),
+    );
+  }
+  const { data, error } = await query
+    .order("is_verified", { ascending: false })
+    .order("rating_avg", { ascending: false })
+    .limit(12);
+  if (error) return [];
+  return (data ?? []) as unknown as GuideMerchant[];
+}
+
 /**
  * Raipur Guide server function.
  * Database-first: only calls Gemini when DB has 0 results AND query is on-topic,
