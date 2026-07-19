@@ -69,46 +69,55 @@ export const Route = createFileRoute("/")({
 
 // -------- Demo content (curated, Indian) --------
 
-const BANNERS = [
+type Banner = {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  cta: string;
+  to: "/directory" | "/vendor" | "/deals";
+  ctaSecondary?: string;
+  toSecondary?: "/deals" | "/directory";
+  image: string;
+  srcSet: string;
+  blur: string;
+};
+
+// All banners share identical dimensions (1200×800, 3:2) and structure.
+const BANNERS: Banner[] = [
   {
     eyebrow: "Local Marketplace",
     title: "Discover the Best of Raipur",
     subtitle:
-      "Shop smarter with verified businesses, exclusive offers and amazing local services.",
+      "Shop smarter with verified businesses, exclusive offers and local services.",
     cta: "Find Nearby",
-    to: "/directory" as const,
+    to: "/directory",
     ctaSecondary: "Explore Deals",
-    toSecondary: "/deals" as const,
-    accent: "from-[oklch(0.62_0.19_28)] to-[oklch(0.55_0.17_18)]",
+    toSecondary: "/deals",
     image: heroShop1200,
     srcSet: HERO_SHOP_SRCSET,
     blur: HERO_SHOP_BLUR,
-    width: 1200,
-    height: 800,
-    fullBg: true,
   },
   {
     eyebrow: "New in Raipur",
-    title: "Best resort in Raipur",
-    subtitle: "Luxury stays, poolside dining & weekend getaways — handpicked for you.",
-    cta: "Explore resorts",
-    to: "/directory" as const,
-    accent: "from-[oklch(0.42_0.11_240)] to-[oklch(0.32_0.09_250)]",
+    title: "Best Resort in Raipur",
+    subtitle:
+      "Luxury stays, poolside dining and weekend getaways — handpicked for you.",
+    cta: "Explore Resorts",
+    to: "/directory",
     image: bannerResort1200,
     srcSet: BANNER_RESORT_SRCSET,
     blur: BANNER_RESORT_BLUR,
-    width: 1200,
-    height: 800,
   },
   {
     eyebrow: "For Business",
-    title: "List your shop free during launch",
-    subtitle: "Reach 100k+ Raipur locals. Free vendor onboarding this month.",
-    cta: "Become a vendor",
-    to: "/vendor" as const,
-    accent: "from-[oklch(0.36_0.05_180)] to-[oklch(0.28_0.04_190)]",
-    image:
-      "https://images.unsplash.com/photo-1556740738-b6a63e27c4df?auto=format&fit=crop&w=900&q=80",
+    title: "List Your Shop Free",
+    subtitle:
+      "Reach 100k+ Raipur locals. Free vendor onboarding this launch month.",
+    cta: "Become a Vendor",
+    to: "/vendor",
+    image: heroVendor1200,
+    srcSet: HERO_VENDOR_SRCSET,
+    blur: HERO_VENDOR_BLUR,
   },
 ];
 
