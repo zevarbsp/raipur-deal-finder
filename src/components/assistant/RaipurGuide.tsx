@@ -36,6 +36,7 @@ import { TripPlannerFlow } from "@/components/assistant/TripPlannerFlow";
 import { TripPlanCard } from "@/components/assistant/TripPlanCard";
 import { buildTripPlan } from "@/lib/trip-planner.functions";
 import type { TripAnswers, TripPlan } from "@/lib/trip-planner";
+import { useLocation } from "@/hooks/use-location";
 
 type BuiltPlan = Omit<TripPlan, "id" | "slug" | "createdAt">;
 
@@ -126,6 +127,7 @@ export function RaipurGuide() {
   const inputRef = useRef<HTMLInputElement>(null);
   const ask = useServerFn(askRaipurGuide);
   const buildTrip = useServerFn(buildTripPlan);
+  const { location } = useLocation();
 
   useEffect(() => setSaved(loadSaved()), []);
 
@@ -196,7 +198,14 @@ export function RaipurGuide() {
     const typing: ChatMessage = { id: "typing", role: "typing" };
     setMessages((m) => [...m, userMsg, typing]);
     try {
-      const reply = await ask({ data: { q: text } });
+      const reply = await ask({
+        data: {
+          q: text,
+          ...(location.lat != null && location.lng != null
+            ? { lat: location.lat, lng: location.lng }
+            : {}),
+        },
+      });
       setMessages((m) => [
         ...m.filter((x) => x.id !== "typing"),
         { id: newId(), role: "assistant", reply, time: nowTime() },
