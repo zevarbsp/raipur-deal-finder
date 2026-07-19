@@ -170,6 +170,46 @@ function isOnTopic(q: string): boolean {
   return TOPIC_KEYWORDS.some((k) => s.includes(k));
 }
 
+// Common spelling / hinglish variants -> canonical english term (helps DB search).
+const SPELLING_MAP: Record<string, string> = {
+  samosha: "samosa", samose: "samosa", samosey: "samosa",
+  chaiii: "chai", chaii: "chai", chay: "chai",
+  cofee: "coffee", coffe: "coffee", kaffee: "coffee",
+  restorent: "restaurant", restrant: "restaurant", restro: "restaurant", resturant: "restaurant",
+  hotal: "hotel", hotell: "hotel",
+  jwellery: "jewellery", jwelery: "jewellery", jewelery: "jewellery",
+  saloon: "salon", saloons: "salons",
+  medcine: "medicine", medicin: "medicine",
+  farmacy: "pharmacy", pharmasy: "pharmacy",
+  jymm: "gym", gymm: "gym",
+  peatrol: "petrol", petroll: "petrol",
+  chahiye: "", chaahiye: "", chahiyee: "",
+  khana: "", khaana: "", peena: "", ghumna: "", jana: "",
+  hai: "", he: "", ka: "", ki: "", ko: "", mai: "", mein: "", me: "",
+};
+function normalizeQuery(q: string): string {
+  const cleaned = q
+    .toLowerCase()
+    .split(/\s+/)
+    .map((w) => {
+      const bare = w.replace(/[^a-z0-9]/g, "");
+      if (bare in SPELLING_MAP) return SPELLING_MAP[bare];
+      return bare;
+    })
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+  return cleaned || q.trim();
+}
+
+// Detect the user's language style so the AI can reply in kind.
+function detectLanguage(q: string): "hindi" | "hinglish" | "english" {
+  const hasDevanagari = /[\u0900-\u097F]/.test(q);
+  if (hasDevanagari) return "hindi";
+  const hindiWords = /\b(hai|hain|kya|kaise|kaisa|kaha|kahan|kahaan|chahiye|mujhe|mera|meri|batao|bataye|dikhao|karna|karne|jana|jaane|khana|khaana|peena|ghumna|acha|accha|badhiya|sasta|mahenga|nazdik|paas|shaadi|shadi|ghar)\b/i;
+  return hindiWords.test(q) ? "hinglish" : "english";
+}
+
 // Only refuse if the user explicitly names another city. Otherwise assume Raipur.
 const OTHER_CITIES = [
   "mumbai","delhi","new delhi","bangalore","bengaluru","hyderabad","chennai","kolkata",
