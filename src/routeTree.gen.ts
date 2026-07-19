@@ -10,7 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TermsRouteImport } from './routes/terms'
-import { Route as ShopsRouteImport } from './routes/shops'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as RestaurantsRouteImport } from './routes/restaurants'
@@ -31,6 +30,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ShopsIndexRouteImport } from './routes/shops.index'
 import { Route as ShopsSlugRouteImport } from './routes/shops.$slug'
 import { Route as ServicesSlugRouteImport } from './routes/services.$slug'
 import { Route as RentalsSlugRouteImport } from './routes/rentals.$slug'
@@ -62,11 +62,6 @@ import { Route as AuthenticatedAdminApplicationsIdRouteImport } from './routes/_
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ShopsRoute = ShopsRouteImport.update({
-  id: '/shops',
-  path: '/shops',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ServicesRoute = ServicesRouteImport.update({
@@ -168,10 +163,15 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShopsIndexRoute = ShopsIndexRouteImport.update({
+  id: '/shops/',
+  path: '/shops/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShopsSlugRoute = ShopsSlugRouteImport.update({
-  id: '/$slug',
-  path: '/$slug',
-  getParentRoute: () => ShopsRoute,
+  id: '/shops/$slug',
+  path: '/shops/$slug',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ServicesSlugRoute = ServicesSlugRouteImport.update({
   id: '/$slug',
@@ -336,7 +336,6 @@ export interface FileRoutesByFullPath {
   '/restaurants': typeof RestaurantsRoute
   '/search': typeof SearchRoute
   '/services': typeof ServicesRouteWithChildren
-  '/shops': typeof ShopsRouteWithChildren
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRouteWithChildren
   '/profile': typeof AuthenticatedProfileRoute
@@ -352,6 +351,7 @@ export interface FileRoutesByFullPath {
   '/rentals/$slug': typeof RentalsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
+  '/shops/': typeof ShopsIndexRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/account/reviews': typeof AuthenticatedAccountReviewsRoute
@@ -386,7 +386,6 @@ export interface FileRoutesByTo {
   '/restaurants': typeof RestaurantsRoute
   '/search': typeof SearchRoute
   '/services': typeof ServicesRouteWithChildren
-  '/shops': typeof ShopsRouteWithChildren
   '/terms': typeof TermsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/vendor': typeof AuthenticatedVendorRouteWithChildren
@@ -401,6 +400,7 @@ export interface FileRoutesByTo {
   '/rentals/$slug': typeof RentalsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
+  '/shops': typeof ShopsIndexRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/account/reviews': typeof AuthenticatedAccountReviewsRoute
@@ -437,7 +437,6 @@ export interface FileRoutesById {
   '/restaurants': typeof RestaurantsRoute
   '/search': typeof SearchRoute
   '/services': typeof ServicesRouteWithChildren
-  '/shops': typeof ShopsRouteWithChildren
   '/terms': typeof TermsRoute
   '/_authenticated/account': typeof AuthenticatedAccountRouteWithChildren
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
@@ -453,6 +452,7 @@ export interface FileRoutesById {
   '/rentals/$slug': typeof RentalsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/shops/$slug': typeof ShopsSlugRoute
+  '/shops/': typeof ShopsIndexRoute
   '/_authenticated/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/_authenticated/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/_authenticated/account/reviews': typeof AuthenticatedAccountReviewsRoute
@@ -489,7 +489,6 @@ export interface FileRouteTypes {
     | '/restaurants'
     | '/search'
     | '/services'
-    | '/shops'
     | '/terms'
     | '/account'
     | '/profile'
@@ -505,6 +504,7 @@ export interface FileRouteTypes {
     | '/rentals/$slug'
     | '/services/$slug'
     | '/shops/$slug'
+    | '/shops/'
     | '/account/addresses'
     | '/account/notifications'
     | '/account/reviews'
@@ -539,7 +539,6 @@ export interface FileRouteTypes {
     | '/restaurants'
     | '/search'
     | '/services'
-    | '/shops'
     | '/terms'
     | '/profile'
     | '/vendor'
@@ -554,6 +553,7 @@ export interface FileRouteTypes {
     | '/rentals/$slug'
     | '/services/$slug'
     | '/shops/$slug'
+    | '/shops'
     | '/account/addresses'
     | '/account/notifications'
     | '/account/reviews'
@@ -589,7 +589,6 @@ export interface FileRouteTypes {
     | '/restaurants'
     | '/search'
     | '/services'
-    | '/shops'
     | '/terms'
     | '/_authenticated/account'
     | '/_authenticated/profile'
@@ -605,6 +604,7 @@ export interface FileRouteTypes {
     | '/rentals/$slug'
     | '/services/$slug'
     | '/shops/$slug'
+    | '/shops/'
     | '/_authenticated/account/addresses'
     | '/_authenticated/account/notifications'
     | '/_authenticated/account/reviews'
@@ -641,8 +641,9 @@ export interface RootRouteChildren {
   RestaurantsRoute: typeof RestaurantsRoute
   SearchRoute: typeof SearchRoute
   ServicesRoute: typeof ServicesRouteWithChildren
-  ShopsRoute: typeof ShopsRouteWithChildren
   TermsRoute: typeof TermsRoute
+  ShopsSlugRoute: typeof ShopsSlugRoute
+  ShopsIndexRoute: typeof ShopsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -652,13 +653,6 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/shops': {
-      id: '/shops'
-      path: '/shops'
-      fullPath: '/shops'
-      preLoaderRoute: typeof ShopsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/services': {
@@ -801,12 +795,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/shops/': {
+      id: '/shops/'
+      path: '/shops'
+      fullPath: '/shops/'
+      preLoaderRoute: typeof ShopsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/shops/$slug': {
       id: '/shops/$slug'
-      path: '/$slug'
+      path: '/shops/$slug'
       fullPath: '/shops/$slug'
       preLoaderRoute: typeof ShopsSlugRouteImport
-      parentRoute: typeof ShopsRoute
+      parentRoute: typeof rootRouteImport
     }
     '/services/$slug': {
       id: '/services/$slug'
@@ -1190,16 +1191,6 @@ const ServicesRouteWithChildren = ServicesRoute._addFileChildren(
   ServicesRouteChildren,
 )
 
-interface ShopsRouteChildren {
-  ShopsSlugRoute: typeof ShopsSlugRoute
-}
-
-const ShopsRouteChildren: ShopsRouteChildren = {
-  ShopsSlugRoute: ShopsSlugRoute,
-}
-
-const ShopsRouteWithChildren = ShopsRoute._addFileChildren(ShopsRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
@@ -1221,8 +1212,9 @@ const rootRouteChildren: RootRouteChildren = {
   RestaurantsRoute: RestaurantsRoute,
   SearchRoute: SearchRoute,
   ServicesRoute: ServicesRouteWithChildren,
-  ShopsRoute: ShopsRouteWithChildren,
   TermsRoute: TermsRoute,
+  ShopsSlugRoute: ShopsSlugRoute,
+  ShopsIndexRoute: ShopsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

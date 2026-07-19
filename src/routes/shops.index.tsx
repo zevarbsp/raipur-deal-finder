@@ -27,7 +27,7 @@ const facetsQO = queryOptions({
   queryFn: () => listShopFacets(),
 });
 
-export const Route = createFileRoute("/shops")({
+export const Route = createFileRoute("/shops/")({
   validateSearch: shopsSearch,
   loaderDeps: ({ search }) => search,
   loader: async ({ context, deps }) => {
