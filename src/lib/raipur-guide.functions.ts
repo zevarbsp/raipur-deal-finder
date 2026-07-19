@@ -37,12 +37,22 @@ export type GuideMerchant = {
   area: { slug: string; name: string } | null;
   distance_km?: number | null;
   reason?: string | null;
+  badge?: string | null;
+};
+
+export type GuideSection = {
+  id: string;
+  icon: string;
+  title: string;
+  merchants: GuideMerchant[];
 };
 
 export type GuideReply = {
   kind: "results" | "empty" | "offtopic" | "error";
   message: string;
   merchants: GuideMerchant[];
+  sections?: GuideSection[];
+  mode?: Mode;
   places?: GuidePlace[];
   followup?: string;
   chips?: { icon?: string; label: string; query: string }[];
