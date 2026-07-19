@@ -70,7 +70,7 @@ export const Route = createFileRoute("/shops/")({
 
 function ShopsPage() {
   const search = Route.useSearch();
-  const navigate = useNavigate({ from: "/shops" });
+  const navigate = useNavigate({ from: "/shops/" });
   const { data: facets } = useSuspenseQuery(facetsQO);
   const { data: shops } = useSuspenseQuery(
     shopsListQO({
