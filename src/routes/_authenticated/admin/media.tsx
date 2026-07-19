@@ -32,7 +32,7 @@ function MediaPage() {
       </div>
       {q.isLoading && <div className="text-sm text-muted-foreground p-8 text-center">Loading…</div>}
       {!q.isLoading && (q.data ?? []).length === 0 && (
-        <EmptyState icon={ImageIcon} title="No media yet" description="Assets uploaded via vendor onboarding or content editors will appear here." />
+        <EmptyState icon={<ImageIcon className="size-5" />} title="No media yet" description="Assets uploaded via vendor onboarding or content editors will appear here." />
       )}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
         {(q.data ?? []).map((m: any) => (
