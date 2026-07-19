@@ -44,6 +44,8 @@ const BANNERS = [
     cta: "Shop the sale",
     to: "/deals" as const,
     accent: "from-[oklch(0.62_0.19_28)] to-[oklch(0.55_0.17_18)]",
+    image:
+      "https://images.unsplash.com/photo-1604608672516-f1b9b1d1e63a?auto=format&fit=crop&w=900&q=80",
   },
   {
     eyebrow: "New in Raipur",
@@ -52,6 +54,8 @@ const BANNERS = [
     cta: "Book a service",
     to: "/services" as const,
     accent: "from-[oklch(0.42_0.11_240)] to-[oklch(0.32_0.09_250)]",
+    image:
+      "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=80",
   },
   {
     eyebrow: "For Business",
@@ -60,6 +64,8 @@ const BANNERS = [
     cta: "Become a vendor",
     to: "/vendor" as const,
     accent: "from-[oklch(0.36_0.05_180)] to-[oklch(0.28_0.04_190)]",
+    image:
+      "https://images.unsplash.com/photo-1556740738-b6a63e27c4df?auto=format&fit=crop&w=900&q=80",
   },
 ];
 
@@ -271,9 +277,9 @@ function Hero() {
       {/* Banner slider */}
       <div className="relative overflow-hidden rounded-3xl">
         <div
-          className={`relative bg-gradient-to-br ${b.accent} p-8 text-white transition-colors duration-700 sm:p-12`}
+          className={`relative overflow-hidden bg-gradient-to-br ${b.accent} p-8 text-white transition-colors duration-700 sm:p-12`}
         >
-          <div className="max-w-xl">
+          <div className="relative z-10 max-w-xl sm:max-w-md md:max-w-lg">
             <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.25em] text-white/70">
               {b.eyebrow}
             </p>
@@ -289,6 +295,28 @@ function Hero() {
             >
               {b.cta} <ChevronRight className="size-4" aria-hidden />
             </Link>
+          </div>
+          {/* Side image */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 sm:block"
+          >
+            <img
+              src={b.image}
+              alt=""
+              className="h-full w-full object-cover opacity-90 [mask-image:linear-gradient(to_left,black_55%,transparent)]"
+            />
+          </div>
+          {/* Mobile image strip */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 sm:hidden"
+          >
+            <img
+              src={b.image}
+              alt=""
+              className="h-full w-full object-cover opacity-40 [mask-image:linear-gradient(to_top,black,transparent)]"
+            />
           </div>
           <div
             aria-hidden
