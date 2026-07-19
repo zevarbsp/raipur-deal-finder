@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
-  Search, MapPin, ChevronRight, Star, ShieldCheck, Phone,
+  Search, ChevronRight, Star, ShieldCheck, Phone,
   MessageCircle, Clock, Heart, ShoppingBag, Eye, Briefcase,
   Calendar, ArrowRight, Sparkles, Flame, TicketPercent, Timer,
   Smartphone, Apple, PlayCircle, Utensils, Home as HomeIcon,
