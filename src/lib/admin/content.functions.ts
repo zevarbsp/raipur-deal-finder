@@ -45,9 +45,13 @@ export const updateMerchant = createServerFn({ method: "POST" })
     const { error } = await context.supabase.from("merchants").update(patch).eq("id", id);
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
-      action: "update", entityType: "merchant", entityId: id,
-      summary: `Updated merchant ${id}`, diff: patch,
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "update",
+      entityType: "merchant",
+      entityId: id,
+      summary: `Updated merchant ${id}`,
+      diff: patch,
     });
     return { ok: true };
   });
@@ -58,11 +62,16 @@ export const deleteMerchant = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
     const { error } = await context.supabase
-      .from("merchants").update({ deleted_at: new Date().toISOString() }).eq("id", data.id);
+      .from("merchants")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", data.id);
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
-      action: "delete", entityType: "merchant", entityId: data.id,
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "delete",
+      entityType: "merchant",
+      entityId: data.id,
       summary: `Soft-deleted merchant ${data.id}`,
     });
     return { ok: true };
@@ -85,7 +94,16 @@ export const listCategories = createServerFn({ method: "GET" })
 
 const categoryInput = z.object({
   id: z.string().uuid().optional(),
-  vertical: z.enum(["shops","restaurants","services","property","rentals","marketplace","jobs","events"]),
+  vertical: z.enum([
+    "shops",
+    "restaurants",
+    "services",
+    "property",
+    "rentals",
+    "marketplace",
+    "jobs",
+    "events",
+  ]),
   slug: z.string().min(1),
   name: z.string().min(1),
   icon: z.string().nullish(),
@@ -99,12 +117,17 @@ export const upsertCategory = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
     const { error, data: row } = await context.supabase
-      .from("categories").upsert(data).select().single();
+      .from("categories")
+      .upsert(data)
+      .select()
+      .single();
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
+      supabase: context.supabase,
+      actorId: context.userId,
       action: data.id ? "update" : "create",
-      entityType: "category", entityId: row.id,
+      entityType: "category",
+      entityId: row.id,
       summary: `Saved category ${data.name}`,
     });
     return row;
@@ -118,8 +141,11 @@ export const deleteCategory = createServerFn({ method: "POST" })
     const { error } = await context.supabase.from("categories").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
-      action: "delete", entityType: "category", entityId: data.id,
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "delete",
+      entityType: "category",
+      entityId: data.id,
       summary: `Deleted category ${data.id}`,
     });
     return { ok: true };
@@ -132,7 +158,10 @@ export const listAreas = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     await assertAdmin(context);
     const { data, error } = await context.supabase
-      .from("areas").select("*").order("city").order("sort_order");
+      .from("areas")
+      .select("*")
+      .order("city")
+      .order("sort_order");
     if (error) throw new Error(error.message);
     return data ?? [];
   });
@@ -152,12 +181,17 @@ export const upsertArea = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
     const { error, data: row } = await context.supabase
-      .from("areas").upsert(data).select().single();
+      .from("areas")
+      .upsert(data)
+      .select()
+      .single();
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
+      supabase: context.supabase,
+      actorId: context.userId,
       action: data.id ? "update" : "create",
-      entityType: "area", entityId: row.id,
+      entityType: "area",
+      entityId: row.id,
       summary: `Saved area ${data.name}`,
     });
     return row;
@@ -171,8 +205,11 @@ export const deleteArea = createServerFn({ method: "POST" })
     const { error } = await context.supabase.from("areas").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
-      action: "delete", entityType: "area", entityId: data.id,
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "delete",
+      entityType: "area",
+      entityId: data.id,
       summary: `Deleted area ${data.id}`,
     });
     return { ok: true };
@@ -199,12 +236,16 @@ export const moderateReview = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
     const { error } = await context.supabase
-      .from("reviews").update({ is_approved: data.approve }).eq("id", data.id);
+      .from("reviews")
+      .update({ is_approved: data.approve })
+      .eq("id", data.id);
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
+      supabase: context.supabase,
+      actorId: context.userId,
       action: data.approve ? "approve" : "reject",
-      entityType: "review", entityId: data.id,
+      entityType: "review",
+      entityId: data.id,
       summary: `${data.approve ? "Approved" : "Rejected"} review ${data.id}`,
     });
     return { ok: true };
@@ -218,8 +259,11 @@ export const deleteReview = createServerFn({ method: "POST" })
     const { error } = await context.supabase.from("reviews").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
-      action: "delete", entityType: "review", entityId: data.id,
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "delete",
+      entityType: "review",
+      entityId: data.id,
       summary: `Deleted review ${data.id}`,
     });
     return { ok: true };
@@ -232,9 +276,11 @@ export const listUsers = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     await assertAdmin(context);
     const [{ data: profiles }, { data: roles }] = await Promise.all([
-      context.supabase.from("profiles")
+      context.supabase
+        .from("profiles")
         .select("id, full_name, phone, avatar_url, city, created_at")
-        .order("created_at", { ascending: false }).limit(1000),
+        .order("created_at", { ascending: false })
+        .limit(1000),
       context.supabase.from("user_roles").select("user_id, role"),
     ]);
     const roleMap = new Map<string, string[]>();
@@ -247,9 +293,17 @@ export const listUsers = createServerFn({ method: "GET" })
   });
 
 const ALL_ROLES = [
-  "customer","vendor_owner","vendor_staff",
-  "super_admin","city_admin","moderator","content_manager",
-  "marketing_manager","seo_manager","vendor_manager","support",
+  "customer",
+  "vendor_owner",
+  "vendor_staff",
+  "super_admin",
+  "city_admin",
+  "moderator",
+  "content_manager",
+  "marketing_manager",
+  "seo_manager",
+  "vendor_manager",
+  "support",
 ] as const;
 
 export const assignRole = createServerFn({ method: "POST" })
@@ -261,17 +315,24 @@ export const assignRole = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
     if (data.grant) {
-      const { error } = await context.supabase.from("user_roles")
+      const { error } = await context.supabase
+        .from("user_roles")
         .insert({ user_id: data.userId, role: data.role as any });
       if (error && !error.message.includes("duplicate")) throw new Error(error.message);
     } else {
-      const { error } = await context.supabase.from("user_roles")
-        .delete().eq("user_id", data.userId).eq("role", data.role as any);
+      const { error } = await context.supabase
+        .from("user_roles")
+        .delete()
+        .eq("user_id", data.userId)
+        .eq("role", data.role as any);
       if (error) throw new Error(error.message);
     }
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
-      action: "assign", entityType: "user_role", entityId: data.userId,
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "assign",
+      entityType: "user_role",
+      entityId: data.userId,
       summary: `${data.grant ? "Granted" : "Revoked"} ${data.role} for ${data.userId}`,
     });
     return { ok: true };
@@ -287,7 +348,9 @@ export const listVendors = createServerFn({ method: "GET" })
     await assertAdmin(context);
     const { data, error } = await context.supabase
       .from("merchants")
-      .select("id, name, slug, vertical, status, is_published, is_verified, plan_id, plan_expires_at, owner_user_id, rating_avg, rating_count, created_at, plan:subscription_plans(name)")
+      .select(
+        "id, name, slug, vertical, status, is_published, is_verified, plan_id, plan_expires_at, owner_user_id, rating_avg, rating_count, created_at, plan:subscription_plans(name)",
+      )
       .not("owner_user_id", "is", null)
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
@@ -301,13 +364,17 @@ export const setMerchantVerified = createServerFn({ method: "POST" })
   .inputValidator((v: { id: string; verified: boolean }) => v)
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
-    const { error } = await context.supabase.from("merchants")
-      .update({ is_verified: data.verified }).eq("id", data.id);
+    const { error } = await context.supabase
+      .from("merchants")
+      .update({ is_verified: data.verified })
+      .eq("id", data.id);
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
+      supabase: context.supabase,
+      actorId: context.userId,
       action: data.verified ? "approve" : "reject",
-      entityType: "merchant", entityId: data.id,
+      entityType: "merchant",
+      entityId: data.id,
       summary: `${data.verified ? "Verified" : "Unverified"} merchant ${data.id}`,
     });
     return { ok: true };
@@ -320,7 +387,8 @@ export const listHomepageSections = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     await assertAdmin(context);
     const { data, error } = await context.supabase
-      .from("homepage_sections").select("*")
+      .from("homepage_sections")
+      .select("*")
       .is("deleted_at", null)
       .order("position", { ascending: true });
     if (error) throw new Error(error.message);
@@ -332,8 +400,8 @@ const homepageInput = z.object({
   key: z.string().min(1),
   title: z.string().nullish(),
   subtitle: z.string().nullish(),
-  layout: z.enum(["hero","grid","carousel","list","banner","cta"]),
-  source: z.enum(["auto","manual","query"]),
+  layout: z.enum(["hero", "grid", "carousel", "list", "banner", "cta"]),
+  source: z.enum(["auto", "manual", "query"]),
   filters: z.record(z.string(), z.any()).default({}),
   manual_items: z.array(z.any()).default([]),
   item_limit: z.number().int().min(1).max(60).default(12),
@@ -353,12 +421,17 @@ export const upsertHomepageSection = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
     const { data: row, error } = await context.supabase
-      .from("homepage_sections").upsert(data).select().single();
+      .from("homepage_sections")
+      .upsert(data)
+      .select()
+      .single();
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
+      supabase: context.supabase,
+      actorId: context.userId,
       action: data.id ? "update" : "create",
-      entityType: "homepage_section", entityId: row.id,
+      entityType: "homepage_section",
+      entityId: row.id,
       summary: `Saved homepage section ${data.key}`,
     });
     return row;
@@ -370,11 +443,16 @@ export const deleteHomepageSection = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
     const { error } = await context.supabase
-      .from("homepage_sections").update({ deleted_at: new Date().toISOString() }).eq("id", data.id);
+      .from("homepage_sections")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", data.id);
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
-      action: "delete", entityType: "homepage_section", entityId: data.id,
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "delete",
+      entityType: "homepage_section",
+      entityId: data.id,
       summary: `Deleted homepage section ${data.id}`,
     });
     return { ok: true };
@@ -387,12 +465,16 @@ export const reorderHomepageSections = createServerFn({ method: "POST" })
     await assertAdmin(context);
     for (const it of data.order) {
       const { error } = await context.supabase
-        .from("homepage_sections").update({ position: it.position }).eq("id", it.id);
+        .from("homepage_sections")
+        .update({ position: it.position })
+        .eq("id", it.id);
       if (error) throw new Error(error.message);
     }
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
-      action: "update", entityType: "homepage_section",
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "update",
+      entityType: "homepage_section",
       summary: `Reordered ${data.order.length} homepage sections`,
     });
     return { ok: true };
@@ -404,8 +486,7 @@ export const listMenus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertAdmin(context);
-    const { data, error } = await context.supabase
-      .from("menus").select("*").order("location");
+    const { data, error } = await context.supabase.from("menus").select("*").order("location");
     if (error) throw new Error(error.message);
     return data ?? [];
   });
@@ -422,11 +503,17 @@ export const upsertMenu = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
     const { data: row, error } = await context.supabase
-      .from("menus").upsert(data, { onConflict: "location" }).select().single();
+      .from("menus")
+      .upsert(data, { onConflict: "location" })
+      .select()
+      .single();
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
-      action: "update", entityType: "menu", entityId: row.id,
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "update",
+      entityType: "menu",
+      entityId: row.id,
       summary: `Saved menu ${data.location}`,
     });
     return row;
@@ -439,9 +526,11 @@ export const listBanners = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     await assertAdmin(context);
     const { data, error } = await context.supabase
-      .from("banners").select("*")
+      .from("banners")
+      .select("*")
       .is("deleted_at", null)
-      .order("placement").order("position");
+      .order("placement")
+      .order("position");
     if (error) throw new Error(error.message);
     return data ?? [];
   });
@@ -466,12 +555,17 @@ export const upsertBanner = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
     const { data: row, error } = await context.supabase
-      .from("banners").upsert(data).select().single();
+      .from("banners")
+      .upsert(data)
+      .select()
+      .single();
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
+      supabase: context.supabase,
+      actorId: context.userId,
       action: data.id ? "update" : "create",
-      entityType: "banner", entityId: row.id,
+      entityType: "banner",
+      entityId: row.id,
       summary: `Saved banner ${data.title}`,
     });
     return row;
@@ -483,11 +577,16 @@ export const deleteBanner = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
     const { error } = await context.supabase
-      .from("banners").update({ deleted_at: new Date().toISOString() }).eq("id", data.id);
+      .from("banners")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", data.id);
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
-      action: "delete", entityType: "banner", entityId: data.id,
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "delete",
+      entityType: "banner",
+      entityId: data.id,
       summary: `Deleted banner ${data.id}`,
     });
     return { ok: true };
@@ -500,7 +599,8 @@ export const listMediaAssets = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     await assertAdmin(context);
     const { data, error } = await context.supabase
-      .from("media_assets").select("*")
+      .from("media_assets")
+      .select("*")
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .limit(500);
@@ -514,11 +614,16 @@ export const deleteMediaAsset = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
     const { error } = await context.supabase
-      .from("media_assets").update({ deleted_at: new Date().toISOString() }).eq("id", data.id);
+      .from("media_assets")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", data.id);
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
-      action: "delete", entityType: "media_asset", entityId: data.id,
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "delete",
+      entityType: "media_asset",
+      entityId: data.id,
       summary: `Deleted media asset ${data.id}`,
     });
     return { ok: true };
@@ -532,7 +637,9 @@ export const listOffers = createServerFn({ method: "GET" })
     await assertAdmin(context);
     const { data, error } = await context.supabase
       .from("offers")
-      .select("id, title, description, discount, terms, image_url, starts_at, ends_at, featured, enabled, merchant_id, created_at, merchant:merchants(name)")
+      .select(
+        "id, title, description, discount, terms, image_url, starts_at, ends_at, featured, enabled, merchant_id, created_at, merchant:merchants(name)",
+      )
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .limit(1000);
@@ -560,12 +667,17 @@ export const upsertOffer = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
     const { data: row, error } = await context.supabase
-      .from("offers").upsert(data).select().single();
+      .from("offers")
+      .upsert(data)
+      .select()
+      .single();
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
+      supabase: context.supabase,
+      actorId: context.userId,
       action: data.id ? "update" : "create",
-      entityType: "offer", entityId: row.id,
+      entityType: "offer",
+      entityId: row.id,
       summary: `Saved offer ${data.title}`,
     });
     return row;
@@ -577,11 +689,16 @@ export const deleteOffer = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
     const { error } = await context.supabase
-      .from("offers").update({ deleted_at: new Date().toISOString() }).eq("id", data.id);
+      .from("offers")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", data.id);
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
-      action: "delete", entityType: "offer", entityId: data.id,
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "delete",
+      entityType: "offer",
+      entityId: data.id,
       summary: `Deleted offer ${data.id}`,
     });
     return { ok: true };
@@ -594,7 +711,8 @@ export const listCoupons = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     await assertAdmin(context);
     const { data, error } = await context.supabase
-      .from("coupons").select("*")
+      .from("coupons")
+      .select("*")
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .limit(1000);
@@ -604,7 +722,10 @@ export const listCoupons = createServerFn({ method: "GET" })
 
 const couponInput = z.object({
   id: z.string().uuid().optional(),
-  code: z.string().min(2).transform((s) => s.toUpperCase().trim()),
+  code: z
+    .string()
+    .min(2)
+    .transform((s) => s.toUpperCase().trim()),
   discount_type: z.enum(["percent", "flat"]),
   discount_value: z.number().nonnegative(),
   min_order: z.number().nonnegative().nullish(),
@@ -621,12 +742,17 @@ export const upsertCoupon = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
     const { data: row, error } = await context.supabase
-      .from("coupons").upsert(data).select().single();
+      .from("coupons")
+      .upsert(data)
+      .select()
+      .single();
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
+      supabase: context.supabase,
+      actorId: context.userId,
       action: data.id ? "update" : "create",
-      entityType: "coupon", entityId: row.id,
+      entityType: "coupon",
+      entityId: row.id,
       summary: `Saved coupon ${data.code}`,
     });
     return row;
@@ -638,11 +764,16 @@ export const deleteCoupon = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
     const { error } = await context.supabase
-      .from("coupons").update({ deleted_at: new Date().toISOString() }).eq("id", data.id);
+      .from("coupons")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", data.id);
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
-      action: "delete", entityType: "coupon", entityId: data.id,
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "delete",
+      entityType: "coupon",
+      entityId: data.id,
       summary: `Deleted coupon ${data.id}`,
     });
     return { ok: true };
@@ -656,7 +787,9 @@ export const listBlogPostsAdmin = createServerFn({ method: "GET" })
     await assertAdmin(context);
     const { data, error } = await context.supabase
       .from("blog_posts")
-      .select("id, slug, title, excerpt, cover_image_url, author_name, category, tags, is_published, published_at, created_at, updated_at")
+      .select(
+        "id, slug, title, excerpt, cover_image_url, author_name, category, tags, is_published, published_at, created_at, updated_at",
+      )
       .order("created_at", { ascending: false })
       .limit(1000);
     if (error) throw new Error(error.message);
@@ -665,7 +798,10 @@ export const listBlogPostsAdmin = createServerFn({ method: "GET" })
 
 const blogInput = z.object({
   id: z.string().uuid().optional(),
-  slug: z.string().min(1).regex(/^[a-z0-9-]+$/, "lowercase, digits, hyphens only"),
+  slug: z
+    .string()
+    .min(1)
+    .regex(/^[a-z0-9-]+$/, "lowercase, digits, hyphens only"),
   title: z.string().min(1),
   excerpt: z.string().nullish(),
   body: z.string().nullish(),
@@ -683,14 +819,20 @@ export const upsertBlogPost = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
     const payload: any = { ...data };
-    if (payload.is_published && !payload.published_at) payload.published_at = new Date().toISOString();
+    if (payload.is_published && !payload.published_at)
+      payload.published_at = new Date().toISOString();
     const { data: row, error } = await context.supabase
-      .from("blog_posts").upsert(payload).select().single();
+      .from("blog_posts")
+      .upsert(payload)
+      .select()
+      .single();
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
+      supabase: context.supabase,
+      actorId: context.userId,
       action: data.id ? "update" : "create",
-      entityType: "blog_post", entityId: row.id,
+      entityType: "blog_post",
+      entityId: row.id,
       summary: `Saved blog post ${data.title}`,
     });
     return row;
@@ -704,8 +846,11 @@ export const deleteBlogPost = createServerFn({ method: "POST" })
     const { error } = await context.supabase.from("blog_posts").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
-      action: "delete", entityType: "blog_post", entityId: data.id,
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "delete",
+      entityType: "blog_post",
+      entityId: data.id,
       summary: `Deleted blog post ${data.id}`,
     });
     return { ok: true };
@@ -749,23 +894,31 @@ export const broadcastNotification = createServerFn({ method: "POST" })
       userIds = (rows ?? []).map((r: any) => r.id);
     } else {
       const role = data.audience === "vendors" ? "vendor_owner" : "customer";
-      const { data: rows, error } = await supabaseAdmin.from("user_roles").select("user_id").eq("role", role);
+      const { data: rows, error } = await supabaseAdmin
+        .from("user_roles")
+        .select("user_id")
+        .eq("role", role);
       if (error) throw new Error(error.message);
       userIds = Array.from(new Set((rows ?? []).map((r: any) => r.user_id)));
     }
 
     if (userIds.length === 0) {
       await logActivity({
-        supabase: context.supabase, actorId: context.userId,
-        action: "create", entityType: "notification_broadcast",
+        supabase: context.supabase,
+        actorId: context.userId,
+        action: "create",
+        entityType: "notification_broadcast",
         summary: `Broadcast "${data.title}" reached 0 users`,
       });
       return { ok: true, count: 0 };
     }
 
     const rows = userIds.map((uid) => ({
-      user_id: uid, kind: data.kind, title: data.title,
-      body: data.body, url: data.url ?? null,
+      user_id: uid,
+      kind: data.kind,
+      title: data.title,
+      body: data.body,
+      url: data.url ?? null,
     }));
 
     // batch inserts to keep payloads small
@@ -776,8 +929,10 @@ export const broadcastNotification = createServerFn({ method: "POST" })
     }
 
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
-      action: "create", entityType: "notification_broadcast",
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "create",
+      entityType: "notification_broadcast",
       summary: `Broadcast "${data.title}" → ${rows.length} users (${data.audience})`,
       diff: { audience: data.audience, count: rows.length },
     });
@@ -793,8 +948,11 @@ export const deleteNotification = createServerFn({ method: "POST" })
     const { error } = await supabaseAdmin.from("notifications").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     await logActivity({
-      supabase: context.supabase, actorId: context.userId,
-      action: "delete", entityType: "notification", entityId: data.id,
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "delete",
+      entityType: "notification",
+      entityId: data.id,
       summary: `Deleted notification ${data.id}`,
     });
     return { ok: true };
