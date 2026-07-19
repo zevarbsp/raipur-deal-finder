@@ -1007,10 +1007,11 @@ function Offers() {
 }
 
 function Blogs() {
+  const items = useRotated(BLOGS, "blogs");
   return (
     <Section eyebrow="Editorial" title="Latest from the Blog" cta="Read more" ctaTo="/blog">
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {BLOGS.map((b, i) => (
+        {items.map((b, i) => (
           <li
             key={b.title}
             className="overflow-hidden rounded-3xl border border-border bg-card hover:shadow-md"
