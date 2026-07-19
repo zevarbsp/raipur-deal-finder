@@ -1,5 +1,3 @@
-import type { z } from "zod";
-
 export type DirectoryGroup = {
   slug: string;
   title: string;
@@ -115,6 +113,3 @@ export const DIRECTORY_GROUPS: DirectoryGroup[] = [
 export function getDirectoryGroup(slug: string): DirectoryGroup | undefined {
   return DIRECTORY_GROUPS.find((g) => g.slug === slug);
 }
-
-// Silence unused import warning from schema-only re-exports if any
-export type _z = z.ZodTypeAny;
