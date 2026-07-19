@@ -37,6 +37,7 @@ import { Route as PropertySlugRouteImport } from './routes/property.$slug'
 import { Route as MarketplaceSlugRouteImport } from './routes/marketplace.$slug'
 import { Route as JobsSlugRouteImport } from './routes/jobs.$slug'
 import { Route as EventsSlugRouteImport } from './routes/events.$slug'
+import { Route as DirectorySlugRouteImport } from './routes/directory.$slug'
 import { Route as DealsSlugRouteImport } from './routes/deals.$slug'
 import { Route as BuySellSlugRouteImport } from './routes/buy-sell.$slug'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
@@ -196,6 +197,11 @@ const EventsSlugRoute = EventsSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => EventsRoute,
 } as any)
+const DirectorySlugRoute = DirectorySlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => DirectoryRoute,
+} as any)
 const DealsSlugRoute = DealsSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
@@ -312,7 +318,7 @@ export interface FileRoutesByFullPath {
   '/buy-sell': typeof BuySellRouteWithChildren
   '/contact': typeof ContactRoute
   '/deals': typeof DealsRouteWithChildren
-  '/directory': typeof DirectoryRoute
+  '/directory': typeof DirectoryRouteWithChildren
   '/events': typeof EventsRouteWithChildren
   '/jobs': typeof JobsRouteWithChildren
   '/marketplace': typeof MarketplaceRouteWithChildren
@@ -331,6 +337,7 @@ export interface FileRoutesByFullPath {
   '/blog/$slug': typeof BlogSlugRoute
   '/buy-sell/$slug': typeof BuySellSlugRoute
   '/deals/$slug': typeof DealsSlugRoute
+  '/directory/$slug': typeof DirectorySlugRoute
   '/events/$slug': typeof EventsSlugRoute
   '/jobs/$slug': typeof JobsSlugRoute
   '/marketplace/$slug': typeof MarketplaceSlugRoute
@@ -360,7 +367,7 @@ export interface FileRoutesByTo {
   '/buy-sell': typeof BuySellRouteWithChildren
   '/contact': typeof ContactRoute
   '/deals': typeof DealsRouteWithChildren
-  '/directory': typeof DirectoryRoute
+  '/directory': typeof DirectoryRouteWithChildren
   '/events': typeof EventsRouteWithChildren
   '/jobs': typeof JobsRouteWithChildren
   '/marketplace': typeof MarketplaceRouteWithChildren
@@ -378,6 +385,7 @@ export interface FileRoutesByTo {
   '/blog/$slug': typeof BlogSlugRoute
   '/buy-sell/$slug': typeof BuySellSlugRoute
   '/deals/$slug': typeof DealsSlugRoute
+  '/directory/$slug': typeof DirectorySlugRoute
   '/events/$slug': typeof EventsSlugRoute
   '/jobs/$slug': typeof JobsSlugRoute
   '/marketplace/$slug': typeof MarketplaceSlugRoute
@@ -409,7 +417,7 @@ export interface FileRoutesById {
   '/buy-sell': typeof BuySellRouteWithChildren
   '/contact': typeof ContactRoute
   '/deals': typeof DealsRouteWithChildren
-  '/directory': typeof DirectoryRoute
+  '/directory': typeof DirectoryRouteWithChildren
   '/events': typeof EventsRouteWithChildren
   '/jobs': typeof JobsRouteWithChildren
   '/marketplace': typeof MarketplaceRouteWithChildren
@@ -428,6 +436,7 @@ export interface FileRoutesById {
   '/blog/$slug': typeof BlogSlugRoute
   '/buy-sell/$slug': typeof BuySellSlugRoute
   '/deals/$slug': typeof DealsSlugRoute
+  '/directory/$slug': typeof DirectorySlugRoute
   '/events/$slug': typeof EventsSlugRoute
   '/jobs/$slug': typeof JobsSlugRoute
   '/marketplace/$slug': typeof MarketplaceSlugRoute
@@ -478,6 +487,7 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/buy-sell/$slug'
     | '/deals/$slug'
+    | '/directory/$slug'
     | '/events/$slug'
     | '/jobs/$slug'
     | '/marketplace/$slug'
@@ -525,6 +535,7 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/buy-sell/$slug'
     | '/deals/$slug'
+    | '/directory/$slug'
     | '/events/$slug'
     | '/jobs/$slug'
     | '/marketplace/$slug'
@@ -574,6 +585,7 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/buy-sell/$slug'
     | '/deals/$slug'
+    | '/directory/$slug'
     | '/events/$slug'
     | '/jobs/$slug'
     | '/marketplace/$slug'
@@ -605,7 +617,7 @@ export interface RootRouteChildren {
   BuySellRoute: typeof BuySellRouteWithChildren
   ContactRoute: typeof ContactRoute
   DealsRoute: typeof DealsRouteWithChildren
-  DirectoryRoute: typeof DirectoryRoute
+  DirectoryRoute: typeof DirectoryRouteWithChildren
   EventsRoute: typeof EventsRouteWithChildren
   JobsRoute: typeof JobsRouteWithChildren
   MarketplaceRoute: typeof MarketplaceRouteWithChildren
@@ -817,6 +829,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/events/$slug'
       preLoaderRoute: typeof EventsSlugRouteImport
       parentRoute: typeof EventsRoute
+    }
+    '/directory/$slug': {
+      id: '/directory/$slug'
+      path: '/$slug'
+      fullPath: '/directory/$slug'
+      preLoaderRoute: typeof DirectorySlugRouteImport
+      parentRoute: typeof DirectoryRoute
     }
     '/deals/$slug': {
       id: '/deals/$slug'
@@ -1071,6 +1090,18 @@ const DealsRouteChildren: DealsRouteChildren = {
 
 const DealsRouteWithChildren = DealsRoute._addFileChildren(DealsRouteChildren)
 
+interface DirectoryRouteChildren {
+  DirectorySlugRoute: typeof DirectorySlugRoute
+}
+
+const DirectoryRouteChildren: DirectoryRouteChildren = {
+  DirectorySlugRoute: DirectorySlugRoute,
+}
+
+const DirectoryRouteWithChildren = DirectoryRoute._addFileChildren(
+  DirectoryRouteChildren,
+)
+
 interface EventsRouteChildren {
   EventsSlugRoute: typeof EventsSlugRoute
 }
@@ -1158,7 +1189,7 @@ const rootRouteChildren: RootRouteChildren = {
   BuySellRoute: BuySellRouteWithChildren,
   ContactRoute: ContactRoute,
   DealsRoute: DealsRouteWithChildren,
-  DirectoryRoute: DirectoryRoute,
+  DirectoryRoute: DirectoryRouteWithChildren,
   EventsRoute: EventsRouteWithChildren,
   JobsRoute: JobsRouteWithChildren,
   MarketplaceRoute: MarketplaceRouteWithChildren,
