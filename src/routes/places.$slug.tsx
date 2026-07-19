@@ -15,7 +15,7 @@ import {
 } from "@/lib/places.functions";
 import { supabase } from "@/integrations/supabase/client";
 
-export const Route = createFileRoute("/places/")({
+export const Route = createFileRoute("/places/$slug")({
   loader: async ({ params }) => {
     const data = await getPlaceBySlug({ data: { slug: params.slug } });
     if (!data) throw notFound();

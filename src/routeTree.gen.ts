@@ -37,6 +37,7 @@ import { Route as ShopsSlugRouteImport } from './routes/shops.$slug'
 import { Route as ServicesSlugRouteImport } from './routes/services.$slug'
 import { Route as RentalsSlugRouteImport } from './routes/rentals.$slug'
 import { Route as PropertySlugRouteImport } from './routes/property.$slug'
+import { Route as PlacesSlugRouteImport } from './routes/places.$slug'
 import { Route as MarketplaceSlugRouteImport } from './routes/marketplace.$slug'
 import { Route as JobsSlugRouteImport } from './routes/jobs.$slug'
 import { Route as EventsSlugRouteImport } from './routes/events.$slug'
@@ -47,7 +48,6 @@ import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated/vendor'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
-import { Route as PlacesRouteImport } from './routes/places.'
 import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authenticated/account.index'
 import { Route as AuthenticatedVendorShopsRouteImport } from './routes/_authenticated/vendor.shops'
 import { Route as AuthenticatedVendorOnboardingRouteImport } from './routes/_authenticated/vendor.onboarding'
@@ -201,6 +201,11 @@ const PropertySlugRoute = PropertySlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => PropertyRoute,
 } as any)
+const PlacesSlugRoute = PlacesSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => PlacesRoute,
+} as any)
 const MarketplaceSlugRoute = MarketplaceSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
@@ -250,11 +255,6 @@ const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
   id: '/account',
   path: '/account',
   getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const PlacesRoute = PlacesRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => PlacesRoute,
 } as any)
 const AuthenticatedAccountIndexRoute =
   AuthenticatedAccountIndexRouteImport.update({
@@ -357,7 +357,6 @@ export interface FileRoutesByFullPath {
   '/services': typeof ServicesRouteWithChildren
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
-  '/places/': typeof PlacesRoute
   '/account': typeof AuthenticatedAccountRouteWithChildren
   '/profile': typeof AuthenticatedProfileRoute
   '/vendor': typeof AuthenticatedVendorRouteWithChildren
@@ -368,6 +367,7 @@ export interface FileRoutesByFullPath {
   '/events/$slug': typeof EventsSlugRoute
   '/jobs/$slug': typeof JobsSlugRoute
   '/marketplace/$slug': typeof MarketplaceSlugRoute
+  '/places/$slug': typeof PlacesSlugRoute
   '/property/$slug': typeof PropertySlugRoute
   '/rentals/$slug': typeof RentalsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
@@ -400,6 +400,7 @@ export interface FileRoutesByTo {
   '/jobs': typeof JobsRouteWithChildren
   '/marketplace': typeof MarketplaceRouteWithChildren
   '/phone-directory': typeof PhoneDirectoryRoute
+  '/places': typeof PlacesRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/property': typeof PropertyRouteWithChildren
   '/rentals': typeof RentalsRouteWithChildren
@@ -409,7 +410,6 @@ export interface FileRoutesByTo {
   '/services': typeof ServicesRouteWithChildren
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
-  '/places': typeof PlacesRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/vendor': typeof AuthenticatedVendorRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
@@ -419,6 +419,7 @@ export interface FileRoutesByTo {
   '/events/$slug': typeof EventsSlugRoute
   '/jobs/$slug': typeof JobsSlugRoute
   '/marketplace/$slug': typeof MarketplaceSlugRoute
+  '/places/$slug': typeof PlacesSlugRoute
   '/property/$slug': typeof PropertySlugRoute
   '/rentals/$slug': typeof RentalsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
@@ -463,7 +464,6 @@ export interface FileRoutesById {
   '/services': typeof ServicesRouteWithChildren
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
-  '/places/': typeof PlacesRoute
   '/_authenticated/account': typeof AuthenticatedAccountRouteWithChildren
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/vendor': typeof AuthenticatedVendorRouteWithChildren
@@ -474,6 +474,7 @@ export interface FileRoutesById {
   '/events/$slug': typeof EventsSlugRoute
   '/jobs/$slug': typeof JobsSlugRoute
   '/marketplace/$slug': typeof MarketplaceSlugRoute
+  '/places/$slug': typeof PlacesSlugRoute
   '/property/$slug': typeof PropertySlugRoute
   '/rentals/$slug': typeof RentalsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
@@ -518,7 +519,6 @@ export interface FileRouteTypes {
     | '/services'
     | '/sitemap.xml'
     | '/terms'
-    | '/places/'
     | '/account'
     | '/profile'
     | '/vendor'
@@ -529,6 +529,7 @@ export interface FileRouteTypes {
     | '/events/$slug'
     | '/jobs/$slug'
     | '/marketplace/$slug'
+    | '/places/$slug'
     | '/property/$slug'
     | '/rentals/$slug'
     | '/services/$slug'
@@ -561,6 +562,7 @@ export interface FileRouteTypes {
     | '/jobs'
     | '/marketplace'
     | '/phone-directory'
+    | '/places'
     | '/privacy'
     | '/property'
     | '/rentals'
@@ -570,7 +572,6 @@ export interface FileRouteTypes {
     | '/services'
     | '/sitemap.xml'
     | '/terms'
-    | '/places'
     | '/profile'
     | '/vendor'
     | '/blog/$slug'
@@ -580,6 +581,7 @@ export interface FileRouteTypes {
     | '/events/$slug'
     | '/jobs/$slug'
     | '/marketplace/$slug'
+    | '/places/$slug'
     | '/property/$slug'
     | '/rentals/$slug'
     | '/services/$slug'
@@ -623,7 +625,6 @@ export interface FileRouteTypes {
     | '/services'
     | '/sitemap.xml'
     | '/terms'
-    | '/places/'
     | '/_authenticated/account'
     | '/_authenticated/profile'
     | '/_authenticated/vendor'
@@ -634,6 +635,7 @@ export interface FileRouteTypes {
     | '/events/$slug'
     | '/jobs/$slug'
     | '/marketplace/$slug'
+    | '/places/$slug'
     | '/property/$slug'
     | '/rentals/$slug'
     | '/services/$slug'
@@ -880,6 +882,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PropertySlugRouteImport
       parentRoute: typeof PropertyRoute
     }
+    '/places/$slug': {
+      id: '/places/$slug'
+      path: '/$slug'
+      fullPath: '/places/$slug'
+      preLoaderRoute: typeof PlacesSlugRouteImport
+      parentRoute: typeof PlacesRoute
+    }
     '/marketplace/$slug': {
       id: '/marketplace/$slug'
       path: '/$slug'
@@ -949,13 +958,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/account'
       preLoaderRoute: typeof AuthenticatedAccountRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/places/': {
-      id: '/places/'
-      path: '/'
-      fullPath: '/places/'
-      preLoaderRoute: typeof PlacesRouteImport
-      parentRoute: typeof PlacesRoute
     }
     '/_authenticated/account/': {
       id: '/_authenticated/account/'
@@ -1214,11 +1216,11 @@ const MarketplaceRouteWithChildren = MarketplaceRoute._addFileChildren(
 )
 
 interface PlacesRouteChildren {
-  PlacesRoute: typeof PlacesRoute
+  PlacesSlugRoute: typeof PlacesSlugRoute
 }
 
 const PlacesRouteChildren: PlacesRouteChildren = {
-  PlacesRoute: PlacesRoute,
+  PlacesSlugRoute: PlacesSlugRoute,
 }
 
 const PlacesRouteWithChildren =
