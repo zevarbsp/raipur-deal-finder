@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { DEALS, formatINR } from "@/lib/deals";
+import { SwipeDeals } from "@/components/shared/SwipeDeals";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -174,6 +175,7 @@ function Home() {
     <SiteLayout>
       <div className="space-y-16 pb-20">
         <Hero />
+        <SwipeDeals />
         <QuickCategories />
         <FeaturedCategories />
         <FeaturedBusinesses />
