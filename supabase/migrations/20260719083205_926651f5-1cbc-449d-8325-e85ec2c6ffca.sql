@@ -1,0 +1,28 @@
+
+INSERT INTO public.categories (vertical, slug, name, sort_order, is_active) VALUES
+('shops','hospitals','Hospitals',200,true),
+('shops','clinics','Clinics',201,true),
+('shops','pharmacies','Pharmacies & Medical',202,true),
+('shops','dentists','Dentists',203,true),
+('shops','schools','Schools',210,true),
+('shops','colleges','Colleges & Universities',211,true),
+('shops','banks','Banks',220,true),
+('shops','atms','ATMs',221,true),
+('shops','fuel-stations','Petrol Pumps',230,true),
+('shops','clothing','Clothing & Fashion',240,true),
+('shops','jewellery','Jewellery & Watches',241,true),
+('shops','footwear','Footwear',242,true),
+('shops','electronics-store','Electronics Store',243,true),
+('shops','mobile-shops','Mobile Shops',244,true),
+('shops','grocery-stores','Grocery & Supermarket',245,true),
+('shops','malls','Malls',246,true),
+('shops','furniture-stores','Furniture & Decor',247,true),
+('shops','hardware-stores','Hardware',248,true),
+('shops','opticians','Opticians',249,true),
+('shops','religious-places','Temples & Places of Worship',260,true),
+('shops','government','Government & Public',261,true),
+('shops','cinemas','Cinemas & Theatres',262,true),
+('shops','car-dealers','Car Dealers',270,true),
+('shops','car-service','Car Service & Parts',271,true),
+('shops','bars-pubs','Bars & Pubs',280,true)
+ON CONFLICT (vertical, slug) DO NOTHING;
