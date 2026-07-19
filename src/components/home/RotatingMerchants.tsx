@@ -31,7 +31,9 @@ export function RotatingMerchants({
 }) {
   const windowKey = useRotationWindow();
   const { location } = useUserLocation();
-  const areaSlug = location?.areaSlug ?? null;
+  // location.area is a human label; keep null until we resolve slugs.
+  const areaSlug: string | null = null;
+  void location;
   const { ids: viewed } = useRecentlyViewed();
 
   const { data: pool = [] } = useQuery({
