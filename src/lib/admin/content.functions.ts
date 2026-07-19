@@ -380,6 +380,219 @@ export const setMerchantVerified = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/* ---------------- Merchants: extended admin actions ---------------- */
+
+const VERTICAL_ENUM = [
+  "shops", "restaurants", "services", "jobs", "events",
+  "property", "rentals", "buy_sell", "offers", "marketplace", "classifieds",
+] as const;
+
+export const listMerchantsByVertical = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: { vertical: string }) => {
+    if (!VERTICAL_ENUM.includes(v.vertical as any)) throw new Error("Invalid vertical");
+    return v;
+  })
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { data: rows, error } = await context.supabase
+      .from("merchants")
+      .select(
+        "id, slug, name, vertical, status, is_published, is_verified, is_demo, facets, city, cover_image_url, logo_url, rating_avg, rating_count, owner_user_id, category_id, created_at, updated_at, category:categories(name), area:areas(name)",
+      )
+      .eq("vertical", data.vertical as any)
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false })
+      .limit(2000);
+    if (error) throw new Error(error.message);
+    return rows ?? [];
+  });
+
+const bulkMerchantAction = z.object({
+  ids: z.array(z.string().uuid()).min(1).max(500),
+  action: z.enum([
+    "approve", "reject", "suspend", "verify", "unverify",
+    "publish", "unpublish", "feature", "unfeature", "delete",
+  ]),
+});
+
+export const bulkUpdateMerchants = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v) => bulkMerchantAction.parse(v))
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { ids, action } = data;
+    const patch: Record<string, unknown> = {};
+    if (action === "approve") { patch.status = "approved"; }
+    else if (action === "reject") { patch.status = "rejected"; patch.is_published = false; }
+    else if (action === "suspend") { patch.status = "suspended"; patch.is_published = false; }
+    else if (action === "verify") patch.is_verified = true;
+    else if (action === "unverify") patch.is_verified = false;
+    else if (action === "publish") patch.is_published = true;
+    else if (action === "unpublish") patch.is_published = false;
+    else if (action === "delete") patch.deleted_at = new Date().toISOString();
+
+    if (action === "feature" || action === "unfeature") {
+      // Featured flag lives in facets JSON.
+      const { data: rows, error: rErr } = await context.supabase
+        .from("merchants").select("id, facets").in("id", ids);
+      if (rErr) throw new Error(rErr.message);
+      for (const row of rows ?? []) {
+        const facets = { ...(row.facets ?? {}), featured: action === "feature" };
+        const { error } = await context.supabase.from("merchants").update({ facets }).eq("id", row.id);
+        if (error) throw new Error(error.message);
+      }
+    } else {
+      const { error } = await context.supabase.from("merchants").update(patch).in("id", ids);
+      if (error) throw new Error(error.message);
+    }
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action, entityType: "merchant",
+      summary: `${action} on ${ids.length} merchant(s)`,
+      diff: { ids, action },
+    });
+    return { ok: true, count: ids.length };
+  });
+
+export const changeMerchantCategory = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: { id: string; categoryId: string | null }) => v)
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { error } = await context.supabase
+      .from("merchants").update({ category_id: data.categoryId }).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: "update", entityType: "merchant", entityId: data.id,
+      summary: `Changed category for ${data.id}`,
+      diff: { category_id: data.categoryId },
+    });
+    return { ok: true };
+  });
+
+export const changeMerchantOwner = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: { id: string; ownerUserId: string | null }) => v)
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { error } = await context.supabase
+      .from("merchants").update({ owner_user_id: data.ownerUserId }).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: "assign", entityType: "merchant", entityId: data.id,
+      summary: `Reassigned owner for ${data.id}`,
+      diff: { owner_user_id: data.ownerUserId },
+    });
+    return { ok: true };
+  });
+
+/* ---------------- Listings (jobs, events, products, etc.) ---------------- */
+
+const LISTING_TYPE_ENUM = [
+  "product", "service", "property", "rental", "classified", "job", "event", "menu_item",
+] as const;
+
+export const listListings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: { type?: string }) => v)
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    let q = context.supabase
+      .from("listings")
+      .select(
+        "id, slug, title, type, status, is_published, is_featured, is_demo, price, currency, cover_image_url, rating_avg, rating_count, view_count, created_at, updated_at, merchant:merchants(id, name, slug), category:categories(name), area:areas(name)",
+      )
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false })
+      .limit(2000);
+    if (data.type) {
+      if (!LISTING_TYPE_ENUM.includes(data.type as any)) throw new Error("Invalid listing type");
+      q = q.eq("type", data.type as any);
+    }
+    const { data: rows, error } = await q;
+    if (error) throw new Error(error.message);
+    return rows ?? [];
+  });
+
+const bulkListingAction = z.object({
+  ids: z.array(z.string().uuid()).min(1).max(500),
+  action: z.enum([
+    "approve", "reject", "publish", "unpublish",
+    "feature", "unfeature", "delete", "expire",
+  ]),
+});
+
+export const bulkUpdateListings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v) => bulkListingAction.parse(v))
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const patch: Record<string, unknown> = {};
+    const { ids, action } = data;
+    if (action === "approve") patch.status = "approved";
+    else if (action === "reject") { patch.status = "rejected"; patch.is_published = false; }
+    else if (action === "publish") patch.is_published = true;
+    else if (action === "unpublish" || action === "expire") patch.is_published = false;
+    else if (action === "feature") patch.is_featured = true;
+    else if (action === "unfeature") patch.is_featured = false;
+    else if (action === "delete") patch.deleted_at = new Date().toISOString();
+    const { error } = await context.supabase.from("listings").update(patch).in("id", ids);
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action, entityType: "listing",
+      summary: `${action} on ${ids.length} listing(s)`,
+      diff: { ids, action },
+    });
+    return { ok: true, count: ids.length };
+  });
+
+const listingUpdate = z.object({
+  id: z.string().uuid(),
+  title: z.string().min(1).optional(),
+  summary: z.string().nullish(),
+  description: z.string().nullish(),
+  price: z.number().nullish(),
+  status: z.enum(["pending", "approved", "rejected", "suspended"]).optional(),
+  is_published: z.boolean().optional(),
+  is_featured: z.boolean().optional(),
+});
+
+export const updateListing = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v) => listingUpdate.parse(v))
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { id, ...patch } = data;
+    const { error } = await context.supabase.from("listings").update(patch).eq("id", id);
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: "update", entityType: "listing", entityId: id,
+      summary: `Updated listing ${id}`, diff: patch,
+    });
+    return { ok: true };
+  });
+
+export const deleteListing = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: { id: string }) => v)
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { error } = await context.supabase
+      .from("listings").update({ deleted_at: new Date().toISOString() }).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: "delete", entityType: "listing", entityId: data.id,
+      summary: `Soft-deleted listing ${data.id}`,
+    });
+    return { ok: true };
+  });
+
 /* ---------------- Homepage sections ---------------- */
 
 export const listHomepageSections = createServerFn({ method: "GET" })
