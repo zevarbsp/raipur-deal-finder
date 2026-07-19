@@ -69,7 +69,6 @@ import { Route as AuthenticatedAdminOffersRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminNotificationsRouteImport } from './routes/_authenticated/admin/notifications'
 import { Route as AuthenticatedAdminMenusRouteImport } from './routes/_authenticated/admin/menus'
 import { Route as AuthenticatedAdminMediaRouteImport } from './routes/_authenticated/admin/media'
-import { Route as AuthenticatedAdminImportExportRouteImport } from './routes/_authenticated/admin/import-export'
 import { Route as AuthenticatedAdminHomepageRouteImport } from './routes/_authenticated/admin/homepage'
 import { Route as AuthenticatedAdminDemoDataRouteImport } from './routes/_authenticated/admin/demo-data'
 import { Route as AuthenticatedAdminCouponsRouteImport } from './routes/_authenticated/admin/coupons'
@@ -410,12 +409,6 @@ const AuthenticatedAdminMediaRoute = AuthenticatedAdminMediaRouteImport.update({
   path: '/admin/media',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedAdminImportExportRoute =
-  AuthenticatedAdminImportExportRouteImport.update({
-    id: '/admin/import-export',
-    path: '/admin/import-export',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedAdminHomepageRoute =
   AuthenticatedAdminHomepageRouteImport.update({
     id: '/admin/homepage',
@@ -649,7 +642,6 @@ export interface FileRoutesByFullPath {
   '/admin/coupons': typeof AuthenticatedAdminCouponsRoute
   '/admin/demo-data': typeof AuthenticatedAdminDemoDataRoute
   '/admin/homepage': typeof AuthenticatedAdminHomepageRoute
-  '/admin/import-export': typeof AuthenticatedAdminImportExportRoute
   '/admin/media': typeof AuthenticatedAdminMediaRoute
   '/admin/menus': typeof AuthenticatedAdminMenusRoute
   '/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
@@ -739,7 +731,6 @@ export interface FileRoutesByTo {
   '/admin/coupons': typeof AuthenticatedAdminCouponsRoute
   '/admin/demo-data': typeof AuthenticatedAdminDemoDataRoute
   '/admin/homepage': typeof AuthenticatedAdminHomepageRoute
-  '/admin/import-export': typeof AuthenticatedAdminImportExportRoute
   '/admin/media': typeof AuthenticatedAdminMediaRoute
   '/admin/menus': typeof AuthenticatedAdminMenusRoute
   '/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
@@ -832,7 +823,6 @@ export interface FileRoutesById {
   '/_authenticated/admin/coupons': typeof AuthenticatedAdminCouponsRoute
   '/_authenticated/admin/demo-data': typeof AuthenticatedAdminDemoDataRoute
   '/_authenticated/admin/homepage': typeof AuthenticatedAdminHomepageRoute
-  '/_authenticated/admin/import-export': typeof AuthenticatedAdminImportExportRoute
   '/_authenticated/admin/media': typeof AuthenticatedAdminMediaRoute
   '/_authenticated/admin/menus': typeof AuthenticatedAdminMenusRoute
   '/_authenticated/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
@@ -925,7 +915,6 @@ export interface FileRouteTypes {
     | '/admin/coupons'
     | '/admin/demo-data'
     | '/admin/homepage'
-    | '/admin/import-export'
     | '/admin/media'
     | '/admin/menus'
     | '/admin/notifications'
@@ -1015,7 +1004,6 @@ export interface FileRouteTypes {
     | '/admin/coupons'
     | '/admin/demo-data'
     | '/admin/homepage'
-    | '/admin/import-export'
     | '/admin/media'
     | '/admin/menus'
     | '/admin/notifications'
@@ -1107,7 +1095,6 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/coupons'
     | '/_authenticated/admin/demo-data'
     | '/_authenticated/admin/homepage'
-    | '/_authenticated/admin/import-export'
     | '/_authenticated/admin/media'
     | '/_authenticated/admin/menus'
     | '/_authenticated/admin/notifications'
@@ -1592,13 +1579,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminMediaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/admin/import-export': {
-      id: '/_authenticated/admin/import-export'
-      path: '/admin/import-export'
-      fullPath: '/admin/import-export'
-      preLoaderRoute: typeof AuthenticatedAdminImportExportRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/admin/homepage': {
       id: '/_authenticated/admin/homepage'
       path: '/admin/homepage'
@@ -1885,7 +1865,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminCouponsRoute: typeof AuthenticatedAdminCouponsRoute
   AuthenticatedAdminDemoDataRoute: typeof AuthenticatedAdminDemoDataRoute
   AuthenticatedAdminHomepageRoute: typeof AuthenticatedAdminHomepageRoute
-  AuthenticatedAdminImportExportRoute: typeof AuthenticatedAdminImportExportRoute
   AuthenticatedAdminMediaRoute: typeof AuthenticatedAdminMediaRoute
   AuthenticatedAdminMenusRoute: typeof AuthenticatedAdminMenusRoute
   AuthenticatedAdminNotificationsRoute: typeof AuthenticatedAdminNotificationsRoute
@@ -1929,7 +1908,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminCouponsRoute: AuthenticatedAdminCouponsRoute,
   AuthenticatedAdminDemoDataRoute: AuthenticatedAdminDemoDataRoute,
   AuthenticatedAdminHomepageRoute: AuthenticatedAdminHomepageRoute,
-  AuthenticatedAdminImportExportRoute: AuthenticatedAdminImportExportRoute,
   AuthenticatedAdminMediaRoute: AuthenticatedAdminMediaRoute,
   AuthenticatedAdminMenusRoute: AuthenticatedAdminMenusRoute,
   AuthenticatedAdminNotificationsRoute: AuthenticatedAdminNotificationsRoute,
