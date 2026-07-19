@@ -50,9 +50,13 @@ export const Route = createFileRoute("/shops/$slug")({
       { property: "og:title", content: title },
       { property: "og:description", content: desc },
       { property: "og:type", content: "business.business" },
+      { property: "og:url", content: `/shops/${shop.slug}` },
       { name: "twitter:card", content: "summary_large_image" },
     ];
-    if (image) meta.push({ property: "og:image", content: image });
+    if (image) {
+      meta.push({ property: "og:image", content: image });
+      meta.push({ name: "twitter:image", content: image });
+    }
     const jsonLd = {
       "@context": "https://schema.org",
       "@type": "LocalBusiness",
@@ -79,6 +83,7 @@ export const Route = createFileRoute("/shops/$slug")({
     };
     return {
       meta,
+      links: [{ rel: "canonical", href: `/shops/${shop.slug}` }],
       scripts: [
         {
           type: "application/ld+json",

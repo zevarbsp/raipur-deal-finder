@@ -15,6 +15,7 @@ export const Route = createFileRoute("/search")({
   validateSearch: (input) => searchSchema.parse(input),
   head: () => ({
     meta: [
+      { property: "og:url", content: "/search" },
       { title: "Search Raipur Deal — Everything Local" },
       {
         name: "description",

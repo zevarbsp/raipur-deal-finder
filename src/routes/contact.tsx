@@ -5,6 +5,7 @@ import { Mail, MessageCircle } from "lucide-react";
 export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: [
+      { property: "og:url", content: "/contact" },
       { title: "Contact Raipur Deal" },
       { name: "description", content: "Get in touch with the Raipur Deal team." },
     ],

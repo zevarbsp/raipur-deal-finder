@@ -45,6 +45,7 @@ export const Route = createFileRoute("/shops/")({
   },
   head: () => ({
     meta: [
+      { property: "og:url", content: "/shops" },
       { title: "Shops & Businesses in Raipur — Raipur Deal" },
       {
         name: "description",

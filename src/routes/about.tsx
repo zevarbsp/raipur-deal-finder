@@ -4,6 +4,7 @@ import { SiteLayout } from "@/components/layout/SiteLayout";
 export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
+      { property: "og:url", content: "/about" },
       { title: "About Raipur Deal — Built for the City" },
       {
         name: "description",

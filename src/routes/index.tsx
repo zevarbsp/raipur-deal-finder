@@ -61,6 +61,7 @@ export const Route = createFileRoute("/")({
           "Discover verified businesses, best offers and everyday essentials across Raipur.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "/" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [{ rel: "canonical", href: "/" }],
