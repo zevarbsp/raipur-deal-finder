@@ -312,3 +312,214 @@ export const setMerchantVerified = createServerFn({ method: "POST" })
     });
     return { ok: true };
   });
+
+/* ---------------- Homepage sections ---------------- */
+
+export const listHomepageSections = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { data, error } = await context.supabase
+      .from("homepage_sections").select("*")
+      .is("deleted_at", null)
+      .order("position", { ascending: true });
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+const homepageInput = z.object({
+  id: z.string().uuid().optional(),
+  key: z.string().min(1),
+  title: z.string().nullish(),
+  subtitle: z.string().nullish(),
+  layout: z.enum(["hero","grid","carousel","list","banner","cta"]),
+  source: z.enum(["auto","manual","query"]),
+  filters: z.record(z.string(), z.any()).default({}),
+  manual_items: z.array(z.any()).default([]),
+  item_limit: z.number().int().min(1).max(60).default(12),
+  sort_by: z.string().nullish(),
+  position: z.number().int().default(0),
+  enabled: z.boolean().default(true),
+  visible_desktop: z.boolean().default(true),
+  visible_mobile: z.boolean().default(true),
+  background: z.string().nullish(),
+  cta_label: z.string().nullish(),
+  cta_url: z.string().nullish(),
+});
+
+export const upsertHomepageSection = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v) => homepageInput.parse(v))
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { data: row, error } = await context.supabase
+      .from("homepage_sections").upsert(data).select().single();
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: data.id ? "update" : "create",
+      entityType: "homepage_section", entityId: row.id,
+      summary: `Saved homepage section ${data.key}`,
+    });
+    return row;
+  });
+
+export const deleteHomepageSection = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: { id: string }) => v)
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { error } = await context.supabase
+      .from("homepage_sections").update({ deleted_at: new Date().toISOString() }).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: "delete", entityType: "homepage_section", entityId: data.id,
+      summary: `Deleted homepage section ${data.id}`,
+    });
+    return { ok: true };
+  });
+
+export const reorderHomepageSections = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: { order: Array<{ id: string; position: number }> }) => v)
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    for (const it of data.order) {
+      const { error } = await context.supabase
+        .from("homepage_sections").update({ position: it.position }).eq("id", it.id);
+      if (error) throw new Error(error.message);
+    }
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: "update", entityType: "homepage_section",
+      summary: `Reordered ${data.order.length} homepage sections`,
+    });
+    return { ok: true };
+  });
+
+/* ---------------- Menus ---------------- */
+
+export const listMenus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { data, error } = await context.supabase
+      .from("menus").select("*").order("location");
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+const menuInput = z.object({
+  id: z.string().uuid().optional(),
+  location: z.string().min(1),
+  items: z.array(z.any()).default([]),
+});
+
+export const upsertMenu = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v) => menuInput.parse(v))
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { data: row, error } = await context.supabase
+      .from("menus").upsert(data, { onConflict: "location" }).select().single();
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: "update", entityType: "menu", entityId: row.id,
+      summary: `Saved menu ${data.location}`,
+    });
+    return row;
+  });
+
+/* ---------------- Banners ---------------- */
+
+export const listBanners = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { data, error } = await context.supabase
+      .from("banners").select("*")
+      .is("deleted_at", null)
+      .order("placement").order("position");
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+const bannerInput = z.object({
+  id: z.string().uuid().optional(),
+  title: z.string().min(1),
+  subtitle: z.string().nullish(),
+  image_url: z.string().nullish(),
+  cta_label: z.string().nullish(),
+  target_url: z.string().nullish(),
+  placement: z.string().min(1),
+  start_at: z.string().nullish(),
+  end_at: z.string().nullish(),
+  position: z.number().int().default(0),
+  enabled: z.boolean().default(true),
+});
+
+export const upsertBanner = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v) => bannerInput.parse(v))
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { data: row, error } = await context.supabase
+      .from("banners").upsert(data).select().single();
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: data.id ? "update" : "create",
+      entityType: "banner", entityId: row.id,
+      summary: `Saved banner ${data.title}`,
+    });
+    return row;
+  });
+
+export const deleteBanner = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: { id: string }) => v)
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { error } = await context.supabase
+      .from("banners").update({ deleted_at: new Date().toISOString() }).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: "delete", entityType: "banner", entityId: data.id,
+      summary: `Deleted banner ${data.id}`,
+    });
+    return { ok: true };
+  });
+
+/* ---------------- Media library ---------------- */
+
+export const listMediaAssets = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { data, error } = await context.supabase
+      .from("media_assets").select("*")
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+export const deleteMediaAsset = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: { id: string }) => v)
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { error } = await context.supabase
+      .from("media_assets").update({ deleted_at: new Date().toISOString() }).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: "delete", entityType: "media_asset", entityId: data.id,
+      summary: `Deleted media asset ${data.id}`,
+    });
+    return { ok: true };
+  });
