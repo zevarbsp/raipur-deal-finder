@@ -203,6 +203,7 @@ export type Database = {
           facets: Json
           gallery: Json
           id: string
+          is_demo: boolean
           is_featured: boolean
           is_published: boolean
           merchant_id: string
@@ -230,6 +231,7 @@ export type Database = {
           facets?: Json
           gallery?: Json
           id?: string
+          is_demo?: boolean
           is_featured?: boolean
           is_published?: boolean
           merchant_id: string
@@ -257,6 +259,7 @@ export type Database = {
           facets?: Json
           gallery?: Json
           id?: string
+          is_demo?: boolean
           is_featured?: boolean
           is_published?: boolean
           merchant_id?: string
@@ -310,6 +313,7 @@ export type Database = {
           email: string | null
           facets: Json
           id: string
+          is_demo: boolean
           is_published: boolean
           is_verified: boolean
           lat: number | null
@@ -343,6 +347,7 @@ export type Database = {
           email?: string | null
           facets?: Json
           id?: string
+          is_demo?: boolean
           is_published?: boolean
           is_verified?: boolean
           lat?: number | null
@@ -376,6 +381,7 @@ export type Database = {
           email?: string | null
           facets?: Json
           id?: string
+          is_demo?: boolean
           is_published?: boolean
           is_verified?: boolean
           lat?: number | null
