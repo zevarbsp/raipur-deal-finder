@@ -9,8 +9,11 @@ import { DEALS, formatINR, type Deal } from "@/lib/deals";
 
 type Action = "like" | "skip" | "up" | "down";
 
-const SWIPE_THRESHOLD = 110;
+const COMMIT_THRESHOLD = 120;   // px offset that commits a swipe action
+const MIN_INTENT = 40;          // px offset that registers as an intentional swipe
+const VELOCITY_COMMIT = 500;    // px/s velocity that commits regardless of offset
 const STORAGE_KEY = "rd_swipe_prefs_v1";
+const HINT_KEY = "rd:swipe-hint-seen";
 
 function loadPrefs(): Record<string, number> {
   if (typeof window === "undefined") return {};
@@ -37,6 +40,7 @@ export function SwipeDeals() {
   const [queue, setQueue] = useState<Deal[]>(() => DEALS);
   const [index, setIndex] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
+  const [showHint, setShowHint] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const navigate = useNavigate();
 
@@ -44,6 +48,16 @@ export function SwipeDeals() {
     const p = loadPrefs();
     setPrefs(p);
     setQueue(rankDeals(p));
+    try {
+      if (typeof window !== "undefined" && !localStorage.getItem(HINT_KEY)) {
+        setShowHint(true);
+      }
+    } catch { /* ignore */ }
+  }, []);
+
+  const dismissHint = useCallback(() => {
+    setShowHint(false);
+    try { localStorage.setItem(HINT_KEY, "1"); } catch { /* ignore */ }
   }, []);
 
   const showToast = useCallback((msg: string) => {
@@ -63,6 +77,7 @@ export function SwipeDeals() {
   const advance = useCallback(() => setIndex((i) => i + 1), []);
 
   const handleAction = useCallback((deal: Deal, action: Action) => {
+    if (showHint) dismissHint();
     haptic(action === "like" ? 25 : 12);
     if (action === "like") {
       bumpPref(deal.category, 1);
@@ -76,7 +91,7 @@ export function SwipeDeals() {
     } else if (action === "down") {
       navigate({ to: "/shops/$slug", params: { slug: deal.slug } });
     }
-  }, [bumpPref, advance, showToast, navigate]);
+  }, [bumpPref, advance, showToast, navigate, showHint, dismissHint]);
 
   const reset = useCallback(() => {
     setQueue(rankDeals(prefs));
@@ -155,6 +170,20 @@ export function SwipeDeals() {
           <span className="mx-1">·</span>
           Swipe left/right to skip/save
         </p>
+
+        <AnimatePresence>
+          {showHint && !finished && current && (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              className="mt-3 rounded-full bg-foreground/90 px-4 py-1.5 text-[11px] font-semibold text-background shadow-lg"
+              role="status"
+            >
+              Swipe left to skip · Swipe right to add wishlist
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </section>
   );
@@ -174,22 +203,26 @@ function SwipeCard({ deal, onAction }: { deal: Deal; onAction: (a: Action) => vo
     const { offset, velocity } = info;
     const absX = Math.abs(offset.x);
     const absY = Math.abs(offset.y);
+    // Ignore micro-drags — snap back cleanly.
+    if (absX < MIN_INTENT && absY < MIN_INTENT) return;
     if (absX > absY) {
-      if (offset.x > SWIPE_THRESHOLD || velocity.x > 600) return onAction("like");
-      if (offset.x < -SWIPE_THRESHOLD || velocity.x < -600) return onAction("skip");
+      if (offset.x > COMMIT_THRESHOLD || velocity.x > VELOCITY_COMMIT) return onAction("like");
+      if (offset.x < -COMMIT_THRESHOLD || velocity.x < -VELOCITY_COMMIT) return onAction("skip");
     } else {
-      if (offset.y < -SWIPE_THRESHOLD || velocity.y < -600) return onAction("up");
-      if (offset.y > SWIPE_THRESHOLD || velocity.y > 600) return onAction("down");
+      if (offset.y < -COMMIT_THRESHOLD || velocity.y < -VELOCITY_COMMIT) return onAction("up");
+      if (offset.y > COMMIT_THRESHOLD || velocity.y > VELOCITY_COMMIT) return onAction("down");
     }
   };
 
   return (
     <motion.article
-      className="absolute inset-0 touch-none"
+      className="absolute inset-0"
       style={{ x, y, rotate }}
       drag
+      dragDirectionLock
       dragElastic={0.6}
       dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
+      dragTransition={{ bounceStiffness: 300, bounceDamping: 30 }}
       onDragEnd={onDragEnd}
       initial={{ scale: 0.96, opacity: 0 }}
       animate={{ scale: pressed ? 0.97 : 1, opacity: 1 }}
