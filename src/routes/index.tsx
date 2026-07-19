@@ -14,9 +14,9 @@ import { BlurImage } from "@/components/shared/BlurImage";
 import bannerResort640 from "@/assets/banner-resort-640.webp";
 import bannerResort960 from "@/assets/banner-resort-960.webp";
 import bannerResort1200 from "@/assets/banner-resort-1200.webp";
-import heroShop640 from "@/assets/hero-shop-640.webp";
-import heroShop960 from "@/assets/hero-shop-960.webp";
-import heroShop1200 from "@/assets/hero-shop-1200.webp";
+import heroShop640 from "@/assets/hero-shop-640w.webp";
+import heroShop960 from "@/assets/hero-shop-960w.webp";
+import heroShop1200 from "@/assets/hero-shop-1200w.webp";
 
 const BANNER_RESORT_BLUR =
   "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAADQAwCdASoYABAAPu1kqU2ppaQiMAgBMB2JagC06Bt1lJtdmA6DkQAA/rXzOrYWBNLvtdpx1/OAfnDbYe8wgIVdb/tAbfo3QOudRwDKbpjT316VqkYHuNivBDrIdNX3FN/cxigLHB3IFRsAAAA=";
