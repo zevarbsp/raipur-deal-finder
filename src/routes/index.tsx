@@ -10,6 +10,7 @@ import {
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { DEALS, formatINR } from "@/lib/deals";
 import { SwipeDeals } from "@/components/shared/SwipeDeals";
+import { BlurImage } from "@/components/shared/BlurImage";
 import bannerResort640 from "@/assets/banner-resort-640.webp";
 import bannerResort960 from "@/assets/banner-resort-960.webp";
 import bannerResort1200 from "@/assets/banner-resort-1200.webp";
@@ -323,10 +324,16 @@ function Hero() {
             aria-hidden
             className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 sm:block"
           >
-            <img
+            <BlurImage
               src={b.image}
+              srcSet={b.srcSet}
+              sizes="(min-width: 1024px) 600px, 50vw"
+              blur={b.blur}
+              width={b.width}
+              height={b.height}
               alt=""
-              className="h-full w-full object-cover opacity-90 [mask-image:linear-gradient(to_left,black_55%,transparent)]"
+              className="h-full w-full rounded-3xl opacity-90 shadow-2xl [mask-image:linear-gradient(to_left,black_55%,transparent)]"
+              style={{ borderRadius: 24 }}
             />
           </div>
           {/* Mobile image strip */}
@@ -334,10 +341,15 @@ function Hero() {
             aria-hidden
             className="pointer-events-none absolute inset-x-0 bottom-0 h-24 sm:hidden"
           >
-            <img
+            <BlurImage
               src={b.image}
+              srcSet={b.srcSet}
+              sizes="100vw"
+              blur={b.blur}
+              width={b.width}
+              height={b.height}
               alt=""
-              className="h-full w-full object-cover opacity-40 [mask-image:linear-gradient(to_top,black,transparent)]"
+              className="h-full w-full opacity-40 [mask-image:linear-gradient(to_top,black,transparent)]"
             />
           </div>
           <div
