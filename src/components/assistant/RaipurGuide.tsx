@@ -472,6 +472,17 @@ function MessageBubble({
       </div>
     );
   }
+  if (msg.role === "trip") {
+    return (
+      <div className="flex gap-2">
+        <div className="grid size-7 shrink-0 place-items-center rounded-full text-white"
+          style={{ background: "linear-gradient(135deg,#4F46E5,#7C3AED)" }}>
+          <Bot className="size-3.5" />
+        </div>
+        <div className="min-w-0 flex-1"><TripPlanCard plan={msg.plan} /></div>
+      </div>
+    );
+  }
 
   const hasResults =
     msg.reply.merchants.length > 0 ||
