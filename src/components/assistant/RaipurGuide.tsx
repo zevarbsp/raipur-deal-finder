@@ -129,6 +129,28 @@ export function RaipurGuide() {
 
   useEffect(() => setSaved(loadSaved()), []);
 
+  // Allow other parts of the site to open the guide (or jump straight to the
+  // trip planner) via a global CustomEvent. Detail: { trip?: boolean; query?: string }.
+  useEffect(() => {
+    function handler(e: Event) {
+      const detail = (e as CustomEvent<{ trip?: boolean; query?: string }>).detail ?? {};
+      setOpen(true);
+      setMinimized(false);
+      if (detail.trip) {
+        setTripOpen(true);
+        return;
+      }
+      if (detail.query) {
+        // fire after mount so the input/scroll refs exist
+        setTimeout(() => submit(detail.query!), 60);
+      }
+    }
+    window.addEventListener("rd:guide:open", handler as EventListener);
+    return () => window.removeEventListener("rd:guide:open", handler as EventListener);
+    // submit is stable enough for this use — intentionally empty deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     if (open) return;
     const t = setInterval(() => {
