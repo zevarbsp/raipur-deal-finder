@@ -568,10 +568,11 @@ function ProductThumb({ name }: { name: string }) {
 }
 
 function PopularProducts() {
+  const items = useRotated(POPULAR_PRODUCTS, "popular-products");
   return (
     <Section eyebrow="Trending in Raipur" title="Popular Products" cta="Shop all" ctaTo="/marketplace">
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        {POPULAR_PRODUCTS.map((p) => {
+        {items.map((p) => {
           const off = Math.round(((p.mrp - p.price) / p.mrp) * 100);
           return (
             <li
