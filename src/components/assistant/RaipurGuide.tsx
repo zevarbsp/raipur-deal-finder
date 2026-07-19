@@ -6,7 +6,6 @@ import {
   Bot,
   X,
   Send,
-  Sparkles,
   Mic,
   MapPin,
   Star,
@@ -15,6 +14,7 @@ import {
   Navigation,
   ExternalLink,
   BadgeCheck,
+  Minus,
 } from "lucide-react";
 import {
   askRaipurGuide,
@@ -25,21 +25,23 @@ import { cn } from "@/lib/utils";
 
 type ChatMessage =
   | { id: string; role: "assistant"; reply: GuideReply }
-  | { id: string; role: "user"; text: string }
+  | { id: string; role: "user"; text: string; time: string }
   | { id: string; role: "typing" };
 
-const SUGGESTED = [
-  "Best Restaurants",
-  "Hotels Near Me",
-  "Doctors",
-  "Jewellery Shops",
-  "Property",
-  "Jobs",
-  "Offers",
-  "Beauty Salon",
-  "Gym",
-  "Hospital",
+const QUICK_ACTIONS: { label: string; icon: string; query: string }[] = [
+  { label: "Restaurants", icon: "🍽", query: "Best Restaurants" },
+  { label: "Hotels", icon: "🏨", query: "Hotels Near Me" },
+  { label: "Jewellery", icon: "💍", query: "Jewellery Shops" },
+  { label: "Hospitals", icon: "🏥", query: "Hospitals" },
+  { label: "Jobs", icon: "💼", query: "Jobs" },
+  { label: "Property", icon: "🏠", query: "Property" },
+  { label: "Offers", icon: "🎉", query: "Offers" },
+  { label: "Near Me", icon: "📍", query: "Near Me" },
 ];
+
+function nowTime() {
+  return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
 
 const WELCOME: ChatMessage = {
   id: "welcome",
@@ -58,6 +60,7 @@ function newId() {
 
 export function RaipurGuide() {
   const [open, setOpen] = useState(false);
+  const [minimized, setMinimized] = useState(false);
   const [pulse, setPulse] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
@@ -83,15 +86,15 @@ export function RaipurGuide() {
   }, [messages, open]);
 
   useEffect(() => {
-    if (open) setTimeout(() => inputRef.current?.focus(), 200);
-  }, [open]);
+    if (open && !minimized) setTimeout(() => inputRef.current?.focus(), 200);
+  }, [open, minimized]);
 
   async function submit(q: string) {
     const text = q.trim();
     if (!text || sending) return;
     setInput("");
     setSending(true);
-    const userMsg: ChatMessage = { id: newId(), role: "user", text };
+    const userMsg: ChatMessage = { id: newId(), role: "user", text, time: nowTime() };
     const typing: ChatMessage = { id: "typing", role: "typing" };
     setMessages((m) => [...m, userMsg, typing]);
     try {
@@ -160,23 +163,18 @@ export function RaipurGuide() {
             aria-label="Ask Raipur Guide"
             className="group fixed bottom-5 right-5 z-[100] md:bottom-6 md:right-6"
           >
-            <span className="relative flex items-center gap-2 rounded-full bg-foreground/90 py-2 pl-2 pr-3 text-primary-foreground shadow-2xl ring-1 ring-white/20 backdrop-blur-xl md:pr-4">
-              <span
-                className={cn(
-                  "pointer-events-none absolute inset-0 rounded-full",
-                  "shadow-[0_0_40px_10px_hsl(var(--primary)/0.35)]",
-                  pulse && "animate-ping-slow",
-                )}
-                aria-hidden
-              />
-              <span className="relative flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-primary via-accent to-primary text-primary-foreground shadow-inner md:size-16">
-                <Bot className="size-6 md:size-7" strokeWidth={2.4} />
-                <span className="absolute -right-0.5 -top-0.5 flex size-3.5 items-center justify-center rounded-full bg-background">
+            <span className="relative block">
+              {pulse && (
+                <span
+                  className="pointer-events-none absolute inset-0 animate-ping rounded-full bg-emerald-500/40"
+                  aria-hidden
+                />
+              )}
+              <span className="relative flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-[0_10px_30px_-8px_rgba(16,185,129,0.6)] ring-4 ring-white/70 md:size-16 dark:ring-neutral-900/70">
+                <Bot className="size-7 md:size-8" strokeWidth={2.2} />
+                <span className="absolute bottom-0.5 right-0.5 flex size-3.5 items-center justify-center rounded-full bg-white dark:bg-neutral-900">
                   <span className="size-2.5 animate-pulse rounded-full bg-emerald-500" />
                 </span>
-              </span>
-              <span className="relative hidden text-sm font-semibold tracking-tight md:inline">
-                Ask Raipur Guide
               </span>
             </span>
           </motion.button>
@@ -188,110 +186,121 @@ export function RaipurGuide() {
         {open && (
           <motion.div
             key="panel"
-            initial={{ opacity: 0, y: 24, scale: 0.96 }}
+            initial={{ opacity: 0, y: 24, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 24, scale: 0.96 }}
+            exit={{ opacity: 0, y: 24, scale: 0.98 }}
             transition={{ type: "spring", stiffness: 260, damping: 26 }}
             className={cn(
-              "fixed z-[100] flex flex-col overflow-hidden rounded-3xl border border-white/20 bg-background/85 shadow-2xl ring-1 ring-black/5 backdrop-blur-2xl",
-              "inset-x-3 bottom-3 top-16",
-              "md:inset-auto md:bottom-6 md:right-6 md:top-auto md:h-[640px] md:w-[420px]",
+              "fixed z-[100] flex flex-col overflow-hidden border border-black/5 bg-white/95 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.35)] backdrop-blur-xl dark:border-white/10 dark:bg-neutral-900/95",
+              "inset-x-0 bottom-0 top-14 rounded-t-[20px]",
+              minimized
+                ? "md:h-[64px] md:w-[380px]"
+                : "md:h-[620px] md:w-[380px]",
+              "md:inset-auto md:bottom-6 md:right-6 md:top-auto md:rounded-[20px]",
             )}
             role="dialog"
             aria-label="Raipur Guide chat"
           >
             {/* Header */}
-            <div className="flex items-center justify-between gap-3 border-b border-border/60 bg-gradient-to-r from-primary/10 via-accent/10 to-primary/10 px-4 py-3">
+            <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-emerald-600 to-emerald-500 px-4 py-3 text-white">
               <div className="flex items-center gap-3">
-                <div className="relative flex size-10 items-center justify-center rounded-full bg-gradient-to-br from-primary via-accent to-primary text-primary-foreground shadow">
+                <div className="relative flex size-10 items-center justify-center rounded-full bg-white/20 ring-2 ring-white/40 backdrop-blur">
                   <Bot className="size-5" />
-                  <span className="absolute -right-0.5 -top-0.5 flex size-3 items-center justify-center rounded-full bg-background">
-                    <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
-                  </span>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-bold leading-tight text-foreground">
+                  <p className="text-sm font-semibold leading-tight">
                     Raipur Guide
                   </p>
-                  <p className="text-[11px] font-medium leading-tight text-muted-foreground">
-                    Your Smart Local AI Assistant
+                  <p className="flex items-center gap-1 text-[11px] font-medium leading-tight text-white/85">
+                    <span className="size-1.5 animate-pulse rounded-full bg-emerald-300" />
+                    Online
                   </p>
                 </div>
               </div>
-              <button
-                onClick={() => setOpen(false)}
-                aria-label="Close"
-                className="grid size-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                <X className="size-5" />
-              </button>
-            </div>
-
-            {/* Messages */}
-            <div
-              ref={scrollRef}
-              className="flex-1 space-y-3 overflow-y-auto px-3 py-4"
-            >
-              {messages.map((m) => (
-                <MessageBubble key={m.id} msg={m} />
-              ))}
-
-              {messages.length <= 1 && (
-                <div className="pt-2">
-                  <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Try asking
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {SUGGESTED.map((s) => (
-                      <button
-                        key={s}
-                        onClick={() => submit(s)}
-                        className="rounded-full border border-border bg-background/70 px-3 py-1.5 text-xs font-medium text-foreground shadow-sm transition-all hover:border-primary/40 hover:bg-primary/5"
-                      >
-                        {s}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Composer */}
-            <form
-              onSubmit={onSubmit}
-              className="flex items-center gap-2 border-t border-border/60 bg-background/70 px-3 py-3"
-            >
-              <div className="flex flex-1 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 shadow-inner focus-within:border-primary/50">
-                <Sparkles className="size-4 shrink-0 text-primary" />
-                <input
-                  ref={inputRef}
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder="Ask about anything in Raipur..."
-                  className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-                  aria-label="Ask Raipur Guide"
-                />
+              <div className="flex items-center gap-1">
                 <button
-                  type="button"
-                  onClick={startVoice}
-                  aria-label="Voice search"
-                  className={cn(
-                    "grid size-7 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-                    listening && "animate-pulse text-primary",
-                  )}
+                  onClick={() => setMinimized((v) => !v)}
+                  aria-label="Minimize"
+                  className="grid size-8 place-items-center rounded-full text-white/90 transition-colors hover:bg-white/15"
                 >
-                  <Mic className="size-4" />
+                  <Minus className="size-4" />
+                </button>
+                <button
+                  onClick={() => {
+                    setOpen(false);
+                    setMinimized(false);
+                  }}
+                  aria-label="Close"
+                  className="grid size-8 place-items-center rounded-full text-white/90 transition-colors hover:bg-white/15"
+                >
+                  <X className="size-4" />
                 </button>
               </div>
-              <button
-                type="submit"
-                disabled={sending || !input.trim()}
-                aria-label="Send"
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-md transition-transform hover:scale-[1.04] disabled:opacity-50"
-              >
-                <Send className="size-4" />
-              </button>
-            </form>
+            </div>
+
+            {!minimized && (
+              <>
+                {/* Messages */}
+                <div
+                  ref={scrollRef}
+                  className="flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(circle_at_1px_1px,rgba(0,0,0,0.04)_1px,transparent_0)] [background-size:20px_20px] px-3 py-4 dark:bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.04)_1px,transparent_0)]"
+                >
+                  {messages.map((m) => (
+                    <MessageBubble key={m.id} msg={m} />
+                  ))}
+                </div>
+
+                {/* Quick actions */}
+                <div className="no-scrollbar flex gap-2 overflow-x-auto border-t border-black/5 bg-white/60 px-3 py-2 dark:border-white/10 dark:bg-neutral-900/60">
+                  {QUICK_ACTIONS.map((q) => (
+                    <button
+                      key={q.label}
+                      onClick={() => submit(q.query)}
+                      className="flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800 shadow-sm transition-all hover:bg-emerald-100 dark:border-emerald-800/40 dark:bg-emerald-900/30 dark:text-emerald-200 dark:hover:bg-emerald-900/50"
+                    >
+                      <span>{q.icon}</span>
+                      <span>{q.label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Composer */}
+                <form
+                  onSubmit={onSubmit}
+                  className="flex items-center gap-2 border-t border-black/5 bg-white px-3 py-2.5 dark:border-white/10 dark:bg-neutral-900"
+                >
+                  <button
+                    type="button"
+                    onClick={startVoice}
+                    aria-label="Voice search"
+                    className={cn(
+                      "grid size-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-emerald-100 hover:text-emerald-700 dark:hover:bg-emerald-900/40 dark:hover:text-emerald-300",
+                      listening && "animate-pulse bg-emerald-100 text-emerald-700",
+                    )}
+                  >
+                    <Mic className="size-4" />
+                  </button>
+                  <div className="flex flex-1 items-center rounded-full border border-black/10 bg-neutral-100 px-4 py-2 focus-within:border-emerald-500 dark:border-white/10 dark:bg-neutral-800">
+                    <input
+                      ref={inputRef}
+                      value={input}
+                      onChange={(e) => setInput(e.target.value)}
+                      placeholder="Ask anything about Raipur..."
+                      className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                      aria-label="Ask Raipur Guide"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={sending || !input.trim()}
+                    aria-label="Send"
+                    className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-md transition-transform hover:scale-[1.05] disabled:opacity-50"
+                  >
+                    <Send className="size-4" />
+                  </button>
+                </form>
+              </>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
@@ -302,35 +311,41 @@ export function RaipurGuide() {
 function MessageBubble({ msg }: { msg: ChatMessage }) {
   if (msg.role === "user") {
     return (
-      <div className="flex justify-end">
-        <div className="max-w-[80%] rounded-2xl rounded-br-md bg-primary px-4 py-2 text-sm text-primary-foreground shadow-sm">
+      <div className="flex flex-col items-end">
+        <div className="max-w-[80%] rounded-2xl rounded-br-sm bg-gradient-to-br from-emerald-500 to-emerald-600 px-3.5 py-2 text-sm text-white shadow-sm">
           {msg.text}
         </div>
+        <span className="mr-1 mt-1 text-[10px] text-muted-foreground">
+          {msg.time}
+        </span>
       </div>
     );
   }
   if (msg.role === "typing") {
     return (
       <div className="flex items-center gap-2 px-2">
-        <div className="grid size-7 place-items-center rounded-full bg-gradient-to-br from-primary to-accent text-primary-foreground">
+        <div className="grid size-7 place-items-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 text-white">
           <Bot className="size-3.5" />
         </div>
-        <div className="flex items-center gap-1 rounded-2xl bg-muted px-3 py-2">
-          <span className="size-1.5 animate-bounce rounded-full bg-foreground/50 [animation-delay:-0.2s]" />
-          <span className="size-1.5 animate-bounce rounded-full bg-foreground/50 [animation-delay:-0.1s]" />
-          <span className="size-1.5 animate-bounce rounded-full bg-foreground/50" />
+        <div className="flex items-center gap-1 rounded-2xl rounded-tl-sm bg-white px-3 py-2 shadow-sm dark:bg-neutral-800">
+          <span className="size-1.5 animate-bounce rounded-full bg-emerald-500 [animation-delay:-0.2s]" />
+          <span className="size-1.5 animate-bounce rounded-full bg-emerald-500 [animation-delay:-0.1s]" />
+          <span className="size-1.5 animate-bounce rounded-full bg-emerald-500" />
         </div>
       </div>
     );
   }
   return (
     <div className="flex gap-2">
-      <div className="grid size-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary to-accent text-primary-foreground">
+      <div className="grid size-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 text-white">
         <Bot className="size-3.5" />
       </div>
       <div className="min-w-0 flex-1 space-y-2">
-        <div className="rounded-2xl rounded-tl-md bg-muted/80 px-4 py-2 text-sm text-foreground">
+        <div className="inline-block max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3.5 py-2 text-sm text-foreground shadow-sm dark:bg-neutral-800">
           {msg.reply.message}
+          <div className="mt-0.5 text-right text-[10px] text-muted-foreground">
+            {nowTime()}
+          </div>
         </div>
         {msg.reply.merchants.length > 0 && (
           <div className="space-y-2">
@@ -362,7 +377,7 @@ function GuideBusinessCard({ m }: { m: GuideMerchant }) {
     ? `https://wa.me/${waNumber.replace(/[^0-9]/g, "")}`
     : null;
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+    <div className="max-w-[90%] overflow-hidden rounded-2xl rounded-tl-sm border border-black/5 bg-white shadow-sm dark:border-white/10 dark:bg-neutral-800">
       <div className="flex gap-3 p-3">
         <div className="size-16 shrink-0 overflow-hidden rounded-xl bg-muted">
           <img
@@ -380,7 +395,7 @@ function GuideBusinessCard({ m }: { m: GuideMerchant }) {
               {m.name}
             </h4>
             {m.is_verified && (
-              <BadgeCheck className="size-3.5 shrink-0 text-accent" />
+              <BadgeCheck className="size-3.5 shrink-0 text-emerald-600" />
             )}
           </div>
           <p className="mt-0.5 line-clamp-1 text-[11px] uppercase tracking-tight text-muted-foreground">
@@ -389,7 +404,7 @@ function GuideBusinessCard({ m }: { m: GuideMerchant }) {
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
             {m.rating_count > 0 && (
               <span className="inline-flex items-center gap-0.5 font-semibold text-foreground">
-                <Star className="size-3 fill-accent stroke-accent" />
+                <Star className="size-3 fill-amber-500 stroke-amber-500" />
                 {Number(m.rating_avg).toFixed(1)}
               </span>
             )}
@@ -402,11 +417,11 @@ function GuideBusinessCard({ m }: { m: GuideMerchant }) {
           </div>
         </div>
       </div>
-      <div className="flex flex-wrap gap-1 border-t border-border/60 bg-muted/30 px-2 py-2 text-[11px]">
+      <div className="flex flex-wrap gap-1 border-t border-black/5 bg-neutral-50 px-2 py-2 text-[11px] dark:border-white/5 dark:bg-neutral-900/40">
         {m.phone_e164 && (
           <a
             href={`tel:${m.phone_e164}`}
-            className="inline-flex items-center gap-1 rounded-full bg-background px-2.5 py-1 font-medium text-foreground ring-1 ring-border hover:bg-primary/10"
+            className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 font-medium text-foreground ring-1 ring-black/5 hover:bg-emerald-50 dark:bg-neutral-800 dark:ring-white/10"
           >
             <Phone className="size-3" /> Call
           </a>
@@ -416,7 +431,7 @@ function GuideBusinessCard({ m }: { m: GuideMerchant }) {
             href={waUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-full bg-background px-2.5 py-1 font-medium text-emerald-600 ring-1 ring-border hover:bg-emerald-50"
+            className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 font-medium text-emerald-600 ring-1 ring-black/5 hover:bg-emerald-50 dark:bg-neutral-800 dark:ring-white/10"
           >
             <MessageCircle className="size-3" /> WhatsApp
           </a>
@@ -426,7 +441,7 @@ function GuideBusinessCard({ m }: { m: GuideMerchant }) {
             href={mapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-full bg-background px-2.5 py-1 font-medium text-foreground ring-1 ring-border hover:bg-primary/10"
+            className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 font-medium text-foreground ring-1 ring-black/5 hover:bg-emerald-50 dark:bg-neutral-800 dark:ring-white/10"
           >
             <Navigation className="size-3" /> Directions
           </a>
@@ -434,9 +449,9 @@ function GuideBusinessCard({ m }: { m: GuideMerchant }) {
         <Link
           to="/shops/$slug"
           params={{ slug: m.slug }}
-          className="ml-auto inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 font-semibold text-primary-foreground shadow-sm hover:opacity-90"
+          className="ml-auto inline-flex items-center gap-1 rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 px-2.5 py-1 font-semibold text-white shadow-sm hover:opacity-90"
         >
-          Open <ExternalLink className="size-3" />
+          View <ExternalLink className="size-3" />
         </Link>
       </div>
     </div>
