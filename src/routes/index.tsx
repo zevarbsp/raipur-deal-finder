@@ -298,6 +298,14 @@ function Hero() {
             >
               {b.cta} <ChevronRight className="size-4" aria-hidden />
             </Link>
+            {b.ctaSecondary && b.toSecondary && (
+              <Link
+                to={b.toSecondary}
+                className="ml-2 inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/10 px-5 py-2.5 text-sm font-bold text-white backdrop-blur hover:bg-white/20"
+              >
+                {b.ctaSecondary}
+              </Link>
+            )}
           </div>
           {/* Side image */}
           <div
