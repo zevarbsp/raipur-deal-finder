@@ -100,7 +100,7 @@ async function fetchPlaces(destination: string, tripType: TripAnswers["tripType"
     q = q.or(`name.ilike.%${destination}%,address.ilike.%${destination}%`);
   }
   const { data } = await q;
-  const rows = (data ?? []) as Array<Record<string, unknown>>;
+  const rows = (data ?? []) as unknown as Array<Record<string, unknown>>;
   return rows.map((r) => ({
     id: r.id as string, slug: r.slug as string, name: r.name as string,
     category: (r.category as string) ?? "attraction",
