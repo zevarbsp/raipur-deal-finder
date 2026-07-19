@@ -14,11 +14,18 @@ import { BlurImage } from "@/components/shared/BlurImage";
 import bannerResort640 from "@/assets/banner-resort-640.webp";
 import bannerResort960 from "@/assets/banner-resort-960.webp";
 import bannerResort1200 from "@/assets/banner-resort-1200.webp";
+import heroShop640 from "@/assets/hero-shop-640.webp";
+import heroShop960 from "@/assets/hero-shop-960.webp";
+import heroShop1200 from "@/assets/hero-shop-1200.webp";
 
 const BANNER_RESORT_BLUR =
   "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAADQAwCdASoYABAAPu1kqU2ppaQiMAgBMB2JagC06Bt1lJtdmA6DkQAA/rXzOrYWBNLvtdpx1/OAfnDbYe8wgIVdb/tAbfo3QOudRwDKbpjT316VqkYHuNivBDrIdNX3FN/cxigLHB3IFRsAAAA=";
 const BANNER_RESORT_SRCSET =
   `${bannerResort640} 640w, ${bannerResort960} 960w, ${bannerResort1200} 1200w`;
+const HERO_SHOP_BLUR =
+  "data:image/webp;base64,UklGRgIBAABXRUJQVlA4IPYAAAAQBQCdASoYABAAPu1iqU2ppaOiMAgBMB2JbACdMoGv/2R0RFgrS8qSrLp/liPHEJqMAP7UxakrP7AmwYmmwGSv5dj5+jw9jNjIS6f3mXkYSfEJKXxbBk6+ghg9w5QchQcRa1SJMQYWx2McT83NADFejRtDr6JKjVL2yHRCkO7vcwQn9r7Hducl1sXaRLDWMDvVCYBQ4UKdLxuH81i8gxDD83Siy3XfiKARmXvxGdl3TrNwmNtX6CHhzOj+JKDq15VV0QTQ1o//a/b9RTvpVxDoo50o127oH+jb9nYPnfBHd8PAOhakMAvRSzZH4Tt+b/ss26YNgAA=";
+const HERO_SHOP_SRCSET =
+  `${heroShop640} 640w, ${heroShop960} 960w, ${heroShop1200} 1200w`;
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -56,8 +63,12 @@ const BANNERS = [
     ctaSecondary: "Explore Deals",
     toSecondary: "/deals" as const,
     accent: "from-[oklch(0.62_0.19_28)] to-[oklch(0.55_0.17_18)]",
-    image:
-      "https://images.unsplash.com/photo-1604608672516-f1b9b1d1e63a?auto=format&fit=crop&w=900&q=80",
+    image: heroShop1200,
+    srcSet: HERO_SHOP_SRCSET,
+    blur: HERO_SHOP_BLUR,
+    width: 1200,
+    height: 800,
+    fullBg: true,
   },
   {
     eyebrow: "New in Raipur",
@@ -294,6 +305,26 @@ function Hero() {
         <div
           className={`relative overflow-hidden bg-gradient-to-br ${b.accent} p-8 text-white transition-colors duration-700 sm:p-12`}
         >
+          {b.fullBg && (
+            <>
+              <div aria-hidden className="pointer-events-none absolute inset-0">
+                <BlurImage
+                  src={b.image}
+                  srcSet={b.srcSet}
+                  sizes="(min-width: 768px) 900px, 100vw"
+                  blur={b.blur}
+                  width={b.width}
+                  height={b.height}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/60 via-black/35 to-black/20"
+              />
+            </>
+          )}
           <div className="relative z-10 max-w-xl sm:max-w-md md:max-w-lg">
             <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.25em] text-white/70">
               {b.eyebrow}
@@ -320,7 +351,7 @@ function Hero() {
             )}
           </div>
           {/* Side image */}
-          <div
+          {!b.fullBg && <div
             aria-hidden
             className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 sm:block"
           >
@@ -335,9 +366,9 @@ function Hero() {
               className="h-full w-full rounded-3xl opacity-90 shadow-2xl [mask-image:linear-gradient(to_left,black_55%,transparent)]"
               style={{ borderRadius: 24 }}
             />
-          </div>
+          </div>}
           {/* Mobile image strip */}
-          <div
+          {!b.fullBg && <div
             aria-hidden
             className="pointer-events-none absolute inset-x-0 bottom-0 h-24 sm:hidden"
           >
@@ -351,7 +382,7 @@ function Hero() {
               alt=""
               className="h-full w-full opacity-40 [mask-image:linear-gradient(to_top,black,transparent)]"
             />
-          </div>
+          </div>}
           <div
             aria-hidden
             className="pointer-events-none absolute -bottom-16 -right-16 size-64 rounded-full bg-white/10 blur-3xl"
