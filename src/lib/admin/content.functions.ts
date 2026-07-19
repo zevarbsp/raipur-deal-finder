@@ -438,12 +438,13 @@ export const bulkUpdateMerchants = createServerFn({ method: "POST" })
         .from("merchants").select("id, facets").in("id", ids);
       if (rErr) throw new Error(rErr.message);
       for (const row of rows ?? []) {
-        const facets = { ...(row.facets ?? {}), featured: action === "feature" };
+        const existing = (row.facets && typeof row.facets === "object" ? row.facets : {}) as Record<string, unknown>;
+        const facets = { ...existing, featured: action === "feature" };
         const { error } = await context.supabase.from("merchants").update({ facets }).eq("id", row.id);
         if (error) throw new Error(error.message);
       }
     } else {
-      const { error } = await context.supabase.from("merchants").update(patch).in("id", ids);
+      const { error } = await context.supabase.from("merchants").update(patch as any).in("id", ids);
       if (error) throw new Error(error.message);
     }
     await logActivity({
@@ -539,7 +540,7 @@ export const bulkUpdateListings = createServerFn({ method: "POST" })
     else if (action === "feature") patch.is_featured = true;
     else if (action === "unfeature") patch.is_featured = false;
     else if (action === "delete") patch.deleted_at = new Date().toISOString();
-    const { error } = await context.supabase.from("listings").update(patch).in("id", ids);
+    const { error } = await context.supabase.from("listings").update(patch as any).in("id", ids);
     if (error) throw new Error(error.message);
     await logActivity({
       supabase: context.supabase, actorId: context.userId,
