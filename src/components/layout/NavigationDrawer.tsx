@@ -311,6 +311,21 @@ export function NavigationDrawer({
                   </Link>
                 </div>
               )}
+              <Link
+                to="/vendor/onboarding"
+                className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-accent to-accent/80 px-4 py-3 text-background shadow-sm"
+              >
+                <span className="flex items-center gap-2.5">
+                  <span className="grid size-9 place-items-center rounded-xl bg-background/15">
+                    <Store className="size-4" aria-hidden />
+                  </span>
+                  <span className="flex flex-col leading-tight">
+                    <span className="text-sm font-bold">List Your Business</span>
+                    <span className="text-[11px] opacity-90">Free during launch · Reach 100k+ locals</span>
+                  </span>
+                </span>
+                <UserPlus className="size-4 opacity-90" aria-hidden />
+              </Link>
             </div>
 
             {/* Scroll area */}
