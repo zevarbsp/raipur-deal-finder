@@ -219,7 +219,7 @@ Only return JSON, no prose, no markdown fences.`;
     if (!json || typeof json !== "object") return { ok: false as const, reason: "bad_ai_json" };
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const patch: Record<string, unknown> = {
+    const patch = {
       travel_guide_md: typeof json.guide_md === "string" ? json.guide_md : p.travel_guide_md,
       highlights: Array.isArray(json.highlights) ? json.highlights.slice(0, 8).map(String) : p.highlights,
       travel_tips: Array.isArray(json.travel_tips) ? json.travel_tips.slice(0, 8).map(String) : p.travel_tips,
@@ -227,7 +227,7 @@ Only return JSON, no prose, no markdown fences.`;
       faqs: Array.isArray(json.faqs) ? json.faqs.slice(0, 10) : p.faqs,
       itinerary: json.itinerary ?? p.itinerary,
       ai_generated_at: new Date().toISOString(),
-    };
+    } as never;
     const { error: upErr } = await supabaseAdmin.from("places").update(patch).eq("id", p.id);
     if (upErr) return { ok: false as const, reason: "db_write", detail: upErr.message };
     return { ok: true as const, cached: false };
