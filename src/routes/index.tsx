@@ -10,7 +10,14 @@ import {
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { DEALS, formatINR } from "@/lib/deals";
 import { SwipeDeals } from "@/components/shared/SwipeDeals";
-import bannerResort from "@/assets/banner-resort.jpg";
+import bannerResort640 from "@/assets/banner-resort-640.webp";
+import bannerResort960 from "@/assets/banner-resort-960.webp";
+import bannerResort1200 from "@/assets/banner-resort-1200.webp";
+
+const BANNER_RESORT_BLUR =
+  "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAADQAwCdASoYABAAPu1kqU2ppaQiMAgBMB2JagC06Bt1lJtdmA6DkQAA/rXzOrYWBNLvtdpx1/OAfnDbYe8wgIVdb/tAbfo3QOudRwDKbpjT316VqkYHuNivBDrIdNX3FN/cxigLHB3IFRsAAAA=";
+const BANNER_RESORT_SRCSET =
+  `${bannerResort640} 640w, ${bannerResort960} 960w, ${bannerResort1200} 1200w`;
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -58,7 +65,11 @@ const BANNERS = [
     cta: "Explore resorts",
     to: "/directory" as const,
     accent: "from-[oklch(0.42_0.11_240)] to-[oklch(0.32_0.09_250)]",
-    image: bannerResort,
+    image: bannerResort1200,
+    srcSet: BANNER_RESORT_SRCSET,
+    blur: BANNER_RESORT_BLUR,
+    width: 1200,
+    height: 800,
   },
   {
     eyebrow: "For Business",
