@@ -250,7 +250,9 @@ function Home() {
     <SiteLayout>
       <div className="space-y-16 pb-20">
         <Hero />
-        <SwipeDeals />
+        <Suspense fallback={<div className="h-64" aria-hidden />}>
+          <SwipeDeals />
+        </Suspense>
         <QuickCategories />
         <FeaturedCategories />
         <FeaturedBusinesses />
