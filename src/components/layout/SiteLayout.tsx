@@ -3,7 +3,6 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Search,
   Menu,
-  X,
   Heart,
   Bell,
   ShoppingBag,
@@ -14,6 +13,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { RightSidebar } from "@/components/sidebar/RightSidebar";
 import { DIRECTORY_GROUPS } from "@/lib/directory-groups";
+import { NavigationDrawer } from "@/components/layout/NavigationDrawer";
 
 const NAV = [
   { to: "/directory", label: "Directory" },
@@ -46,12 +46,20 @@ export function SiteLayout({ children }: { children: ReactNode }) {
 }
 
 function SiteHeader() {
-  const [open, setOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [dirOpen, setDirOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 md:px-6">
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          aria-label="Open navigation"
+          className="grid size-10 shrink-0 place-items-center rounded-full border border-border bg-card text-foreground hover:border-foreground/20"
+        >
+          <Menu className="size-4" aria-hidden />
+        </button>
         <Link to="/" className="flex items-baseline gap-1 shrink-0">
           <span className="text-lg font-bold tracking-tight">Raipur</span>
           <span className="font-serif italic text-lg text-accent">Deal</span>
@@ -173,49 +181,9 @@ function SiteHeader() {
           >
             Sign in
           </Link>
-          <button
-            type="button"
-            onClick={() => setOpen((o) => !o)}
-            aria-label="Open menu"
-            className="grid size-10 place-items-center rounded-full border border-border bg-card lg:hidden"
-          >
-            {open ? <X className="size-4" /> : <Menu className="size-4" />}
-          </button>
         </div>
       </div>
-      {open && (
-        <div className="border-t border-border bg-background lg:hidden">
-          <nav
-            aria-label="Mobile"
-            className="mx-auto grid max-w-6xl grid-cols-2 gap-1 px-4 py-4"
-          >
-            {NAV.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => setOpen(false)}
-                className="rounded-2xl border border-border bg-card px-4 py-3 text-sm font-semibold text-foreground"
-              >
-                {item.label}
-              </Link>
-            ))}
-            <Link
-              to="/phone-directory"
-              onClick={() => setOpen(false)}
-              className="col-span-2 rounded-2xl border border-border bg-card px-4 py-3 text-sm font-semibold text-foreground"
-            >
-              Phone Directory
-            </Link>
-            <Link
-              to="/auth"
-              onClick={() => setOpen(false)}
-              className="col-span-2 rounded-2xl bg-foreground px-4 py-3 text-center text-sm font-semibold text-background"
-            >
-              Sign in
-            </Link>
-          </nav>
-        </div>
-      )}
+      <NavigationDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
     </header>
   );
 }
