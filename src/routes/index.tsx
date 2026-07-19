@@ -305,6 +305,26 @@ function Hero() {
         <div
           className={`relative overflow-hidden bg-gradient-to-br ${b.accent} p-8 text-white transition-colors duration-700 sm:p-12`}
         >
+          {b.fullBg && (
+            <>
+              <div aria-hidden className="pointer-events-none absolute inset-0">
+                <BlurImage
+                  src={b.image}
+                  srcSet={b.srcSet}
+                  sizes="(min-width: 768px) 900px, 100vw"
+                  blur={b.blur}
+                  width={b.width}
+                  height={b.height}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/60 via-black/35 to-black/20"
+              />
+            </>
+          )}
           <div className="relative z-10 max-w-xl sm:max-w-md md:max-w-lg">
             <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.25em] text-white/70">
               {b.eyebrow}
@@ -331,7 +351,7 @@ function Hero() {
             )}
           </div>
           {/* Side image */}
-          <div
+          {!b.fullBg && <div
             aria-hidden
             className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 sm:block"
           >
@@ -346,9 +366,9 @@ function Hero() {
               className="h-full w-full rounded-3xl opacity-90 shadow-2xl [mask-image:linear-gradient(to_left,black_55%,transparent)]"
               style={{ borderRadius: 24 }}
             />
-          </div>
+          </div>}
           {/* Mobile image strip */}
-          <div
+          {!b.fullBg && <div
             aria-hidden
             className="pointer-events-none absolute inset-x-0 bottom-0 h-24 sm:hidden"
           >
@@ -362,7 +382,7 @@ function Hero() {
               alt=""
               className="h-full w-full opacity-40 [mask-image:linear-gradient(to_top,black,transparent)]"
             />
-          </div>
+          </div>}
           <div
             aria-hidden
             className="pointer-events-none absolute -bottom-16 -right-16 size-64 rounded-full bg-white/10 blur-3xl"
