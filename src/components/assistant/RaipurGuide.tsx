@@ -15,10 +15,17 @@ import {
   ExternalLink,
   BadgeCheck,
   Minus,
+  Clock,
+  Ticket,
+  Users,
+  Baby,
+  Heart,
+  ParkingCircle,
 } from "lucide-react";
 import {
   askRaipurGuide,
   type GuideMerchant,
+  type GuidePlace,
   type GuideReply,
 } from "@/lib/raipur-guide.functions";
 import { cn } from "@/lib/utils";
@@ -29,6 +36,10 @@ type ChatMessage =
   | { id: string; role: "typing" };
 
 const QUICK_ACTIONS: { label: string; icon: string; query: string }[] = [
+  { label: "Places to Visit", icon: "🗺", query: "Best places to visit near Raipur" },
+  { label: "Weekend Trip", icon: "🚗", query: "Weekend trip near Raipur" },
+  { label: "Waterfalls", icon: "💧", query: "Waterfalls near Raipur" },
+  { label: "Temples", icon: "🛕", query: "Famous temples near Raipur" },
   { label: "Restaurants", icon: "🍽", query: "Best Restaurants" },
   { label: "Hotels", icon: "🏨", query: "Hotels Near Me" },
   { label: "Jewellery", icon: "💍", query: "Jewellery Shops" },
@@ -50,7 +61,7 @@ const WELCOME: ChatMessage = {
     kind: "results",
     merchants: [],
     message:
-      "Hi 👋 I'm Raipur Guide. I can help you discover businesses, restaurants, hotels, doctors, jobs, property, offers and everything in Raipur. Ask me anything.",
+      "Hi 👋 I'm Raipur Guide — your smart local travel + business guide. Ask me about places to visit, weekend trips, waterfalls, temples, restaurants, hotels or any business in Raipur.",
   },
 };
 
@@ -354,12 +365,133 @@ function MessageBubble({ msg }: { msg: ChatMessage }) {
             ))}
           </div>
         )}
+        {msg.reply.places && msg.reply.places.length > 0 && (
+          <div className="space-y-2">
+            {msg.reply.places.map((p) => (
+              <GuidePlaceCard key={p.id} p={p} />
+            ))}
+          </div>
+        )}
         {msg.reply.followup && msg.reply.merchants.length > 0 && (
           <p className="pl-1 text-xs italic text-muted-foreground">
             {msg.reply.followup}
           </p>
         )}
+        {msg.reply.followup && msg.reply.places && msg.reply.places.length > 0 && msg.reply.merchants.length === 0 && (
+          <p className="pl-1 text-xs italic text-muted-foreground">
+            {msg.reply.followup}
+          </p>
+        )}
       </div>
+    </div>
+  );
+}
+
+function GuidePlaceCard({ p }: { p: GuidePlace }) {
+  const cover = p.images?.[0] ?? "/placeholder.svg";
+  const mapsUrl =
+    p.google_maps_url ??
+    (p.lat != null && p.lng != null
+      ? `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`
+      : p.address
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address)}`
+        : null);
+  return (
+    <div className="max-w-[92%] overflow-hidden rounded-2xl rounded-tl-sm border border-black/5 bg-white shadow-sm dark:border-white/10 dark:bg-neutral-800">
+      <div className="relative h-28 w-full overflow-hidden bg-muted">
+        <img
+          src={cover}
+          alt={p.name}
+          loading="lazy"
+          className="size-full object-cover"
+        />
+        <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white backdrop-blur">
+          {p.category}
+        </span>
+        {p.distance_km != null && (
+          <span className="absolute right-2 top-2 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-emerald-700 shadow">
+            {Number(p.distance_km)} km
+          </span>
+        )}
+      </div>
+      <div className="space-y-1.5 p-3">
+        <div className="flex items-center justify-between gap-2">
+          <h4 className="truncate text-sm font-bold text-foreground">{p.name}</h4>
+          {p.rating_avg > 0 && (
+            <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-foreground">
+              <Star className="size-3 fill-amber-500 stroke-amber-500" />
+              {Number(p.rating_avg).toFixed(1)}
+            </span>
+          )}
+        </div>
+        {p.description && (
+          <p className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">
+            {p.description}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-muted-foreground">
+          {p.best_time_to_visit && (
+            <span className="inline-flex items-center gap-1">
+              <Clock className="size-3" /> {p.best_time_to_visit}
+            </span>
+          )}
+          {p.entry_fee && (
+            <span className="inline-flex items-center gap-1">
+              <Ticket className="size-3" /> {p.entry_fee}
+            </span>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-1 pt-0.5 text-[10px]">
+          {p.family_friendly && (
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200">
+              <Users className="size-2.5" /> Family
+            </span>
+          )}
+          {p.couple_friendly && (
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-pink-50 px-1.5 py-0.5 text-pink-700 dark:bg-pink-900/30 dark:text-pink-200">
+              <Heart className="size-2.5" /> Couple
+            </span>
+          )}
+          {p.kids_friendly && (
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-50 px-1.5 py-0.5 text-amber-700 dark:bg-amber-900/30 dark:text-amber-200">
+              <Baby className="size-2.5" /> Kids
+            </span>
+          )}
+          {p.parking_available && (
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-blue-50 px-1.5 py-0.5 text-blue-700 dark:bg-blue-900/30 dark:text-blue-200">
+              <ParkingCircle className="size-2.5" /> Parking
+            </span>
+          )}
+        </div>
+        {(p.nearby_hotels.length > 0 || p.nearby_restaurants.length > 0) && (
+          <div className="mt-1 space-y-0.5 border-t border-black/5 pt-1.5 text-[10.5px] text-muted-foreground dark:border-white/5">
+            {p.nearby_hotels.length > 0 && (
+              <p className="truncate"><span className="font-semibold text-foreground">Hotels:</span> {p.nearby_hotels.slice(0, 2).join(", ")}</p>
+            )}
+            {p.nearby_restaurants.length > 0 && (
+              <p className="truncate"><span className="font-semibold text-foreground">Food:</span> {p.nearby_restaurants.slice(0, 2).join(", ")}</p>
+            )}
+          </div>
+        )}
+      </div>
+      {mapsUrl && (
+        <div className="flex gap-1 border-t border-black/5 bg-neutral-50 px-2 py-2 text-[11px] dark:border-white/5 dark:bg-neutral-900/40">
+          <a
+            href={mapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 font-medium text-foreground ring-1 ring-black/5 hover:bg-emerald-50 dark:bg-neutral-800 dark:ring-white/10"
+          >
+            <Navigation className="size-3" /> Directions
+          </a>
+          {p.address && (
+            <span className="inline-flex min-w-0 items-center gap-1 truncate text-muted-foreground">
+              <MapPin className="size-3 shrink-0" />
+              <span className="truncate">{p.address}</span>
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
