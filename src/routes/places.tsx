@@ -4,6 +4,7 @@ import { useSuspenseQuery, useQuery, queryOptions } from "@tanstack/react-query"
 import { MapPin, Star, Clock, Sparkles } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { listPlaces, listPlacesFacets, type PlaceCard } from "@/lib/places.functions";
+import chhattisgarhHero from "@/assets/chhattisgarh-hero.jpg";
 
 const placesQO = queryOptions({
   queryKey: ["places", "all"],
@@ -70,17 +71,15 @@ function PlacesIndex() {
     <AppShell>
       {/* Hero */}
       <section className="relative overflow-hidden">
-        {hero?.cover_image || hero?.images?.[0] ? (
-          <img
-            src={hero.cover_image || hero.images[0]}
-            alt={hero.name}
-            loading="eager"
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600" />
-        )}
-        <div className="absolute inset-0 bg-black/55" />
+        <img
+          src={chhattisgarhHero}
+          alt="Chitrakote Falls, Chhattisgarh — one of India's widest waterfalls"
+          loading="eager"
+          width={1600}
+          height={912}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/50 to-black/70" />
         <div className="relative px-5 pb-10 pt-14 text-white">
           <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[11px] font-medium backdrop-blur">
             <Sparkles className="h-3.5 w-3.5" /> Your Raipur travel guide
