@@ -65,13 +65,26 @@ export function useSessionUser(): SessionState {
     };
   }, []);
 
+  const isAdmin = roles.some((r) =>
+    [
+      "super_admin",
+      "city_admin",
+      "moderator",
+      "content_manager",
+      "marketing_manager",
+      "seo_manager",
+      "vendor_manager",
+      "support",
+    ].includes(r),
+  );
+  const isVendor = roles.some((r) => r === "vendor_owner" || r === "vendor_staff");
   return {
     loading,
     user,
     profile,
     roles,
-    isVendor: roles.includes("vendor"),
-    isAdmin: roles.includes("admin"),
+    isVendor,
+    isAdmin,
     signOut: async () => {
       await supabase.auth.signOut();
     },
