@@ -58,6 +58,7 @@ import { Route as AuthenticatedVendorShopsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedVendorOnboardingRouteImport } from './routes/_authenticated/vendor.onboarding'
 import { Route as AuthenticatedShopsNewRouteImport } from './routes/_authenticated/shops.new'
 import { Route as AuthenticatedAdminWidgetsRouteImport } from './routes/_authenticated/admin.widgets'
+import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin/settings'
 import { Route as AuthenticatedAdminApplicationsRouteImport } from './routes/_authenticated/admin.applications'
 import { Route as AuthenticatedAdminActivityRouteImport } from './routes/_authenticated/admin/activity'
 import { Route as AuthenticatedAccountWishlistRouteImport } from './routes/_authenticated/account.wishlist'
@@ -316,6 +317,12 @@ const AuthenticatedAdminWidgetsRoute =
     path: '/admin/widgets',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminSettingsRoute =
+  AuthenticatedAdminSettingsRouteImport.update({
+    id: '/admin/settings',
+    path: '/admin/settings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminApplicationsRoute =
   AuthenticatedAdminApplicationsRouteImport.update({
     id: '/admin/applications',
@@ -421,6 +428,7 @@ export interface FileRoutesByFullPath {
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRouteWithChildren
+  '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/widgets': typeof AuthenticatedAdminWidgetsRoute
   '/shops/new': typeof AuthenticatedShopsNewRoute
   '/vendor/onboarding': typeof AuthenticatedVendorOnboardingRoute
@@ -479,6 +487,7 @@ export interface FileRoutesByTo {
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRouteWithChildren
+  '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/widgets': typeof AuthenticatedAdminWidgetsRoute
   '/shops/new': typeof AuthenticatedShopsNewRoute
   '/vendor/onboarding': typeof AuthenticatedVendorOnboardingRoute
@@ -540,6 +549,7 @@ export interface FileRoutesById {
   '/_authenticated/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/_authenticated/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/_authenticated/admin/applications': typeof AuthenticatedAdminApplicationsRouteWithChildren
+  '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/widgets': typeof AuthenticatedAdminWidgetsRoute
   '/_authenticated/shops/new': typeof AuthenticatedShopsNewRoute
   '/_authenticated/vendor/onboarding': typeof AuthenticatedVendorOnboardingRoute
@@ -601,6 +611,7 @@ export interface FileRouteTypes {
     | '/account/wishlist'
     | '/admin/activity'
     | '/admin/applications'
+    | '/admin/settings'
     | '/admin/widgets'
     | '/shops/new'
     | '/vendor/onboarding'
@@ -659,6 +670,7 @@ export interface FileRouteTypes {
     | '/account/wishlist'
     | '/admin/activity'
     | '/admin/applications'
+    | '/admin/settings'
     | '/admin/widgets'
     | '/shops/new'
     | '/vendor/onboarding'
@@ -719,6 +731,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account/wishlist'
     | '/_authenticated/admin/activity'
     | '/_authenticated/admin/applications'
+    | '/_authenticated/admin/settings'
     | '/_authenticated/admin/widgets'
     | '/_authenticated/shops/new'
     | '/_authenticated/vendor/onboarding'
@@ -1105,6 +1118,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminWidgetsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/settings': {
+      id: '/_authenticated/admin/settings'
+      path: '/admin/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AuthenticatedAdminSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/applications': {
       id: '/_authenticated/admin/applications'
       path: '/admin/applications'
@@ -1241,6 +1261,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedVendorRoute: typeof AuthenticatedVendorRouteWithChildren
   AuthenticatedAdminActivityRoute: typeof AuthenticatedAdminActivityRoute
   AuthenticatedAdminApplicationsRoute: typeof AuthenticatedAdminApplicationsRouteWithChildren
+  AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
   AuthenticatedAdminWidgetsRoute: typeof AuthenticatedAdminWidgetsRoute
   AuthenticatedShopsNewRoute: typeof AuthenticatedShopsNewRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
@@ -1253,6 +1274,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminActivityRoute: AuthenticatedAdminActivityRoute,
   AuthenticatedAdminApplicationsRoute:
     AuthenticatedAdminApplicationsRouteWithChildren,
+  AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
   AuthenticatedAdminWidgetsRoute: AuthenticatedAdminWidgetsRoute,
   AuthenticatedShopsNewRoute: AuthenticatedShopsNewRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
