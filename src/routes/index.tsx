@@ -26,6 +26,10 @@ import bannerResort1200 from "@/assets/banner-resort-1200.webp";
 import heroShop640 from "@/assets/hero-shop-640w.webp";
 import heroShop960 from "@/assets/hero-shop-960w.webp";
 import heroShop1200 from "@/assets/hero-shop-1200w.webp";
+import heroVendor640 from "@/assets/hero-vendor-640w.webp";
+import heroVendor960 from "@/assets/hero-vendor-960w.webp";
+import heroVendor1200 from "@/assets/hero-vendor-1200w.webp";
+import { AnimatePresence, motion, wrap } from "framer-motion";
 
 const BANNER_RESORT_BLUR =
   "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAADQAwCdASoYABAAPu1kqU2ppaQiMAgBMB2JagC06Bt1lJtdmA6DkQAA/rXzOrYWBNLvtdpx1/OAfnDbYe8wgIVdb/tAbfo3QOudRwDKbpjT316VqkYHuNivBDrIdNX3FN/cxigLHB3IFRsAAAA=";
@@ -35,6 +39,10 @@ const HERO_SHOP_BLUR =
   "data:image/webp;base64,UklGRgIBAABXRUJQVlA4IPYAAAAQBQCdASoYABAAPu1iqU2ppaOiMAgBMB2JbACdMoGv/2R0RFgrS8qSrLp/liPHEJqMAP7UxakrP7AmwYmmwGSv5dj5+jw9jNjIS6f3mXkYSfEJKXxbBk6+ghg9w5QchQcRa1SJMQYWx2McT83NADFejRtDr6JKjVL2yHRCkO7vcwQn9r7Hducl1sXaRLDWMDvVCYBQ4UKdLxuH81i8gxDD83Siy3XfiKARmXvxGdl3TrNwmNtX6CHhzOj+JKDq15VV0QTQ1o//a/b9RTvpVxDoo50o127oH+jb9nYPnfBHd8PAOhakMAvRSzZH4Tt+b/ss26YNgAA=";
 const HERO_SHOP_SRCSET =
   `${heroShop640} 640w, ${heroShop960} 960w, ${heroShop1200} 1200w`;
+const HERO_VENDOR_BLUR =
+  "data:image/webp;base64,UklGRkAAAABXRUJQVlA4IDQAAADwAQCdASoIAAYAAUAmJZQCdAEO/gjJgAD+7aG4/xUpUlBQMj2wZjLLdN0hj9O77TeAAA==";
+const HERO_VENDOR_SRCSET =
+  `${heroVendor640} 640w, ${heroVendor960} 960w, ${heroVendor1200} 1200w`;
 
 export const Route = createFileRoute("/")({
   head: () => ({
