@@ -957,3 +957,230 @@ export const deleteNotification = createServerFn({ method: "POST" })
     });
     return { ok: true };
   });
+
+/* ---------------- AI Prompts ---------------- */
+
+export const listAiPrompts = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { data, error } = await context.supabase
+      .from("ai_prompts")
+      .select("id, key, version, content, notes, active, created_at")
+      .order("key", { ascending: true })
+      .order("version", { ascending: false })
+      .limit(1000);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+const aiPromptInput = z.object({
+  id: z.string().uuid().optional(),
+  key: z.string().min(1),
+  version: z.number().int().positive().default(1),
+  content: z.string().min(1),
+  notes: z.string().nullish(),
+  active: z.boolean().default(false),
+});
+
+export const upsertAiPrompt = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v) => aiPromptInput.parse(v))
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const payload: any = { ...data, created_by: context.userId };
+    const { data: row, error } = await context.supabase
+      .from("ai_prompts").upsert(payload).select().single();
+    if (error) throw new Error(error.message);
+    if (data.active) {
+      await context.supabase.from("ai_prompts")
+        .update({ active: false }).eq("key", data.key).neq("id", row.id);
+    }
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: data.id ? "update" : "create",
+      entityType: "ai_prompt", entityId: row.id,
+      summary: `Saved prompt ${data.key} v${data.version}`,
+    });
+    return row;
+  });
+
+export const deleteAiPrompt = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: { id: string }) => v)
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { error } = await context.supabase.from("ai_prompts").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: "delete", entityType: "ai_prompt", entityId: data.id,
+      summary: `Deleted prompt ${data.id}`,
+    });
+    return { ok: true };
+  });
+
+export const listAiConversationLogs = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { data, error } = await context.supabase
+      .from("ai_conversation_logs")
+      .select("id, session_id, user_id, mode, query, response, tokens_in, tokens_out, latency_ms, created_at")
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+/* ---------------- Search Manager ---------------- */
+
+export const listSynonyms = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { data, error } = await context.supabase
+      .from("search_synonyms").select("*").order("term").limit(1000);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+const synonymInput = z.object({
+  id: z.string().uuid().optional(),
+  term: z.string().min(1).transform((s) => s.toLowerCase().trim()),
+  synonyms: z.array(z.string()).default([]),
+});
+
+export const upsertSynonym = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v) => synonymInput.parse(v))
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { data: row, error } = await context.supabase
+      .from("search_synonyms").upsert(data).select().single();
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: data.id ? "update" : "create",
+      entityType: "search_synonym", entityId: row.id,
+      summary: `Saved synonym ${data.term}`,
+    });
+    return row;
+  });
+
+export const deleteSynonym = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: { id: string }) => v)
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { error } = await context.supabase.from("search_synonyms").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: "delete", entityType: "search_synonym", entityId: data.id,
+    });
+    return { ok: true };
+  });
+
+export const listBlockedTerms = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { data, error } = await context.supabase
+      .from("search_blocked_terms").select("*").order("term").limit(1000);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+export const addBlockedTerm = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: { term: string }) => z.object({ term: z.string().min(1) }).parse(v))
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const term = data.term.toLowerCase().trim();
+    const { data: row, error } = await context.supabase
+      .from("search_blocked_terms").insert({ term }).select().single();
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: "create", entityType: "search_blocked_term", entityId: row.id,
+      summary: `Blocked term "${term}"`,
+    });
+    return row;
+  });
+
+export const deleteBlockedTerm = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: { id: string }) => v)
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { error } = await context.supabase.from("search_blocked_terms").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: "delete", entityType: "search_blocked_term", entityId: data.id,
+    });
+    return { ok: true };
+  });
+
+export const listPopularSearches = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { data, error } = await context.supabase
+      .from("popular_searches").select("*")
+      .order("hits", { ascending: false }).limit(200);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+/* ---------------- SEO / Redirects ---------------- */
+
+export const listRedirects = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { data, error } = await context.supabase
+      .from("redirects").select("*").order("from_path").limit(1000);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+const redirectInput = z.object({
+  id: z.string().uuid().optional(),
+  from_path: z.string().min(1).regex(/^\//, "must start with /"),
+  to_path: z.string().min(1),
+  status_code: z.number().int().default(301),
+  enabled: z.boolean().default(true),
+});
+
+export const upsertRedirect = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v) => redirectInput.parse(v))
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { data: row, error } = await context.supabase
+      .from("redirects").upsert(data).select().single();
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: data.id ? "update" : "create",
+      entityType: "redirect", entityId: row.id,
+      summary: `Redirect ${data.from_path} → ${data.to_path}`,
+    });
+    return row;
+  });
+
+export const deleteRedirect = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: { id: string }) => v)
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { error } = await context.supabase.from("redirects").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    await logActivity({
+      supabase: context.supabase, actorId: context.userId,
+      action: "delete", entityType: "redirect", entityId: data.id,
+    });
+    return { ok: true };
+  });
