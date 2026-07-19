@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
-  Search, MapPin, ChevronRight, Star, ShieldCheck, Phone,
+  Search, ChevronRight, Star, ShieldCheck, Phone,
   MessageCircle, Clock, Heart, ShoppingBag, Eye, Briefcase,
   Calendar, ArrowRight, Sparkles, Flame, TicketPercent, Timer,
   Smartphone, Apple, PlayCircle, Utensils, Home as HomeIcon,
@@ -407,15 +407,8 @@ function Hero() {
 
   return (
     <section className="px-4 pt-4 md:px-6 md:pt-6">
-      {/* Location + search */}
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <button
-          type="button"
-          className="flex items-center gap-2 self-start rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground hover:border-foreground/20"
-        >
-          <MapPin className="size-3.5 text-accent" aria-hidden />
-          Deliver to <span className="text-muted-foreground">Raipur, 492001</span>
-        </button>
+      {/* Search */}
+      <div className="mb-4">
         <HomeSearchBar />
       </div>
 
