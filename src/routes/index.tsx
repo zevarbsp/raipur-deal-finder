@@ -12,6 +12,7 @@ import { DEALS, formatINR } from "@/lib/deals";
 import { SwipeDeals } from "@/components/shared/SwipeDeals";
 import { BlurImage } from "@/components/shared/BlurImage";
 import { RotatingMerchants } from "@/components/home/RotatingMerchants";
+import { HomeSearchBar } from "@/components/home/HomeSearchBar";
 import { useRotationWindow } from "@/hooks/use-rotation-window";
 import { rotate } from "@/lib/rotation";
 
@@ -395,21 +396,7 @@ function Hero() {
           <MapPin className="size-3.5 text-accent" aria-hidden />
           Deliver to <span className="text-muted-foreground">Raipur, 492001</span>
         </button>
-        <label className="relative flex-1">
-          <span className="sr-only">Search Raipur Deal</span>
-          <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <input
-            type="search"
-            placeholder="Search shops, products, services, restaurants…"
-            className="w-full rounded-2xl border border-border bg-card py-3 pl-11 pr-28 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-          />
-          <Link
-            to="/search"
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-xl bg-foreground px-4 py-2 text-xs font-bold uppercase tracking-wide text-background"
-          >
-            Search
-          </Link>
-        </label>
+        <HomeSearchBar />
       </div>
 
       {/* Standardized banner — fixed aspect ratio for zero CLS. */}
