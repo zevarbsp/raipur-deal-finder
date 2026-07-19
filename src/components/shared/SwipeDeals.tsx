@@ -161,6 +161,7 @@ export function SwipeDeals() {
 }
 
 function SwipeCard({ deal, onAction }: { deal: Deal; onAction: (a: Action) => void }) {
+  const [pressed, setPressed] = useState(false);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const rotate = useTransform(x, [-220, 0, 220], [-18, 0, 18]);
@@ -191,12 +192,22 @@ function SwipeCard({ deal, onAction }: { deal: Deal; onAction: (a: Action) => vo
       dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
       onDragEnd={onDragEnd}
       initial={{ scale: 0.96, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
+      animate={{ scale: pressed ? 0.97 : 1, opacity: 1 }}
       exit={{ x: 400, opacity: 0, transition: { duration: 0.25 } }}
-      transition={{ type: "spring", stiffness: 260, damping: 24 }}
-      whileTap={{ scale: 0.98 }}
+      transition={{ type: "spring", stiffness: 400, damping: 30, mass: 0.4 }}
+      onPointerDown={() => { setPressed(true); haptic(8); }}
+      onPointerUp={() => setPressed(false)}
+      onPointerCancel={() => setPressed(false)}
+      onPointerLeave={() => setPressed(false)}
     >
       <CardBody deal={deal}>
+        {/* Featherlight press feedback — soft sheen + subtle inner ring */}
+        <motion.div
+          initial={false}
+          animate={{ opacity: pressed ? 1 : 0 }}
+          transition={{ duration: 0.15, ease: "easeOut" }}
+          className="pointer-events-none absolute inset-0 rounded-[28px] bg-gradient-to-br from-white/[0.08] via-white/[0.03] to-transparent ring-1 ring-inset ring-white/20"
+        />
         <motion.div
           style={{ opacity: likeOpacity }}
           className="absolute left-5 top-5 rotate-[-14deg] rounded-2xl border-2 border-emerald-400 bg-emerald-400/20 px-3 py-1 text-sm font-black uppercase tracking-widest text-emerald-300 backdrop-blur"
