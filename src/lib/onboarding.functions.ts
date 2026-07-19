@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 import {
   DEFAULT_CITY,
   STEP_KEYS,
@@ -414,18 +416,9 @@ export const listMyDocuments = createServerFn({ method: "GET" })
 // Admin: applications queue + approve/reject
 // ---------------------------------------------------------------------------
 
-type AuthedSupabase = Parameters<
-  Parameters<typeof createServerFn>[0] extends never ? never : never
-> extends never
-  ? never
-  : never;
+type AuthedSupabase = SupabaseClient<Database>;
 
-// Narrow helper: we only call `.rpc()` here, so accept anything that satisfies that shape.
-type RpcCapable = {
-  rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown }>;
-};
-
-async function requireAdmin(supabase: RpcCapable, userId: string) {
+async function requireAdmin(supabase: AuthedSupabase, userId: string) {
   const [{ data: a }, { data: b }] = await Promise.all([
     supabase.rpc("has_role", { _user_id: userId, _role: "super_admin" }),
     supabase.rpc("has_role", { _user_id: userId, _role: "city_admin" }),
