@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as RestaurantsRouteImport } from './routes/restaurants'
@@ -62,6 +63,11 @@ import { Route as AuthenticatedAdminApplicationsIdRouteImport } from './routes/_
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ServicesRoute = ServicesRouteImport.update({
@@ -336,6 +342,7 @@ export interface FileRoutesByFullPath {
   '/restaurants': typeof RestaurantsRoute
   '/search': typeof SearchRoute
   '/services': typeof ServicesRouteWithChildren
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRouteWithChildren
   '/profile': typeof AuthenticatedProfileRoute
@@ -386,6 +393,7 @@ export interface FileRoutesByTo {
   '/restaurants': typeof RestaurantsRoute
   '/search': typeof SearchRoute
   '/services': typeof ServicesRouteWithChildren
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/vendor': typeof AuthenticatedVendorRouteWithChildren
@@ -437,6 +445,7 @@ export interface FileRoutesById {
   '/restaurants': typeof RestaurantsRoute
   '/search': typeof SearchRoute
   '/services': typeof ServicesRouteWithChildren
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/_authenticated/account': typeof AuthenticatedAccountRouteWithChildren
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
@@ -489,6 +498,7 @@ export interface FileRouteTypes {
     | '/restaurants'
     | '/search'
     | '/services'
+    | '/sitemap.xml'
     | '/terms'
     | '/account'
     | '/profile'
@@ -539,6 +549,7 @@ export interface FileRouteTypes {
     | '/restaurants'
     | '/search'
     | '/services'
+    | '/sitemap.xml'
     | '/terms'
     | '/profile'
     | '/vendor'
@@ -589,6 +600,7 @@ export interface FileRouteTypes {
     | '/restaurants'
     | '/search'
     | '/services'
+    | '/sitemap.xml'
     | '/terms'
     | '/_authenticated/account'
     | '/_authenticated/profile'
@@ -641,6 +653,7 @@ export interface RootRouteChildren {
   RestaurantsRoute: typeof RestaurantsRoute
   SearchRoute: typeof SearchRoute
   ServicesRoute: typeof ServicesRouteWithChildren
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   ShopsSlugRoute: typeof ShopsSlugRoute
   ShopsIndexRoute: typeof ShopsIndexRoute
@@ -653,6 +666,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/services': {
@@ -1212,6 +1232,7 @@ const rootRouteChildren: RootRouteChildren = {
   RestaurantsRoute: RestaurantsRoute,
   SearchRoute: SearchRoute,
   ServicesRoute: ServicesRouteWithChildren,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   ShopsSlugRoute: ShopsSlugRoute,
   ShopsIndexRoute: ShopsIndexRoute,
