@@ -91,11 +91,13 @@ function AiGuidePage() {
         </Button>
       </div>
 
-      <PanelCard title="Prompt versions" className="mb-6">
-        <DataTable data={prompts.data ?? []} columns={promptCols} loading={prompts.isLoading}
-          searchPlaceholder="Search prompts…" onRowClick={(row: any) => setEditing({ ...row })}
-          getRowId={(r: any) => r.id} />
-      </PanelCard>
+      <div className="mb-6">
+        <PanelCard title="Prompt versions">
+          <DataTable data={prompts.data ?? []} columns={promptCols} loading={prompts.isLoading}
+            searchPlaceholder="Search prompts…" onRowClick={(row: any) => setEditing({ ...row })}
+            getRowId={(r: any) => r.id} />
+        </PanelCard>
+      </div>
 
       <PanelCard title="Recent conversations">
         <DataTable data={logs.data ?? []} columns={logCols} loading={logs.isLoading}
