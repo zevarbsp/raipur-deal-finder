@@ -14,6 +14,9 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
+import { LocationProvider } from "@/hooks/use-location";
+import { LocationPermissionModal } from "@/components/location/LocationPermissionModal";
+import { LocationPicker } from "@/components/location/LocationPicker";
 
 function NotFoundComponent() {
   return (
@@ -147,9 +150,13 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthSync />
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
-      <Toaster />
+      <LocationProvider>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+        <LocationPermissionModal />
+        <LocationPicker />
+        <Toaster />
+      </LocationProvider>
     </QueryClientProvider>
   );
 }

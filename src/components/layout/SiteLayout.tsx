@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { RightSidebar } from "@/components/sidebar/RightSidebar";
 import { DIRECTORY_GROUPS } from "@/lib/directory-groups";
 import { NavigationDrawer } from "@/components/layout/NavigationDrawer";
+import { LocationPill } from "@/components/location/LocationPill";
 
 const NAV = [
   { to: "/directory", label: "Directory" },
@@ -65,6 +66,7 @@ function SiteHeader({ onOpenDrawer }: { onOpenDrawer: () => void }) {
           <span className="text-lg font-bold tracking-tight">Raipur</span>
           <span className="font-serif italic text-lg text-accent">Deal</span>
         </Link>
+        <LocationPill />
         <nav className="hidden flex-1 items-center gap-1 lg:flex" aria-label="Primary">
           {NAV.map((item) => {
             const active = pathname.startsWith(item.to);
