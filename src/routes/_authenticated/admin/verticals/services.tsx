@@ -1,12 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AdminShell } from "@/components/admin/AdminShell";
-import { AdminPlaceholder } from "@/components/admin/KpiCard";
+import { VerticalMerchantsAdmin } from "@/components/admin/VerticalMerchantsAdmin";
+
+const TITLE = "Services";
 
 export const Route = createFileRoute("/_authenticated/admin/verticals/services")({
-  head: () => ({ meta: [{ title: "Services — Admin" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: TITLE + " — Admin" }, { name: "robots", content: "noindex" }] }),
   component: () => (
-    <AdminShell title="Services">
-      <AdminPlaceholder title="Services" description="Vertical-specific facets and listing management." />
+    <AdminShell title={TITLE}>
+      <div className="mb-4">
+        <h1 className="text-2xl font-semibold tracking-tight">{TITLE}</h1>
+        <p className="text-sm text-muted-foreground">Manage every services merchant: bulk approve, reject, verify, feature, delete, export CSV.</p>
+      </div>
+      <VerticalMerchantsAdmin vertical="services" detailPathBase="/services" />
     </AdminShell>
   ),
 });
