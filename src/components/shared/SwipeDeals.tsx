@@ -2,12 +2,12 @@ import { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import { motion, AnimatePresence, useMotionValue, useTransform, type PanInfo } from "framer-motion";
 import {
   Heart, X, MapPin, Phone, MessageCircle, Star, ShieldCheck,
-  Clock, Sparkles, RefreshCw, ArrowUp, ArrowDown, Lock,
+  Clock, Sparkles, RefreshCw, Lock,
 } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { DEALS, formatINR, type Deal } from "@/lib/deals";
 
-type Action = "like" | "skip" | "up" | "down";
+type Action = "like" | "skip";
 
 const COMMIT_THRESHOLD = 120;   // px offset that commits a swipe action
 const MIN_INTENT = 40;          // px offset that registers as an intentional swipe
@@ -223,16 +223,9 @@ function SwipeCard({ deal, onAction, unlocked, onUnlock }: {
     if (!unlocked) return;
     const { offset, velocity } = info;
     const absX = Math.abs(offset.x);
-    const absY = Math.abs(offset.y);
-    // Ignore micro-drags — snap back cleanly.
-    if (absX < MIN_INTENT && absY < MIN_INTENT) return;
-    if (absX > absY) {
-      if (offset.x > COMMIT_THRESHOLD || velocity.x > VELOCITY_COMMIT) return onAction("like");
-      if (offset.x < -COMMIT_THRESHOLD || velocity.x < -VELOCITY_COMMIT) return onAction("skip");
-    } else {
-      if (offset.y < -COMMIT_THRESHOLD || velocity.y < -VELOCITY_COMMIT) return onAction("up");
-      if (offset.y > COMMIT_THRESHOLD || velocity.y > VELOCITY_COMMIT) return onAction("down");
-    }
+    if (absX < MIN_INTENT) return;
+    if (offset.x > COMMIT_THRESHOLD || velocity.x > VELOCITY_COMMIT) return onAction("like");
+    if (offset.x < -COMMIT_THRESHOLD || velocity.x < -VELOCITY_COMMIT) return onAction("skip");
   };
 
   return (
