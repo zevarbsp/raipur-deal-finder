@@ -262,7 +262,7 @@ function Home() {
           mode="trending"
           eyebrow="Loved this week"
           title="Trending Businesses"
-          limit={8}
+          limit={4}
         />
         <PopularProducts />
         <PopularServices />
