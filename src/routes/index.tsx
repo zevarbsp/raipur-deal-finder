@@ -274,7 +274,7 @@ function Home() {
           mode="recent"
           eyebrow="Fresh on Raipur Deal"
           title="Recently Added Businesses"
-          limit={8}
+          limit={4}
         />
         <Events />
         <Offers />
