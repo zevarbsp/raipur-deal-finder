@@ -2,7 +2,7 @@ import { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import { motion, AnimatePresence, useMotionValue, useTransform, type PanInfo } from "framer-motion";
 import {
   Heart, X, MapPin, Phone, MessageCircle, Star, ShieldCheck,
-  Clock, Sparkles, RefreshCw, Lock,
+  Clock, Sparkles, RefreshCw,
 } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { DEALS, formatINR, type Deal } from "@/lib/deals";
@@ -14,7 +14,6 @@ const MIN_INTENT = 40;          // px offset that registers as an intentional sw
 const VELOCITY_COMMIT = 500;    // px/s velocity that commits regardless of offset
 const STORAGE_KEY = "rd_swipe_prefs_v1";
 const HINT_KEY = "rd:swipe-hint-seen";
-const UNLOCK_KEY = "rd:swipe-unlocked";
 
 function loadPrefs(): Record<string, number> {
   if (typeof window === "undefined") return {};
@@ -42,7 +41,6 @@ export function SwipeDeals() {
   const [index, setIndex] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [showHint, setShowHint] = useState(false);
-  const [unlocked, setUnlocked] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const navigate = useNavigate();
 
@@ -55,17 +53,6 @@ export function SwipeDeals() {
         setShowHint(true);
       }
     } catch { /* ignore */ }
-    try {
-      if (typeof window !== "undefined" && localStorage.getItem(UNLOCK_KEY)) {
-        setUnlocked(true);
-      }
-    } catch { /* ignore */ }
-  }, []);
-
-  const unlock = useCallback(() => {
-    setUnlocked(true);
-    try { localStorage.setItem(UNLOCK_KEY, "1"); } catch { /* ignore */ }
-    haptic(20);
   }, []);
 
   const dismissHint = useCallback(() => {
@@ -150,8 +137,6 @@ export function SwipeDeals() {
                       key={deal.slug + index}
                       deal={deal}
                       onAction={(a) => handleAction(deal, a)}
-                      unlocked={unlocked}
-                      onUnlock={unlock}
                     />
                   ) : (
                     <BackgroundCard key={deal.slug + index + i} deal={deal} depth={i} />
