@@ -14,6 +14,7 @@ const MIN_INTENT = 40;          // px offset that registers as an intentional sw
 const VELOCITY_COMMIT = 500;    // px/s velocity that commits regardless of offset
 const STORAGE_KEY = "rd_swipe_prefs_v1";
 const HINT_KEY = "rd:swipe-hint-seen";
+const UNLOCK_KEY = "rd:swipe-unlocked";
 
 function loadPrefs(): Record<string, number> {
   if (typeof window === "undefined") return {};
@@ -41,6 +42,7 @@ export function SwipeDeals() {
   const [index, setIndex] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [showHint, setShowHint] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const navigate = useNavigate();
 
@@ -53,6 +55,17 @@ export function SwipeDeals() {
         setShowHint(true);
       }
     } catch { /* ignore */ }
+    try {
+      if (typeof window !== "undefined" && localStorage.getItem(UNLOCK_KEY)) {
+        setUnlocked(true);
+      }
+    } catch { /* ignore */ }
+  }, []);
+
+  const unlock = useCallback(() => {
+    setUnlocked(true);
+    try { localStorage.setItem(UNLOCK_KEY, "1"); } catch { /* ignore */ }
+    haptic(20);
   }, []);
 
   const dismissHint = useCallback(() => {
@@ -137,6 +150,8 @@ export function SwipeDeals() {
                       key={deal.slug + index}
                       deal={deal}
                       onAction={(a) => handleAction(deal, a)}
+                      unlocked={unlocked}
+                      onUnlock={unlock}
                     />
                   ) : (
                     <BackgroundCard key={deal.slug + index + i} deal={deal} depth={i} />
@@ -189,9 +204,13 @@ export function SwipeDeals() {
   );
 }
 
-function SwipeCard({ deal, onAction }: { deal: Deal; onAction: (a: Action) => void }) {
+function SwipeCard({ deal, onAction, unlocked, onUnlock }: {
+  deal: Deal;
+  onAction: (a: Action) => void;
+  unlocked: boolean;
+  onUnlock: () => void;
+}) {
   const [pressed, setPressed] = useState(false);
-  const [unlocked, setUnlocked] = useState(false);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const rotate = useTransform(x, [-220, 0, 220], [-18, 0, 18]);
@@ -240,7 +259,7 @@ function SwipeCard({ deal, onAction }: { deal: Deal; onAction: (a: Action) => vo
           <div className="absolute inset-0 z-20 flex items-center justify-center rounded-[28px] bg-black/55 backdrop-blur-[3px]">
             <button
               type="button"
-              onClick={(e) => { e.stopPropagation(); haptic(20); setUnlocked(true); }}
+              onClick={(e) => { e.stopPropagation(); onUnlock(); }}
               onPointerDown={(e) => e.stopPropagation()}
               className="flex items-center gap-2 rounded-full bg-gradient-to-r from-rose-500 to-amber-500 px-6 py-3 text-sm font-black uppercase tracking-widest text-white shadow-2xl shadow-rose-500/40 ring-2 ring-white/30 transition hover:scale-105 active:scale-95"
             >
