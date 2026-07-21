@@ -225,10 +225,9 @@ function SwipeCard({ deal, onAction, unlocked, onUnlock }: {
     <motion.article
       className="absolute inset-0"
       style={{ x, rotate, touchAction: "pan-y" }}
-      drag={unlocked}
-      dragDirectionLock
+      drag={unlocked ? "x" : false}
       dragElastic={0.6}
-      dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
+      dragConstraints={{ left: 0, right: 0 }}
       dragTransition={{ bounceStiffness: 300, bounceDamping: 30 }}
       onDragEnd={onDragEnd}
       initial={{ scale: 0.96, opacity: 0 }}
