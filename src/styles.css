@@ -146,6 +146,33 @@
   }
   -ms-overflow-style: none;
   scrollbar-width: none;
+  /* Let vertical page scroll pass through; only capture horizontal gestures */
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: auto;
+  scroll-snap-type: x proximity;
+  scroll-behavior: smooth;
+  & > * {
+    scroll-snap-align: start;
+  }
+}
+
+@utility scrollbar-hide {
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: auto;
+  scroll-snap-type: x proximity;
+  scroll-behavior: smooth;
+  & > * {
+    scroll-snap-align: start;
+  }
 }
 
 @utility input-base {
