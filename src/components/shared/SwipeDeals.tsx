@@ -2,12 +2,12 @@ import { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import { motion, AnimatePresence, useMotionValue, useTransform, type PanInfo } from "framer-motion";
 import {
   Heart, X, MapPin, Phone, MessageCircle, Star, ShieldCheck,
-  Clock, Sparkles, RefreshCw, ArrowUp, ArrowDown, Lock,
+  Clock, Sparkles, RefreshCw, Lock,
 } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { DEALS, formatINR, type Deal } from "@/lib/deals";
 
-type Action = "like" | "skip" | "up" | "down";
+type Action = "like" | "skip";
 
 const COMMIT_THRESHOLD = 120;   // px offset that commits a swipe action
 const MIN_INTENT = 40;          // px offset that registers as an intentional swipe
@@ -179,10 +179,6 @@ export function SwipeDeals() {
         )}
 
         <p className="mt-4 flex items-center gap-2 text-[11px] text-muted-foreground">
-          <ArrowUp className="size-3" aria-hidden /> Details
-          <span className="mx-1">·</span>
-          <ArrowDown className="size-3" aria-hidden /> Business
-          <span className="mx-1">·</span>
           Swipe left/right to skip/save
         </p>
 
@@ -212,37 +208,26 @@ function SwipeCard({ deal, onAction, unlocked, onUnlock }: {
 }) {
   const [pressed, setPressed] = useState(false);
   const x = useMotionValue(0);
-  const y = useMotionValue(0);
   const rotate = useTransform(x, [-220, 0, 220], [-18, 0, 18]);
   const likeOpacity = useTransform(x, [40, 140], [0, 1]);
   const skipOpacity = useTransform(x, [-140, -40], [1, 0]);
-  const upOpacity = useTransform(y, [-140, -40], [1, 0]);
-  const downOpacity = useTransform(y, [40, 140], [0, 1]);
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     if (!unlocked) return;
     const { offset, velocity } = info;
     const absX = Math.abs(offset.x);
-    const absY = Math.abs(offset.y);
-    // Ignore micro-drags — snap back cleanly.
-    if (absX < MIN_INTENT && absY < MIN_INTENT) return;
-    if (absX > absY) {
-      if (offset.x > COMMIT_THRESHOLD || velocity.x > VELOCITY_COMMIT) return onAction("like");
-      if (offset.x < -COMMIT_THRESHOLD || velocity.x < -VELOCITY_COMMIT) return onAction("skip");
-    } else {
-      if (offset.y < -COMMIT_THRESHOLD || velocity.y < -VELOCITY_COMMIT) return onAction("up");
-      if (offset.y > COMMIT_THRESHOLD || velocity.y > VELOCITY_COMMIT) return onAction("down");
-    }
+    if (absX < MIN_INTENT) return;
+    if (offset.x > COMMIT_THRESHOLD || velocity.x > VELOCITY_COMMIT) return onAction("like");
+    if (offset.x < -COMMIT_THRESHOLD || velocity.x < -VELOCITY_COMMIT) return onAction("skip");
   };
 
   return (
     <motion.article
       className="absolute inset-0"
-      style={{ x, y, rotate }}
-      drag={unlocked}
-      dragDirectionLock
+      style={{ x, rotate, touchAction: "pan-y" }}
+      drag={unlocked ? "x" : false}
       dragElastic={0.6}
-      dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
+      dragConstraints={{ left: 0, right: 0 }}
       dragTransition={{ bounceStiffness: 300, bounceDamping: 30 }}
       onDragEnd={onDragEnd}
       initial={{ scale: 0.96, opacity: 0 }}
@@ -285,18 +270,6 @@ function SwipeCard({ deal, onAction, unlocked, onUnlock }: {
           className="absolute right-5 top-5 rotate-[14deg] rounded-2xl border-2 border-rose-400 bg-rose-400/20 px-3 py-1 text-sm font-black uppercase tracking-widest text-rose-200 backdrop-blur"
         >
           Skip
-        </motion.div>
-        <motion.div
-          style={{ opacity: upOpacity }}
-          className="absolute inset-x-0 top-5 mx-auto w-fit rounded-full border-2 border-sky-300 bg-sky-400/20 px-3 py-1 text-xs font-black uppercase tracking-widest text-sky-100 backdrop-blur"
-        >
-          View details
-        </motion.div>
-        <motion.div
-          style={{ opacity: downOpacity }}
-          className="absolute inset-x-0 bottom-24 mx-auto w-fit rounded-full border-2 border-amber-300 bg-amber-400/20 px-3 py-1 text-xs font-black uppercase tracking-widest text-amber-100 backdrop-blur"
-        >
-          Open business
         </motion.div>
       </CardBody>
     </motion.article>
