@@ -176,6 +176,22 @@
   }
 }
 
+/*
+ * Global horizontal-carousel behavior.
+ * Any element that scrolls horizontally gets: smooth momentum on iOS,
+ * contained horizontal overscroll so the page never bounces sideways,
+ * and both-axis touch-action so vertical page scroll always passes through.
+ * Browser locks to the dominant gesture direction automatically.
+ */
+[class*="overflow-x-auto"],
+[class*="overflow-x-scroll"] {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: auto;
+  touch-action: pan-x pan-y;
+  scroll-behavior: smooth;
+}
+
 @utility input-base {
   width: 100%;
   border-radius: 1rem;
