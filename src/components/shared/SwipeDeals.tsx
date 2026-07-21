@@ -2,7 +2,7 @@ import { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import { motion, AnimatePresence, useMotionValue, useTransform, type PanInfo } from "framer-motion";
 import {
   Heart, X, MapPin, Phone, MessageCircle, Star, ShieldCheck,
-  Clock, Sparkles, RefreshCw, Lock,
+  Clock, Sparkles, RefreshCw,
 } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { DEALS, formatINR, type Deal } from "@/lib/deals";
@@ -14,7 +14,6 @@ const MIN_INTENT = 40;          // px offset that registers as an intentional sw
 const VELOCITY_COMMIT = 500;    // px/s velocity that commits regardless of offset
 const STORAGE_KEY = "rd_swipe_prefs_v1";
 const HINT_KEY = "rd:swipe-hint-seen";
-const UNLOCK_KEY = "rd:swipe-unlocked";
 
 function loadPrefs(): Record<string, number> {
   if (typeof window === "undefined") return {};
@@ -42,7 +41,6 @@ export function SwipeDeals() {
   const [index, setIndex] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [showHint, setShowHint] = useState(false);
-  const [unlocked, setUnlocked] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const navigate = useNavigate();
 
@@ -55,17 +53,6 @@ export function SwipeDeals() {
         setShowHint(true);
       }
     } catch { /* ignore */ }
-    try {
-      if (typeof window !== "undefined" && localStorage.getItem(UNLOCK_KEY)) {
-        setUnlocked(true);
-      }
-    } catch { /* ignore */ }
-  }, []);
-
-  const unlock = useCallback(() => {
-    setUnlocked(true);
-    try { localStorage.setItem(UNLOCK_KEY, "1"); } catch { /* ignore */ }
-    haptic(20);
   }, []);
 
   const dismissHint = useCallback(() => {
@@ -150,8 +137,6 @@ export function SwipeDeals() {
                       key={deal.slug + index}
                       deal={deal}
                       onAction={(a) => handleAction(deal, a)}
-                      unlocked={unlocked}
-                      onUnlock={unlock}
                     />
                   ) : (
                     <BackgroundCard key={deal.slug + index + i} deal={deal} depth={i} />
@@ -200,11 +185,9 @@ export function SwipeDeals() {
   );
 }
 
-function SwipeCard({ deal, onAction, unlocked, onUnlock }: {
+function SwipeCard({ deal, onAction }: {
   deal: Deal;
   onAction: (a: Action) => void;
-  unlocked: boolean;
-  onUnlock: () => void;
 }) {
   const [pressed, setPressed] = useState(false);
   const x = useMotionValue(0);
@@ -213,7 +196,6 @@ function SwipeCard({ deal, onAction, unlocked, onUnlock }: {
   const skipOpacity = useTransform(x, [-140, -40], [1, 0]);
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
-    if (!unlocked) return;
     const { offset, velocity } = info;
     const absX = Math.abs(offset.x);
     if (absX < MIN_INTENT) return;
@@ -225,7 +207,7 @@ function SwipeCard({ deal, onAction, unlocked, onUnlock }: {
     <motion.article
       className="absolute inset-0"
       style={{ x, rotate, touchAction: "pan-y" }}
-      drag={unlocked ? "x" : false}
+      drag="x"
       dragElastic={0.6}
       dragConstraints={{ left: 0, right: 0 }}
       dragTransition={{ bounceStiffness: 300, bounceDamping: 30 }}
@@ -234,24 +216,12 @@ function SwipeCard({ deal, onAction, unlocked, onUnlock }: {
       animate={{ scale: pressed ? 0.97 : 1, opacity: 1 }}
       exit={{ x: 400, opacity: 0, transition: { duration: 0.25 } }}
       transition={{ type: "spring", stiffness: 400, damping: 30, mass: 0.4 }}
-      onPointerDown={() => { if (unlocked) { setPressed(true); haptic(8); } }}
+      onPointerDown={() => { setPressed(true); haptic(8); }}
       onPointerUp={() => setPressed(false)}
       onPointerCancel={() => setPressed(false)}
       onPointerLeave={() => setPressed(false)}
     >
       <CardBody deal={deal}>
-        {!unlocked && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center rounded-[28px] bg-black/55 backdrop-blur-[3px]">
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onUnlock(); }}
-              onPointerDown={(e) => e.stopPropagation()}
-              className="flex items-center gap-2 rounded-full bg-gradient-to-r from-rose-500 to-amber-500 px-6 py-3 text-sm font-black uppercase tracking-widest text-white shadow-2xl shadow-rose-500/40 ring-2 ring-white/30 transition hover:scale-105 active:scale-95"
-            >
-              <Lock className="size-4" aria-hidden /> Unlock Deal
-            </button>
-          </div>
-        )}
         {/* Featherlight press feedback — soft sheen + subtle inner ring */}
         <motion.div
           initial={false}
