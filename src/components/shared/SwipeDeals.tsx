@@ -179,10 +179,6 @@ export function SwipeDeals() {
         )}
 
         <p className="mt-4 flex items-center gap-2 text-[11px] text-muted-foreground">
-          <ArrowUp className="size-3" aria-hidden /> Details
-          <span className="mx-1">·</span>
-          <ArrowDown className="size-3" aria-hidden /> Business
-          <span className="mx-1">·</span>
           Swipe left/right to skip/save
         </p>
 
@@ -212,12 +208,9 @@ function SwipeCard({ deal, onAction, unlocked, onUnlock }: {
 }) {
   const [pressed, setPressed] = useState(false);
   const x = useMotionValue(0);
-  const y = useMotionValue(0);
   const rotate = useTransform(x, [-220, 0, 220], [-18, 0, 18]);
   const likeOpacity = useTransform(x, [40, 140], [0, 1]);
   const skipOpacity = useTransform(x, [-140, -40], [1, 0]);
-  const upOpacity = useTransform(y, [-140, -40], [1, 0]);
-  const downOpacity = useTransform(y, [40, 140], [0, 1]);
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     if (!unlocked) return;
@@ -231,7 +224,7 @@ function SwipeCard({ deal, onAction, unlocked, onUnlock }: {
   return (
     <motion.article
       className="absolute inset-0"
-      style={{ x, y, rotate }}
+      style={{ x, rotate, touchAction: "pan-y" }}
       drag={unlocked}
       dragDirectionLock
       dragElastic={0.6}
@@ -278,18 +271,6 @@ function SwipeCard({ deal, onAction, unlocked, onUnlock }: {
           className="absolute right-5 top-5 rotate-[14deg] rounded-2xl border-2 border-rose-400 bg-rose-400/20 px-3 py-1 text-sm font-black uppercase tracking-widest text-rose-200 backdrop-blur"
         >
           Skip
-        </motion.div>
-        <motion.div
-          style={{ opacity: upOpacity }}
-          className="absolute inset-x-0 top-5 mx-auto w-fit rounded-full border-2 border-sky-300 bg-sky-400/20 px-3 py-1 text-xs font-black uppercase tracking-widest text-sky-100 backdrop-blur"
-        >
-          View details
-        </motion.div>
-        <motion.div
-          style={{ opacity: downOpacity }}
-          className="absolute inset-x-0 bottom-24 mx-auto w-fit rounded-full border-2 border-amber-300 bg-amber-400/20 px-3 py-1 text-xs font-black uppercase tracking-widest text-amber-100 backdrop-blur"
-        >
-          Open business
         </motion.div>
       </CardBody>
     </motion.article>
