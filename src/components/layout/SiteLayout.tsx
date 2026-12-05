@@ -248,7 +248,18 @@ function SiteFooter() {
       </div>
       <div className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground md:flex-row md:px-6">
-          <span>© {new Date().getFullYear()} Raipur Deal. Made with care in Chhattisgarh.</span>
+          <span>
+            © {new Date().getFullYear()} Raipur Deal. Made with care in Chhattisgarh. Built by{" "}
+            <a
+              href="https://brandfox.in"
+              target="_blank"
+              rel="noopener"
+              className="underline hover:text-foreground"
+              title="Brandfox - Digital Marketing & Software Agency in Raipur"
+            >
+              Brandfox digital marketing
+            </a>
+          </span>
           <span>
             Business data ©{" "}
             <a
