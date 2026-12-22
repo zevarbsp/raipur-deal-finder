@@ -47,6 +47,7 @@ export const ADMIN_NAV: { group: string; items: NavItem[] }[] = [
     { label: "Banners", to: "/admin/banners", icon: Megaphone },
   ]},
   { group: "Commerce", items: [
+    { label: "Orders & Delivery", to: "/commerce-admin", icon: ShoppingBag },
     { label: "Vendors", to: "/admin/vendors", icon: Users },
     { label: "Applications", to: "/admin/applications", icon: ClipboardList },
     { label: "Offers", to: "/admin/offers", icon: Tag },

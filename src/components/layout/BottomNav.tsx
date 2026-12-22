@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, Tag, Store, User } from "lucide-react";
+import { Home, Tag, Store, User, ShoppingCart } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const items = [
@@ -16,6 +16,7 @@ const items = [
     icon: Tag,
     match: (p: string) => p.startsWith("/deals"),
   },
+  { to: "/cart", label: "Cart", icon: ShoppingCart, match: (p: string) => p.startsWith("/cart") },
   {
     to: "/account",
     label: "Account",
@@ -30,7 +31,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Primary"
-      className="fixed bottom-4 left-1/2 z-50 flex w-[92%] max-w-[380px] -translate-x-1/2 items-center justify-around rounded-[28px] border border-white/10 bg-foreground/95 px-2 py-2.5 shadow-2xl backdrop-blur-xl"
+      className="fixed bottom-4 left-1/2 z-50 flex w-[92%] max-w-[440px] -translate-x-1/2 items-center justify-around rounded-[28px] border border-white/10 bg-foreground/95 px-2 py-2.5 shadow-2xl backdrop-blur-xl"
     >
       {items.map((item) => {
         const active = item.match(pathname);
@@ -41,7 +42,7 @@ export function BottomNav() {
             to={item.to}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex min-w-11 flex-col items-center gap-1 rounded-2xl px-3 py-1.5 transition-colors",
+              "flex min-w-11 flex-col items-center gap-1 rounded-2xl px-2 py-1.5 transition-colors",
               active ? "text-background" : "text-background/50",
             )}
           >

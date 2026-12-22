@@ -140,7 +140,7 @@ const BANNERS: Banner[] = [
 ];
 
 const QUICK_CATS = [
-  { label: "Grocery", to: "/marketplace", icon: ShoppingCart },
+  { label: "Grocery", to: "/shopping", icon: ShoppingCart },
   { label: "Restaurants", to: "/restaurants", icon: Utensils },
   { label: "Services", to: "/services", icon: Wrench },
   { label: "Property", to: "/property", icon: HomeIcon },
@@ -151,9 +151,9 @@ const QUICK_CATS = [
 ] as const;
 
 const FEATURED_CATS = [
-  { label: "Jewellery", to: "/marketplace", icon: Gem, hue: "oklch(0.9 0.05 60)" },
-  { label: "Clothing", to: "/marketplace", icon: Shirt, hue: "oklch(0.9 0.05 30)" },
-  { label: "Grocery", to: "/marketplace", icon: ShoppingCart, hue: "oklch(0.9 0.06 140)" },
+  { label: "Jewellery", to: "/shopping", icon: Gem, hue: "oklch(0.9 0.05 60)" },
+  { label: "Clothing", to: "/shopping", icon: Shirt, hue: "oklch(0.9 0.05 30)" },
+  { label: "Grocery", to: "/shopping", icon: ShoppingCart, hue: "oklch(0.9 0.06 140)" },
   { label: "Electronics", to: "/marketplace", icon: Smartphone, hue: "oklch(0.9 0.05 240)" },
   { label: "Furniture", to: "/marketplace", icon: Sofa, hue: "oklch(0.9 0.05 90)" },
   { label: "Pharmacy", to: "/marketplace", icon: Pill, hue: "oklch(0.9 0.06 350)" },

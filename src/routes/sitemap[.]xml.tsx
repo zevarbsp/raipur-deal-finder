@@ -17,6 +17,7 @@ interface Entry {
 const STATIC_ENTRIES: Entry[] = [
   { path: "/", changefreq: "daily", priority: "1.0" },
   { path: "/shops", changefreq: "daily", priority: "0.9" },
+  { path: "/shopping", changefreq: "daily", priority: "0.9" },
   { path: "/marketplace", changefreq: "daily", priority: "0.9" },
   { path: "/services", changefreq: "daily", priority: "0.9" },
   { path: "/property", changefreq: "daily", priority: "0.8" },

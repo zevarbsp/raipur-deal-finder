@@ -1,3 +1,4 @@
+import { ListingBuyButton } from "@/components/commerce/ListingBuyButton";
 import { Link } from "@tanstack/react-router";
 import { BadgeCheck, MapPin, Phone, MessageCircle, Star, ChevronLeft } from "lucide-react";
 import type { ListingDetail as ListingDetailType, VerticalConfig } from "@/lib/listings";
@@ -127,6 +128,7 @@ export function ListingDetailView({
                 )}
 
                 <div className="mt-6 space-y-2">
+                  {item.type === "product" && <ListingBuyButton id={item.id}/>}
                   {wa && (
                     <a
                       href={wa}
@@ -189,7 +191,7 @@ export function ListingDetailView({
               )}
 
               <p className="text-center text-[11px] text-muted-foreground">
-                Please transact carefully — Raipur Deal helps you discover, not process payments.
+                For online purchases use the Raipur Deal cart and verified checkout. For direct seller enquiries, transact carefully.
               </p>
             </div>
           </aside>

@@ -12,6 +12,8 @@ import {
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { DIRECTORY_GROUPS } from "@/lib/directory-groups";
+import { useCart } from "@/lib/commerce/use-cart";
+import { cartCount } from "@/lib/commerce/cart";
 import { LocationPill } from "@/components/location/LocationPill";
 
 // Below-the-fold / interaction-gated — lazy split off the initial bundle.
@@ -24,7 +26,7 @@ const NavigationDrawer = lazy(() =>
 
 const NAV = [
   { to: "/directory", label: "Directory" },
-  { to: "/marketplace", label: "Shop" },
+  { to: "/shopping", label: "Shop" },
   { to: "/services", label: "Services" },
   { to: "/property", label: "Property" },
   { to: "/rentals", label: "Rentals" },
@@ -62,6 +64,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
 
 function SiteHeader({ onOpenDrawer }: { onOpenDrawer: () => void }) {
   const [dirOpen, setDirOpen] = useState(false);
+  const { cart } = useCart();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
@@ -184,11 +187,12 @@ function SiteHeader({ onOpenDrawer }: { onOpenDrawer: () => void }) {
             <span className="absolute right-2 top-2 size-1.5 rounded-full bg-accent" />
           </Link>
           <Link
-            to="/marketplace"
-            aria-label="Cart"
-            className="hidden size-10 place-items-center rounded-full border border-border bg-card text-foreground hover:border-foreground/20 sm:grid"
+            to="/cart"
+            aria-label={`Cart, ${cartCount(cart)} items`}
+            className="relative grid size-10 place-items-center rounded-full border border-border bg-card text-foreground hover:border-foreground/20"
           >
             <ShoppingBag className="size-4" aria-hidden />
+            {cartCount(cart)>0 && <span className="absolute -right-1 -top-1 rounded-full bg-foreground px-1.5 text-[10px] font-bold text-background">{cartCount(cart)}</span>}
           </Link>
           <Link
             to="/auth"
