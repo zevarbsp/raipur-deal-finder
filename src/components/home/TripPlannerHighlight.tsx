@@ -7,12 +7,10 @@ export function TripPlannerHighlight() {
     <section className="px-4 md:px-6">
       <div
         className="relative isolate overflow-hidden rounded-[24px] p-6 text-white shadow-[0_20px_60px_-20px_rgba(79,70,229,0.55)] sm:p-8"
-        style={{
-          backgroundImage: `linear-gradient(135deg, rgba(79,70,229,0.85) 0%, rgba(109,40,217,0.80) 55%, rgba(124,58,237,0.85) 100%), url(${tripBg})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
       >
+        <img src={tripBg} alt="" aria-hidden loading="lazy" decoding="async"
+          className="absolute inset-0 h-full w-full object-cover" />
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-indigo-600/85 via-violet-700/80 to-violet-600/85" />
         <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 size-64 rounded-full bg-white/10 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute -right-20 -bottom-24 size-64 rounded-full bg-fuchsia-300/20 blur-3xl" />
 

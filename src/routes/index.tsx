@@ -1,9 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronRight, Briefcase, Calendar, ArrowRight, Sparkles, TicketPercent, Smartphone, Apple, PlayCircle, Utensils, Home as HomeIcon, Wrench, ShoppingCart, Shirt, Gem, Pill, Sofa, Building2, KeyRound } from "lucide-react";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 
-import { BlurImage } from "@/components/shared/BlurImage";
 import { RotatingMerchants } from "@/components/home/RotatingMerchants";
 import { HomeSearchBar } from "@/components/home/HomeSearchBar";
 import { TripPlannerHighlight } from "@/components/home/TripPlannerHighlight";
@@ -18,18 +17,11 @@ import heroShop1200 from "@/assets/hero-shop-1200w.webp";
 import heroVendor640 from "@/assets/hero-vendor-640w.webp";
 import heroVendor960 from "@/assets/hero-vendor-960w.webp";
 import heroVendor1200 from "@/assets/hero-vendor-1200w.webp";
-import { AnimatePresence, motion, wrap } from "framer-motion";
 
-const BANNER_RESORT_BLUR =
-  "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAADQAwCdASoYABAAPu1kqU2ppaQiMAgBMB2JagC06Bt1lJtdmA6DkQAA/rXzOrYWBNLvtdpx1/OAfnDbYe8wgIVdb/tAbfo3QOudRwDKbpjT316VqkYHuNivBDrIdNX3FN/cxigLHB3IFRsAAAA=";
 const BANNER_RESORT_SRCSET =
   `${bannerResort640} 640w, ${bannerResort960} 960w, ${bannerResort1200} 1200w`;
-const HERO_SHOP_BLUR =
-  "data:image/webp;base64,UklGRgIBAABXRUJQVlA4IPYAAAAQBQCdASoYABAAPu1iqU2ppaOiMAgBMB2JbACdMoGv/2R0RFgrS8qSrLp/liPHEJqMAP7UxakrP7AmwYmmwGSv5dj5+jw9jNjIS6f3mXkYSfEJKXxbBk6+ghg9w5QchQcRa1SJMQYWx2McT83NADFejRtDr6JKjVL2yHRCkO7vcwQn9r7Hducl1sXaRLDWMDvVCYBQ4UKdLxuH81i8gxDD83Siy3XfiKARmXvxGdl3TrNwmNtX6CHhzOj+JKDq15VV0QTQ1o//a/b9RTvpVxDoo50o127oH+jb9nYPnfBHd8PAOhakMAvRSzZH4Tt+b/ss26YNgAA=";
 const HERO_SHOP_SRCSET =
   `${heroShop640} 640w, ${heroShop960} 960w, ${heroShop1200} 1200w`;
-const HERO_VENDOR_BLUR =
-  "data:image/webp;base64,UklGRkAAAABXRUJQVlA4IDQAAADwAQCdASoIAAYAAUAmJZQCdAEO/gjJgAD+7aG4/xUpUlBQMj2wZjLLdN0hj9O77TeAAA==";
 const HERO_VENDOR_SRCSET =
   `${heroVendor640} 640w, ${heroVendor960} 960w, ${heroVendor1200} 1200w`;
 
@@ -75,12 +67,11 @@ type Banner = {
   title: string;
   subtitle: string;
   cta: string;
-  to: "/directory" | "/vendor" | "/deals";
+  to: "/directory" | "/vendor" | "/deals" | "/resorts";
   ctaSecondary?: string;
-  toSecondary?: "/deals" | "/directory";
+  toSecondary?: "/deals" | "/directory" | "/shops";
   image: string;
   srcSet: string;
-  blur: string;
 };
 
 // All banners share identical dimensions (1200×800, 3:2) and structure.
@@ -90,24 +81,22 @@ const BANNERS: Banner[] = [
     title: "Shop local in Raipur",
     subtitle:
       "Discover local shops, products and services in Raipur, Chhattisgarh.",
-    cta: "Find Nearby",
+    cta: "Find shops by area",
     to: "/directory",
-    ctaSecondary: "Explore Deals",
-    toSecondary: "/deals",
+    ctaSecondary: "Browse shops",
+    toSecondary: "/shops",
     image: heroShop1200,
     srcSet: HERO_SHOP_SRCSET,
-    blur: HERO_SHOP_BLUR,
   },
   {
     eyebrow: "New in Raipur",
-    title: "Best Resort in Raipur",
+    title: "Explore Resorts in Raipur",
     subtitle:
-      "Luxury stays, poolside dining and weekend getaways — handpicked for you.",
+      "Discover stays, dining and weekend getaways around Raipur.",
     cta: "Explore Resorts",
-    to: "/directory",
+    to: "/resorts",
     image: bannerResort1200,
     srcSet: BANNER_RESORT_SRCSET,
-    blur: BANNER_RESORT_BLUR,
   },
   {
     eyebrow: "For Business",
@@ -118,7 +107,6 @@ const BANNERS: Banner[] = [
     to: "/vendor",
     image: heroVendor1200,
     srcSet: HERO_VENDOR_SRCSET,
-    blur: HERO_VENDOR_BLUR,
   },
 ];
 
@@ -227,30 +215,21 @@ function Section({
   );
 }
 
-// Slide transition — horizontal swap with fade. No layout shift.
-const SLIDE_VARIANTS = {
-  enter: (dir: number) => ({ x: dir > 0 ? "6%" : "-6%", opacity: 0 }),
-  center: { x: 0, opacity: 1 },
-  exit: (dir: number) => ({ x: dir > 0 ? "-6%" : "6%", opacity: 0 }),
-};
-const SLIDE_TRANSITION = { type: "spring" as const, stiffness: 260, damping: 32, mass: 0.7 };
-const SWIPE_THRESHOLD = 60; // px
-
 function HeroSlide({ b, isFirst }: { b: Banner; isFirst: boolean }) {
   return (
     <>
       {/* Background image — same size, same object-cover, no CLS */}
       <div aria-hidden className="absolute inset-0">
-        <BlurImage
+        <img
           src={b.image}
           srcSet={b.srcSet}
           sizes="(min-width: 1024px) 960px, 100vw"
-          blur={b.blur}
           width={1200}
           height={800}
           alt=""
           className="h-full w-full object-cover"
-          loading={isFirst ? "eager" : "lazy"}
+          loading="eager"
+          decoding="async"
           fetchPriority={isFirst ? "high" : "auto"}
         />
       </div>
@@ -260,7 +239,7 @@ function HeroSlide({ b, isFirst }: { b: Banner; isFirst: boolean }) {
         className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/45 to-black/20"
       />
       {/* Text block — same safe area on every slide */}
-      <div className="relative z-10 flex h-full flex-col justify-end p-6 text-white sm:justify-center sm:p-10 md:p-12">
+      <div className="relative z-10 flex h-full flex-col justify-end p-6 pb-12 text-white sm:justify-center sm:p-10 md:p-12">
         <div className="max-w-[520px]">
           <p className="mb-2 line-clamp-1 font-mono text-[10px] font-semibold uppercase tracking-[0.25em] text-white/75">
             {b.eyebrow}
@@ -294,19 +273,11 @@ function HeroSlide({ b, isFirst }: { b: Banner; isFirst: boolean }) {
 }
 
 function Hero() {
-  const [[i, dir], setSlide] = useState<[number, number]>([0, 0]);
-  const [paused, setPaused] = useState(false);
-  const idx = wrap(0, BANNERS.length, i);
+  const [idx, setIdx] = useState(0);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
   const b = BANNERS[idx];
+  const go = (delta: number) => setIdx((cur) => (cur + delta + BANNERS.length) % BANNERS.length);
 
-  const go = (delta: number) => setSlide(([cur]) => [cur + delta, delta]);
-  const jump = (target: number) => setSlide(([cur]) => [target, target > wrap(0, BANNERS.length, cur) ? 1 : -1]);
-
-  useEffect(() => {
-    if (paused) return;
-    const t = setInterval(() => setSlide(([cur]) => [cur + 1, 1]), 5000);
-    return () => clearInterval(t);
-  }, [paused]);
 
   return (
     <section className="px-4 pt-4 md:px-6 md:pt-6">
@@ -319,56 +290,45 @@ function Hero() {
       <div
         className="relative select-none overflow-hidden rounded-3xl bg-foreground shadow-lg"
         style={{ touchAction: "pan-y" }}
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        onFocus={() => setPaused(true)}
-        onBlur={() => setPaused(false)}
+        onTouchStart={(event) => {
+          const touch = event.touches[0];
+          touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+        }}
+        onTouchCancel={() => { touchStart.current = null; }}
+        onTouchEnd={(event) => {
+          const start = touchStart.current;
+          const touch = event.changedTouches[0];
+          touchStart.current = null;
+          if (!start || !touch) return;
+          const dx = touch.clientX - start.x;
+          const dy = touch.clientY - start.y;
+          if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+        }}
         role="region"
         aria-roledescription="carousel"
         aria-label="Featured offers"
       >
         <div className="relative aspect-[4/3] w-full sm:aspect-[16/9] md:aspect-[21/9]">
-          <AnimatePresence initial={false} custom={dir} mode="popLayout">
-            <motion.div
-              key={idx}
-              custom={dir}
-              variants={SLIDE_VARIANTS}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={SLIDE_TRANSITION}
-              drag="x"
-              dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.18}
-              onDragStart={() => setPaused(true)}
-              onDragEnd={(_, info) => {
-                setPaused(false);
-                if (info.offset.x < -SWIPE_THRESHOLD) go(1);
-                else if (info.offset.x > SWIPE_THRESHOLD) go(-1);
-              }}
-              className="absolute inset-0 will-change-transform"
-            >
-              <HeroSlide b={b} isFirst={idx === 0} />
-            </motion.div>
-          </AnimatePresence>
+          <div className="absolute inset-0">
+            <HeroSlide b={b} isFirst={idx === 0} />
+          </div>
         </div>
 
-        {/* Indicators — bottom center, smooth animated pill */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center gap-2 sm:bottom-4">
+        {/* Manual carousel, so other banners do not download on a timer. */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center">
           {BANNERS.map((_, k) => {
             const active = k === idx;
             return (
               <button
                 key={k}
                 type="button"
-                onClick={() => jump(k)}
-                aria-label={`Go to slide ${k + 1}`}
+                onClick={() => setIdx(k)}
+                aria-label={`Show ${BANNERS[k].title}`}
                 aria-current={active ? "true" : undefined}
-                className={
-                  "pointer-events-auto h-1.5 rounded-full transition-all duration-300 " +
-                  (active ? "w-6 bg-white" : "w-1.5 bg-white/50 hover:bg-white/80")
-                }
-              />
+                className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-white"
+              >
+                <span aria-hidden className={active ? "h-1.5 w-6 rounded-full bg-white" : "size-1.5 rounded-full bg-white/60"} />
+              </button>
             );
           })}
         </div>
@@ -402,7 +362,7 @@ function QuickCategories() {
 
 function FeaturedCategories() {
   return (
-    <Section eyebrow="Explore" title="Featured Categories" cta="View all" ctaTo="/marketplace">
+    <Section eyebrow="Explore" title="Featured Categories" cta="Browse products" ctaTo="/marketplace">
       <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
         {FEATURED_CATS.map(({ label, to, icon: Icon, hue }) => (
           <li key={label}>

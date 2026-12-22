@@ -31,3 +31,15 @@ Scope: current GitHub main and existing Google integration draft, representative
 - Measure mobile Lighthouse and Core Web Vitals before/after; improve actual LCP, INP, CLS. Smaller homepage markup is a code-level improvement, not a measured speed gain.
 - Confirm the branch and dependency versions connected to Lovable. No Lovable AI credits used; draft only until deployment gate passes.
 - Search engines and ChatGPT choose what to index and cite. Crawl permission is not a guarantee of inclusion or ranking. See https://developers.google.com/search/docs/essentials and https://developers.openai.com/api/docs/bots.
+
+
+## 23 December 2026 follow-up: measured live baseline, tested draft
+
+Google PageSpeed Insights mobile lab report (03:13 IST): performance 82, accessibility 92, best practices 100, SEO 85. FCP 1.7 s, LCP 4.4 s, TBT 60 ms, CLS 0, speed index 4.5 s. Real-user field data unavailable. Report: https://pagespeed.web.dev/analysis/https-raipurdeal-com/i39cic9df7waoakukkusdr?form_factor=mobile
+Live audit found an invalid relative canonical and five generic "READ MORE" links; potential savings reported for document latency (1,150 ms), render-blocking requests (680 ms), image delivery (110 KiB) and unused JS (101 KiB). These are estimates, not verified improvements.
+
+Draft changes: rendered the above-the-fold hero directly with responsive eager image and high fetch priority; removed auto-rotation/framer-motion dependency from home carousel, retained manual buttons and horizontal touch swipe; use system fonts to avoid third-party render-blocking stylesheet (small typography change); lazy-load the trip planner background; improve local link labels and filter demo/non-Raipur merchant records from public directory/shop/phone/rotation, and demo listings from vertical indexes. Absolute canonical on privacy and terms. Rebuilt stale npm lockfile without changing package.json.
+
+Validated source checkout hashes against GitHub (223 files, zero mismatches). npm install and npm ci dry-run succeeded after lockfile correction. TypeScript noEmit, production build, SEO regression checks passed. Six representative public SSR routes returned HTTP 200 with one H1 and absolute canonical against local loopback mock database. Sitemap HTTP 200 was parseable with 40 unique absolute URLs (empty mock database plus static content); nonexistent route HTTP 404. Real merchant/product/area DB queries and post-deploy metrics still require live verification.
+
+IMPORTANT deployment gate: live domain raipurdeal.com is verified active on original Lovable project e96297bb-a07f-460d-ab63-80039a9d3a72, whose Git settings show connected repository zevarbsp/raipur-deal-finder-a7ae09b1, branch main. The authorized GitHub connection currently only exposes zevarbsp/raipur-deal-finder and returns 404 for the actual repo. This PR is a tested staging patch, not a production merge. Port changes only after access to the correct repository and source comparison. The original Lovable preview was out of date; do not use Lovable message/build AI or spend credits. No live deployment or GA4 realtime verification claimed.

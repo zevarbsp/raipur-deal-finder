@@ -13,9 +13,9 @@ export const Route = createFileRoute("/privacy")({
       },
       { property: "og:title", content: "Privacy Policy — Raipur Deal" },
       { property: "og:description", content: "How Raipur Deal handles your data." },
-      { property: "og:url", content: "/privacy" },
+      { property: "og:url", content: "https://raipurdeal.com/privacy" },
     ],
-    links: [{ rel: "canonical", href: "/privacy" }],
+    links: [{ rel: "canonical", href: "https://raipurdeal.com/privacy" }],
   }),
   component: () => (
     <SiteLayout>
