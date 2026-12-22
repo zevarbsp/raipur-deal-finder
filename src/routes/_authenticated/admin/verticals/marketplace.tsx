@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { CommerceSellerPanel } from "@/components/commerce/CommerceSellerPanel";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { VerticalMerchantsAdmin } from "@/components/admin/VerticalMerchantsAdmin";
 
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/_authenticated/admin/verticals/marketplac
         <h1 className="text-2xl font-semibold tracking-tight">{TITLE}</h1>
         <p className="text-sm text-muted-foreground">Manage every marketplace merchant: bulk approve, reject, verify, feature, delete, export CSV.</p>
       </div>
+      <CommerceSellerPanel />
       <VerticalMerchantsAdmin vertical="marketplace" detailPathBase="/marketplace" />
     </AdminShell>
   ),
