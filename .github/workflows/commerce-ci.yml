@@ -1,0 +1,36 @@
+name: Commerce verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "supabase/**"
+      - "tests/**"
+      - "package*.json"
+      - ".github/workflows/commerce-ci.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: commerce-checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: ./node_modules/.bin/tsc --noEmit
+      - run: node --test tests/commerce.test.mjs
+      - name: Isolated database migration and permissions
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rdf-pgtest" --no-audit --no-fund @electric-sql/pglite@0.3.16
+          COMMERCE_PGLITE_PATH="$RUNNER_TEMP/rdf-pgtest/node_modules/@electric-sql/pglite/dist/index.js" node tests/commerce-db.mjs
