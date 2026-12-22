@@ -6,3 +6,5 @@ Disallow: /reset-password
 Disallow: /vendor
 Disallow: /admin
 Disallow: /account
+
+Sitemap: https://raipurdeal.com/sitemap.xml
