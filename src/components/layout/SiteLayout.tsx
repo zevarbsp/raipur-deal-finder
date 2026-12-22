@@ -185,8 +185,9 @@ function SiteHeader({ onOpenDrawer }: { onOpenDrawer: () => void }) {
           </Link>
           <Link
             to="/marketplace"
+            search={{ tab: "cart" }}
             aria-label="Cart"
-            className="hidden size-10 place-items-center rounded-full border border-border bg-card text-foreground hover:border-foreground/20 sm:grid"
+            className="grid size-10 place-items-center rounded-full border border-border bg-card text-foreground hover:border-foreground/20"
           >
             <ShoppingBag className="size-4" aria-hidden />
           </Link>
