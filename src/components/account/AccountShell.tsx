@@ -1,7 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import {
-  LayoutDashboard,
+  LayoutDashboard, Package, Truck,
   MapPin,
   Heart,
   MessageSquare,
@@ -21,6 +21,8 @@ type NavItem = {
 const nav: NavItem[] = [
   { to: "/account", label: "Overview", icon: LayoutDashboard, exact: true },
   { to: "/profile", label: "Profile", icon: UserIcon },
+  { to: "/orders", label: "Orders", icon: Package },
+  { to: "/delivery", label: "Delivery", icon: Truck },
   { to: "/account/addresses", label: "Addresses", icon: MapPin },
   { to: "/account/wishlist", label: "Wishlist", icon: Heart },
   { to: "/account/reviews", label: "Reviews", icon: MessageSquare },

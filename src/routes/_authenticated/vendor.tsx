@@ -148,6 +148,7 @@ function VendorHome() {
               <Button asChild variant="outline" className="h-12 rounded-2xl">
                 <Link to="/vendor/shops">Manage approved businesses</Link>
               </Button>
+              <Button asChild className="h-12 rounded-2xl"><Link to="/vendor-commerce">Products, stock & orders</Link></Button>
             </div>
 
             {(drafts.length > 0 || pending.length > 0) && (
