@@ -3,9 +3,8 @@ import type {} from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { RESORTS } from "@/lib/resorts";
 
-// Relative base — crawlers resolve against the current host.
-// Once a custom domain is set, replace with an absolute URL.
-const BASE_URL = "";
+// Search engines require absolute canonical URLs in a sitemap.
+const BASE_URL = "https://raipurdeal.com";
 
 interface Entry {
   path: string;
@@ -38,13 +37,13 @@ const STATIC_ENTRIES: Entry[] = [
 ];
 
 const VERTICAL_PATH: Record<string, string> = {
-  marketplace: "/marketplace",
-  services: "/services",
+  product: "/marketplace",
+  service: "/services",
   property: "/property",
-  rentals: "/rentals",
-  classifieds: "/buy-sell",
-  jobs: "/jobs",
-  events: "/events",
+  rental: "/rentals",
+  classified: "/buy-sell",
+  job: "/jobs",
+  event: "/events",
 };
 
 function xmlEscape(s: string): string {
@@ -82,6 +81,8 @@ export const Route = createFileRoute("/sitemap.xml")({
           .from("merchants")
           .select("slug, updated_at")
           .eq("status", "approved")
+          .eq("is_published", true)
+          .eq("is_demo", false)
           .is("deleted_at", null)
           .order("updated_at", { ascending: false })
           .limit(5000);
@@ -100,6 +101,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           .select("slug, type, updated_at")
           .eq("status", "approved")
           .eq("is_published", true)
+          .eq("is_demo", false)
           .is("deleted_at", null)
           .order("updated_at", { ascending: false })
           .limit(10000);
