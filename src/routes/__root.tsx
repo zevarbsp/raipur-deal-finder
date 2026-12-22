@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
 import { LocationProvider } from "@/hooks/use-location";
+import { WebsiteAnalytics } from "@/components/analytics/WebsiteAnalytics";
 
 // Client-only, interaction-gated: keep off the initial JS/render path.
 const LocationPermissionModal = lazy(() =>
@@ -97,6 +98,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
+      { name: "google-site-verification", content: "myeuOWutYAy1ldi5g94KjCyf7Y7bfRyUaiYoEZw_6Cw" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       {
         title:
@@ -195,6 +197,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthSync />
+      <WebsiteAnalytics />
       <LocationProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
