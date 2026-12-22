@@ -92,7 +92,7 @@ type Banner = {
   title: string;
   subtitle: string;
   cta: string;
-  to: "/directory" | "/vendor" | "/deals";
+  to: "/directory" | "/vendor" | "/deals" | "/marketplace";
   ctaSecondary?: string;
   toSecondary?: "/deals" | "/directory";
   image: string;
@@ -107,8 +107,8 @@ const BANNERS: Banner[] = [
     title: "Discover the Best of Raipur",
     subtitle:
       "Shop smarter with verified businesses, exclusive offers and local services.",
-    cta: "Find Nearby",
-    to: "/directory",
+    cta: "Shop Online",
+    to: "/marketplace",
     ctaSecondary: "Explore Deals",
     toSecondary: "/deals",
     image: heroShop1200,
@@ -250,6 +250,10 @@ function Home() {
   return (
     <SiteLayout>
       <div className="space-y-16 pb-20">
+        <section className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-[#135b51] p-5 text-white md:mx-0">
+          <div><h2 className="text-xl font-extrabold">Shop local, delivered to your door</h2><p className="mt-1 text-sm text-emerald-50">Browse real stock from participating Raipur shops.</p></div>
+          <Link to="/marketplace" className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-bold text-[#135b51]"><ShoppingCart className="size-4" /> Start shopping <ChevronRight className="size-4" /></Link>
+        </section>
         <Hero />
         <TripPlannerHighlight />
         <Suspense fallback={<div className="h-64" aria-hidden />}>

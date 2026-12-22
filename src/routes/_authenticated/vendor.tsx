@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Store, Clock, CheckCircle2, AlertCircle, FileText } from "lucide-react";
+import { CommerceSellerPanel } from "@/components/commerce/CommerceSellerPanel";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -85,6 +86,8 @@ function VendorHome() {
           Manage every listing you own on Raipur Deal — track approval, edit
           details, and publish updates.
         </p>
+
+        <CommerceSellerPanel />
 
         {isLoading ? (
           <div className="mt-8 grid grid-cols-2 gap-3">

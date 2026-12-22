@@ -1,9 +1,10 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, Tag, Store, User } from "lucide-react";
+import { Home, Tag, Store, User, ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const items = [
   { to: "/", label: "Home", icon: Home, match: (p: string) => p === "/" },
+  { to: "/marketplace", label: "Shop", icon: ShoppingBag, match: (p: string) => p.startsWith("/marketplace") },
   {
     to: "/shops",
     label: "Shops",
@@ -41,7 +42,7 @@ export function BottomNav() {
             to={item.to}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex min-w-11 flex-col items-center gap-1 rounded-2xl px-3 py-1.5 transition-colors",
+              "flex min-w-11 flex-col items-center gap-1 rounded-2xl px-2 py-1.5 transition-colors",
               active ? "text-background" : "text-background/50",
             )}
           >

@@ -1,0 +1,61 @@
+// Isolated database test. Run: npm install --no-save @electric-sql/pglite && node tests/commerce-sql.mjs
+import { PGlite } from "@electric-sql/pglite";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const db = new PGlite();
+const owner="00000000-0000-4000-8000-000000000001",buyer="00000000-0000-4000-8000-000000000002",other="00000000-0000-4000-8000-000000000003",
+  shop="00000000-0000-4000-8000-000000000011",demo="00000000-0000-4000-8000-000000000012",area="00000000-0000-4000-8000-000000000021",
+  request="00000000-0000-4000-8000-000000000031";
+const query=async(sql,params=[]) => (await db.query(sql,params)).rows;
+const call=async(sql,params=[]) => (await query(sql,params))[0]?.value;
+async function asUser(uid,role="authenticated"){await db.exec("reset role;");await db.query("select set_config('request.jwt.claim.sub',$1,false)",[uid]);await db.exec("set role "+role);}
+await db.exec(`
+create role anon; create role authenticated;
+create schema auth; create table auth.users(id uuid primary key);
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+create type public.app_role as enum('customer','super_admin','city_admin');
+create function public.has_role(uuid,public.app_role) returns boolean language sql stable as $$select false$$;
+create table public.merchants(id uuid primary key,owner_user_id uuid,name text,slug text,status text,is_published boolean,deleted_at timestamptz,is_demo boolean,city text,vertical text);
+create table public.areas(id uuid primary key,name text,city text,is_active boolean,sort_order int);
+insert into auth.users values ('${owner}'), ('${buyer}'), ('${other}');
+insert into public.areas values ('${area}','Test Raipur area','Raipur',true,0);
+insert into public.merchants values ('${shop}','${owner}','Test shop','test-shop','approved',true,null,false,'Raipur','shops'),('${demo}','${owner}','Demo shop','demo','approved',true,null,true,'Raipur','shops');
+`);
+await db.exec(await readFile(new URL("../supabase/migrations/20261222190000_local_commerce.sql",import.meta.url),"utf8"));
+await asUser(owner);
+assert.equal((await call("select public.commerce_manage_stores() value")).length,1);
+await call("select public.commerce_save_store($1,true,5000,array[$2::uuid]) value",[shop,area]);
+await assert.rejects(()=>call("select public.commerce_save_store($1,true,0,array[$2::uuid]) value",[demo,area]),/not eligible/i);
+const product=await call("select public.commerce_save_product($1,null,null,'Test rice','Grocery & essentials','1 kg',null,10000,12000,3,true) value",[shop]);
+await asUser("", "anon");
+assert.equal((await call("select public.commerce_catalog($1,'rice','Grocery & essentials',0) value",[area]))[0].id,product);
+await assert.rejects(()=>call("select * from public.commerce_orders"),/permission denied/i);
+await assert.rejects(()=>call("select public.commerce_manage_stores() value"),/permission denied/i);
+await asUser(other);
+await assert.rejects(()=>call("select public.commerce_manage_products($1) value",[shop]),/Not authorized/i);
+await asUser(buyer);
+const items=[{id:product,quantity:2,price_paise:10000}];
+const checkout=(key=request,it=items,expected=25000)=>call("select public.commerce_checkout($1,$2,$3,'Test buyer','9999999999','Test address, Raipur',$4::jsonb,$5) value",[key,shop,area,JSON.stringify(it),expected]);
+await assert.rejects(()=>checkout(request,items,1),/fee changed/i);
+await assert.rejects(()=>checkout(request,[{...items[0],price_paise:1}],10002),/Price or availability changed/i);
+const order=await checkout();
+assert.equal(await checkout(),order);
+assert.equal((await call("select public.commerce_catalog($1,'','',0) value",[area]))[0].stock,1);
+await assert.rejects(()=>checkout("00000000-0000-4000-8000-000000000032"),/availability changed/i);
+assert.equal((await call("select public.commerce_orders_for(null) value")).length,1);
+assert.equal((await call("select public.commerce_orders_for(null) value"))[0].total_paise,25000);
+await assert.rejects(()=>call("select public.commerce_order_status($1,'delivered') value",[order]),/Not authorized/i);
+await asUser(other);
+assert.equal((await call("select public.commerce_orders_for(null) value")).length,0);
+await assert.rejects(()=>call("select public.commerce_order_status($1,'cancelled') value",[order]),/Not authorized/i);
+await asUser(owner);
+await assert.rejects(()=>call("select public.commerce_save_product($1,$2,1,'Test rice','Grocery & essentials','1 kg',null,10000,12000,10,true) value",[shop,product]),/Product changed/i);
+await call("select public.commerce_order_status($1,'accepted') value",[order]);
+await call("select public.commerce_order_status($1,'cancelled') value",[order]);
+assert.equal((await call("select public.commerce_manage_products($1) value",[shop]))[0].stock,3);
+await assert.rejects(()=>call("select public.commerce_order_status($1,'cancelled') value",[order]),/Invalid order transition/i);
+assert.equal((await call("select public.commerce_manage_products($1) value",[shop]))[0].stock,3);
+await asUser(buyer);
+assert.equal((await call("select public.commerce_orders_for(null) value"))[0].status,"cancelled");
+await db.close();
+console.log("PASS: migration, real-store eligibility, catalog, RLS/grants, seller ownership, server price and stock, delivery fee, idempotency, customer isolation, stale inventory protection, cancellation/restock.");
