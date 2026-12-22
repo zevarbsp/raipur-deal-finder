@@ -76,13 +76,8 @@ export const Route = createFileRoute("/resorts")({
           "@type": "Resort",
           name: r.name,
           address: r.location,
-          aggregateRating: {
-            "@type": "AggregateRating",
-            ratingValue: r.rating,
-            reviewCount: 25,
-          },
           priceRange: `₹${r.priceFrom}+`,
-          url: `/resorts/${r.slug}`,
+          url: `https://raipurdeal.com/resorts/${r.slug}`,
         },
       })),
     };
@@ -93,10 +88,10 @@ export const Route = createFileRoute("/resorts")({
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
         { property: "og:type", content: "website" },
-        { property: "og:url", content: "/resorts" },
+        { property: "og:url", content: "https://raipurdeal.com/resorts" },
         { name: "twitter:card", content: "summary_large_image" },
       ],
-      links: [{ rel: "canonical", href: "/resorts" }],
+      links: [{ rel: "canonical", href: "https://raipurdeal.com/resorts" }],
       scripts: [
         { type: "application/ld+json", children: JSON.stringify(jsonLd) },
       ],

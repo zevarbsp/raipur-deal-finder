@@ -1,3 +1,4 @@
+import { localPageHead } from "@/lib/seo/local-seo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -35,26 +36,7 @@ export const Route = createFileRoute("/phone-directory")({
     context.queryClient.ensureQueryData(
       listQO({ q: deps.q, vertical: deps.vertical, limit: 300 }),
     ),
-  head: () => ({
-    meta: [
-      { property: "og:url", content: "/phone-directory" },
-      { title: "Raipur Phone Directory — Local Business Numbers" },
-      {
-        name: "description",
-        content:
-          "Instant phone numbers and WhatsApp contacts for every listed business in Raipur — call, save or share in one tap.",
-      },
-      {
-        property: "og:title",
-        content: "Raipur Business Phone Directory",
-      },
-      {
-        property: "og:description",
-        content: "Every Raipur business phone number, one tap away.",
-      },
-      { property: "og:type", content: "website" },
-    ],
-  }),
+  head: () => localPageHead("/phone-directory", "Raipur Phone Directory | Local Business Contacts", "Find publicly listed phone numbers and addresses for businesses in Raipur."),
   errorComponent: ({ error }) => (
     <SiteLayout>
       <div className="p-8 text-sm text-destructive">{error.message}</div>

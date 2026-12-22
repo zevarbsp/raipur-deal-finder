@@ -1,3 +1,4 @@
+import { localPageHead } from "@/lib/seo/local-seo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { ArrowLeft, Plus, Search } from "lucide-react";
@@ -41,30 +42,9 @@ export const Route = createFileRoute("/shops/")({
       ),
       context.queryClient.ensureQueryData(facetsQO),
     ]);
-    return null;
+    return { filtered: Boolean(deps.q || deps.category || deps.area) };
   },
-  head: () => ({
-    meta: [
-      { property: "og:url", content: "/shops" },
-      { title: "Shops & Businesses in Raipur — Raipur Deal" },
-      {
-        name: "description",
-        content:
-          "Discover the best cafés, salons, spas, gyms, sweets shops and local services across Raipur — Civil Lines, Shankar Nagar, Telibandha and more.",
-      },
-      {
-        property: "og:title",
-        content: "Shops & Businesses in Raipur",
-      },
-      {
-        property: "og:description",
-        content:
-          "A curated directory of trusted local businesses across Raipur.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: ({ loaderData }) => localPageHead("/shops", "Local Shops in Raipur, Chhattisgarh | Raipur Deal", "Find local stores in Raipur by category and area. Browse shop details, addresses and contact information where available.", loaderData?.filtered ?? false),
   component: ShopsPage,
 });
 

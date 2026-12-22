@@ -29,7 +29,7 @@ export const Route = createFileRoute("/blog/$slug")({
     const title = `${post.title} | Raipur Deal Blog`;
     const desc =
       post.excerpt ?? post.body?.slice(0, 155) ?? `${post.title} — Raipur Deal blog.`;
-    const url = `/blog/${params.slug}`;
+    const url = `https://raipurdeal.com/blog/${params.slug}`;
     const image = post.cover_image_url ?? undefined;
     const meta: Array<Record<string, string>> = [
       { title },

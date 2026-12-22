@@ -8,7 +8,8 @@ import { CATEGORIES, DEALS } from "@/lib/deals";
 export const Route = createFileRoute("/deals")({
   head: () => ({
     meta: [
-      { property: "og:url", content: "/deals" },
+      { property: "og:url", content: "https://raipurdeal.com/deals" },
+      { name: "robots", content: "noindex, follow" },
       { title: "Browse Deals in Raipur — Raipur Deal" },
       {
         name: "description",
@@ -21,6 +22,7 @@ export const Route = createFileRoute("/deals")({
         content: "Every curated deal in Raipur, filtered your way.",
       },
     ],
+    links: [{ rel: "canonical", href: "https://raipurdeal.com/deals" }],
   }),
   component: Deals,
 });

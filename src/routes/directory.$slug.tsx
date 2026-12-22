@@ -2,8 +2,9 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { SiteLayout } from "@/components/layout/SiteLayout";
-import { listDirectory } from "@/lib/directory.functions";
-import { DIRECTORY_GROUPS, getDirectoryGroup } from "@/lib/directory-groups";
+import { listDirectory, listDirectoryFacets } from "@/lib/directory.functions";
+import { areaSlugFromDirectorySlug, localPageHead, publicUrl, serializeJsonLd } from "@/lib/seo/local-seo";
+import { DIRECTORY_GROUPS, getDirectoryGroup, type DirectoryGroup } from "@/lib/directory-groups";
 import { DirectoryCard } from "./directory";
 
 const listQO = (input: Record<string, unknown>) =>
@@ -26,27 +27,51 @@ function inputFromSlug(slug: string) {
 
 export const Route = createFileRoute("/directory/$slug")({
   loader: async ({ context, params }) => {
-    const input = inputFromSlug(params.slug);
-    if (!input) throw notFound();
-    await context.queryClient.ensureQueryData(listQO(input));
-    return { group: getDirectoryGroup(params.slug)! };
+    const areaSlug = areaSlugFromDirectorySlug(params.slug);
+    let group: DirectoryGroup | undefined;
+    let input: Record<string, unknown> | null;
+    if (areaSlug) {
+      const facets = await context.queryClient.ensureQueryData(queryOptions({
+        queryKey: ["directory", "facets"],
+        queryFn: () => listDirectoryFacets(),
+      }));
+      const area = facets.areas.find((entry) => entry.slug === areaSlug);
+      if (!area) throw notFound();
+      group = {
+        slug: params.slug,
+        title: `Shops & businesses in ${area.name}`,
+        description: `Browse local business listings in ${area.name}, Raipur, Chhattisgarh. Check categories, addresses and contact details where available.`,
+        filter: {},
+      };
+      input = { area: area.slug, limit: 120 };
+    } else {
+      group = getDirectoryGroup(params.slug);
+      input = inputFromSlug(params.slug);
+      if (params.slug === "all") throw notFound();
+    }
+    if (!input || !group) throw notFound();
+    const rows = await context.queryClient.ensureQueryData(listQO(input));
+    return { group, input, hasListings: rows.length > 0 };
   },
   head: ({ loaderData }) => {
-    const title = loaderData
-      ? `${loaderData.group.title} in Raipur — Raipur Deal`
-      : "Directory — Raipur Deal";
-    const description =
-      loaderData?.group.description ??
-      "Browse the Raipur business directory.";
+    if (!loaderData) return { meta: [{ title: "Directory — Raipur Deal" }, { name: "robots", content: "noindex" }] };
+    const { group, hasListings } = loaderData;
+    const path = `/directory/${group.slug}`;
+    const title = areaSlugFromDirectorySlug(group.slug) ? `${group.title}, Raipur | Raipur Deal` : `${group.title} in Raipur | Raipur Deal`;
     return {
-      meta: [
-        { title },
-        { name: "description", content: description },
-        { property: "og:title", content: title },
-        { property: "og:description", content: description },
-        { property: "og:type", content: "website" },
-        { name: "twitter:card", content: "summary_large_image" },
-      ],
+      ...localPageHead(path, title, group.description, !hasListings),
+      scripts: [{
+        type: "application/ld+json",
+        children: serializeJsonLd({
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: publicUrl("/") },
+            { "@type": "ListItem", position: 2, name: "Directory", item: publicUrl("/directory") },
+            { "@type": "ListItem", position: 3, name: group.title, item: publicUrl(path) },
+          ],
+        }),
+      }],
     };
   },
   errorComponent: ({ error }) => (
@@ -75,8 +100,7 @@ export const Route = createFileRoute("/directory/$slug")({
 
 function GroupPage() {
   const { slug } = Route.useParams();
-  const { group } = Route.useLoaderData();
-  const input = inputFromSlug(slug)!;
+  const { group, input } = Route.useLoaderData();
   const { data: rows } = useSuspenseQuery(listQO(input));
 
   return (

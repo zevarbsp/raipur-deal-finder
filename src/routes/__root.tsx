@@ -102,12 +102,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       {
         title:
-          "Raipur Deal — Discover the best offers, cafes & services in Raipur",
+          "Raipur Deal | Local Shops & Shopping in Raipur",
       },
       {
         name: "description",
         content:
-          "The curated city guide for Raipur. Hand-picked deals on restaurants, salons, spas, gyms and shopping across Civil Lines, Shankar Nagar, Telibandha and beyond.",
+          "Find local shops, products, restaurants and services in Raipur, Chhattisgarh.",
       },
       { name: "theme-color", content: "#f8f6f0" },
       { property: "og:site_name", content: "Raipur Deal" },
@@ -147,10 +147,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@context": "https://schema.org",
           "@type": "WebSite",
           name: "Raipur Deal",
-          url: "/",
+          url: "https://raipurdeal.com/",
           potentialAction: {
             "@type": "SearchAction",
-            target: "/search?q={search_term_string}",
+            target: "https://raipurdeal.com/search?q={search_term_string}",
             "query-input": "required name=search_term_string",
           },
         }),
@@ -161,7 +161,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@context": "https://schema.org",
           "@type": "Organization",
           name: "Raipur Deal",
-          url: "/",
+          url: "https://raipurdeal.com/",
           areaServed: {
             "@type": "City",
             name: "Raipur",

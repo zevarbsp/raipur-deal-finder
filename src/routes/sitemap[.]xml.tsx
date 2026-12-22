@@ -1,3 +1,4 @@
+import { areaDirectorySlug } from "@/lib/seo/local-seo";
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
@@ -23,9 +24,9 @@ const STATIC_ENTRIES: Entry[] = [
   { path: "/buy-sell", changefreq: "daily", priority: "0.8" },
   { path: "/jobs", changefreq: "daily", priority: "0.8" },
   { path: "/events", changefreq: "daily", priority: "0.8" },
-  { path: "/deals", changefreq: "daily", priority: "0.9" },
   { path: "/restaurants", changefreq: "daily", priority: "0.8" },
   { path: "/resorts", changefreq: "weekly", priority: "0.8" },
+  { path: "/places", changefreq: "weekly", priority: "0.7" },
   { path: "/trip-planner", changefreq: "weekly", priority: "0.6" },
   { path: "/directory", changefreq: "weekly", priority: "0.7" },
   { path: "/phone-directory", changefreq: "weekly", priority: "0.6" },
@@ -79,14 +80,19 @@ export const Route = createFileRoute("/sitemap.xml")({
         // Shops (merchants)
         const { data: shops } = await supabase
           .from("merchants")
-          .select("slug, updated_at")
+          .select("slug, updated_at, area:areas(slug, city, is_active)")
+          .ilike("city", "raipur")
           .eq("status", "approved")
           .eq("is_published", true)
           .eq("is_demo", false)
+          .or("facets->>seed.is.null,facets->>seed.neq.demo")
           .is("deleted_at", null)
           .order("updated_at", { ascending: false })
           .limit(5000);
+        const populatedAreas = new Set<string>();
         for (const row of shops ?? []) {
+          const area = Array.isArray(row.area) ? row.area[0] : row.area;
+          if (area?.is_active && area.city?.toLowerCase() === "raipur" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(area.slug) && area.slug.length <= 60) populatedAreas.add(area.slug);
           entries.push({
             path: `/shops/${row.slug}`,
             lastmod: row.updated_at ? new Date(row.updated_at).toISOString() : undefined,
@@ -95,6 +101,8 @@ export const Route = createFileRoute("/sitemap.xml")({
           });
         }
 
+        for (const slug of populatedAreas) entries.push({ path: `/directory/${areaDirectorySlug(slug)}`, changefreq: "weekly", priority: "0.7" });
+
         // Listings (all verticals)
         const { data: listings } = await supabase
           .from("listings")
@@ -102,6 +110,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           .eq("status", "approved")
           .eq("is_published", true)
           .eq("is_demo", false)
+          .or("facets->>seed.is.null,facets->>seed.neq.demo")
           .is("deleted_at", null)
           .order("updated_at", { ascending: false })
           .limit(10000);
@@ -133,7 +142,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           });
         }
 
-        const urls = entries.map((e) => {
+        const urls = Array.from(new Map(entries.map((e) => [e.path, e])).values()).map((e) => {
           const loc = `${BASE_URL}${e.path}`;
           const parts = [
             `  <url>`,

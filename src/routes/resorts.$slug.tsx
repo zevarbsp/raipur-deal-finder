@@ -29,7 +29,7 @@ export const Route = createFileRoute("/resorts/$slug")({
   },
   head: ({ loaderData }) => {
     const r = loaderData?.resort;
-    if (!r) return { meta: [{ title: "Resort — Raipur Deal" }] };
+    if (!r) return { meta: [{ title: "Resort — Raipur Deal" }, { name: "robots", content: "noindex" }] };
     const title = `${r.name} — ${r.location} | Raipur Deal`;
     const desc = r.tagline;
     const jsonLd = {
@@ -48,11 +48,6 @@ export const Route = createFileRoute("/resorts/$slug")({
       geo: { "@type": "GeoCoordinates", latitude: r.lat, longitude: r.lng },
       telephone: r.phone,
       priceRange: `₹${r.priceFrom}+`,
-      aggregateRating: {
-        "@type": "AggregateRating",
-        ratingValue: r.rating,
-        reviewCount: 25,
-      },
       amenityFeature: r.amenities.map((a) => ({
         "@type": "LocationFeatureSpecification",
         name: AMENITY_LABEL[a],
@@ -75,12 +70,12 @@ export const Route = createFileRoute("/resorts/$slug")({
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
         { property: "og:type", content: "website" },
-        { property: "og:url", content: `/resorts/${r.slug}` },
+        { property: "og:url", content: `https://raipurdeal.com/resorts/${r.slug}` },
         { property: "og:image", content: r.coverImage },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:image", content: r.coverImage },
       ],
-      links: [{ rel: "canonical", href: `/resorts/${r.slug}` }],
+      links: [{ rel: "canonical", href: `https://raipurdeal.com/resorts/${r.slug}` }],
       scripts: [
         { type: "application/ld+json", children: JSON.stringify(jsonLd) },
         { type: "application/ld+json", children: JSON.stringify(faqJsonLd) },
@@ -90,9 +85,9 @@ export const Route = createFileRoute("/resorts/$slug")({
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             itemListElement: [
-              { "@type": "ListItem", position: 1, name: "Home", item: "/" },
-              { "@type": "ListItem", position: 2, name: "Resorts", item: "/resorts" },
-              { "@type": "ListItem", position: 3, name: r.name, item: `/resorts/${r.slug}` },
+              { "@type": "ListItem", position: 1, name: "Home", item: "https://raipurdeal.com/" },
+              { "@type": "ListItem", position: 2, name: "Resorts", item: "https://raipurdeal.com/resorts" },
+              { "@type": "ListItem", position: 3, name: r.name, item: `https://raipurdeal.com/resorts/${r.slug}` },
             ],
           }),
         },
