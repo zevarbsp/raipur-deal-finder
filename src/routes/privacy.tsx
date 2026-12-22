@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteLayout } from "@/components/layout/SiteLayout";
+import { AnalyticsPreferences } from "@/components/analytics/WebsiteAnalytics";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
@@ -25,6 +26,9 @@ export const Route = createFileRoute("/privacy")({
           minimum data required to help you discover local businesses and to
           verify accounts. We never sell your data.
         </p>
+        <h2 className="mt-6 text-xl font-semibold text-foreground">Optional analytics</h2>
+        <p className="mt-2">If you choose to allow analytics, Raipur Deal uses Google Analytics 4 to measure visits to public site sections. Google may use cookies and device or browser information for measurement. We do not send search terms, private account URLs, customer contact details, or order form data as analytics events. Advertising personalization is disabled. You can change your preference at any time.</p>
+        <AnalyticsPreferences />
       </article>
     </SiteLayout>
   ),
