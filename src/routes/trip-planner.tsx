@@ -1,25 +1,11 @@
+import { localPageHead } from "@/lib/seo/local-seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { Sparkles, MapPin, Wand2, Route as RouteIcon, PartyPopper, Star } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 
 export const Route = createFileRoute("/trip-planner")({
-  head: () => ({
-    meta: [
-      { title: "AI Trip Planner — Raipur Deal" },
-      {
-        name: "description",
-        content:
-          "Plan your perfect trip in and around Raipur with AI. Get personalized itineraries with places, hotels, restaurants, shopping and offers in one tap.",
-      },
-      { property: "og:title", content: "AI Trip Planner — Raipur Deal" },
-      {
-        property: "og:description",
-        content:
-          "Personalized AI-powered itineraries for Raipur: places, food, stays and hidden gems tailored to your trip type.",
-      },
-    ],
-  }),
+  head: () => localPageHead("/trip-planner", "Raipur Trip Planner | Local Places & Food", "Plan a trip around Raipur with itinerary suggestions; confirm opening hours, routes and costs before visiting."),
   errorComponent: () => (
     <AppShell>
       <div className="p-6 text-sm text-muted-foreground">Could not load Trip Planner. Please retry.</div>

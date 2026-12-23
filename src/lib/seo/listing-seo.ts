@@ -1,3 +1,4 @@
+import { isDemoRecord, publicUrl, serializeJsonLd } from "@/lib/seo/local-seo";
 import { notFound } from "@tanstack/react-router";
 import { queryOptions } from "@tanstack/react-query";
 import { getListingBySlug } from "@/lib/listings.functions";
@@ -26,12 +27,14 @@ export function buildListingHead(
       ],
     };
   }
-  const title = `${item.title} — ${config.title} in Raipur | Raipur Deal`;
+  if (isDemoRecord(item) || item.type !== config.type) return { meta: [{ title: `${item.title} — Raipur Deal` }, { name: "robots", content: "noindex, follow" }] };
+  const location = item.area?.name ? `${item.area.name}, Raipur` : "Raipur";
+  const title = `${item.title} in ${location} | Raipur Deal`;
   const desc =
     item.summary ??
     item.description?.slice(0, 155) ??
     `${item.title} — ${config.title.toLowerCase()} available in ${item.area?.name ?? "Raipur"}.`;
-  const url = `${basePath}/${item.slug}`;
+  const url = publicUrl(`${basePath}/${item.slug}`);
   const image = item.cover_image_url ?? undefined;
 
   const meta: Array<{ name?: string; property?: string; content?: string; title?: string }> = [
@@ -48,38 +51,33 @@ export function buildListingHead(
     meta.push({ name: "twitter:image", content: image });
   }
 
-  const jsonLd: Record<string, unknown> = {
+  const product = item.type === "product" && item.price != null &&
+    Number.isFinite(Number(item.price)) && Number(item.price) >= 0 &&
+    (!item.price_unit || item.price_unit === "each") ? {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name: item.title,
+      description: desc,
+      image: image ?? undefined,
+      url,
+      offers: { "@type": "Offer", price: Number(item.price), priceCurrency: item.currency || "INR", url },
+    } : null;
+  const breadcrumbs = {
     "@context": "https://schema.org",
-    "@type": item.type === "event" ? "Event" : "Product",
-    name: item.title,
-    description: desc,
-    image: image ?? undefined,
-    url,
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: publicUrl("/") },
+      { "@type": "ListItem", position: 2, name: config.title, item: publicUrl(basePath) },
+      { "@type": "ListItem", position: 3, name: item.title, item: url },
+    ],
   };
-  if (item.price != null) {
-    jsonLd.offers = {
-      "@type": "Offer",
-      price: item.price,
-      priceCurrency: item.currency ?? "INR",
-      availability: "https://schema.org/InStock",
-    };
-  }
-  if (item.rating_count && item.rating_count > 0) {
-    jsonLd.aggregateRating = {
-      "@type": "AggregateRating",
-      ratingValue: Number(item.rating_avg),
-      reviewCount: item.rating_count,
-    };
-  }
 
   return {
     meta,
     links: [{ rel: "canonical", href: url }],
     scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify(jsonLd),
-      },
+      { type: "application/ld+json", children: serializeJsonLd(breadcrumbs) },
+      ...(product ? [{ type: "application/ld+json", children: serializeJsonLd(product) }] : []),
     ],
   };
 }

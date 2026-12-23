@@ -1,3 +1,4 @@
+import { localPageHead } from "@/lib/seo/local-seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -5,19 +6,7 @@ import { listBlogPosts } from "@/lib/blog.functions";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 
 export const Route = createFileRoute("/blog")({
-  head: () => ({
-    meta: [
-      { property: "og:url", content: "/blog" },
-      { title: "Raipur Deal Blog — City Guides, News & Reviews" },
-      {
-        name: "description",
-        content:
-          "Editorial guides to Raipur — best cafés, neighbourhood picks, weekend plans, and money-saving tips for locals.",
-      },
-      { property: "og:title", content: "Raipur Deal Blog" },
-      { property: "og:description", content: "City guides, news and reviews from Raipur." },
-    ],
-  }),
+  head: () => localPageHead("/blog", "Raipur City Guide & Local Shopping Tips | Raipur Deal", "Read local guides to Raipur markets, shops, services, food and places to visit."),
   component: BlogPage,
 });
 

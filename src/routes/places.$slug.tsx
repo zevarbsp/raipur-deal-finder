@@ -23,7 +23,7 @@ export const Route = createFileRoute("/places/$slug")({
     return data;
   },
   head: ({ loaderData }) => {
-    if (!loaderData) return { meta: [{ title: "Place not found — Raipur Deal" }] };
+    if (!loaderData) return { meta: [{ title: "Place not found — Raipur Deal" }, { name: "robots", content: "noindex" }] };
     const { place, cover } = loaderData;
     const title = place.meta_title || `${place.name} — Places to Visit near Raipur | Raipur Deal`;
     const desc =
@@ -35,6 +35,7 @@ export const Route = createFileRoute("/places/$slug")({
       { property: "og:title", content: title },
       { property: "og:description", content: desc },
       { property: "og:type", content: "article" },
+      { property: "og:url", content: `https://raipurdeal.com/places/${place.slug}` },
     ];
     if (cover) {
       meta.push({ property: "og:image", content: cover });
@@ -49,11 +50,10 @@ export const Route = createFileRoute("/places/$slug")({
       image: cover ? [cover] : undefined,
       address: place.address ?? undefined,
       geo: place.lat && place.lng ? { "@type": "GeoCoordinates", latitude: place.lat, longitude: place.lng } : undefined,
-      aggregateRating: place.rating_avg > 0 ? { "@type": "AggregateRating", ratingValue: place.rating_avg, ratingCount: 1 } : undefined,
     };
     return {
       meta,
-      links: [{ rel: "canonical", href: `/places/${place.slug}` }],
+      links: [{ rel: "canonical", href: `https://raipurdeal.com/places/${place.slug}` }],
       scripts: [
         { type: "application/ld+json", children: JSON.stringify(jsonLd) },
         {
@@ -62,9 +62,9 @@ export const Route = createFileRoute("/places/$slug")({
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             itemListElement: [
-              { "@type": "ListItem", position: 1, name: "Home", item: "/" },
-              { "@type": "ListItem", position: 2, name: "Places", item: "/places" },
-              { "@type": "ListItem", position: 3, name: place.name, item: `/places/${place.slug}` },
+              { "@type": "ListItem", position: 1, name: "Home", item: "https://raipurdeal.com/" },
+              { "@type": "ListItem", position: 2, name: "Places", item: "https://raipurdeal.com/places" },
+              { "@type": "ListItem", position: 3, name: place.name, item: `https://raipurdeal.com/places/${place.slug}` },
             ],
           }),
         },

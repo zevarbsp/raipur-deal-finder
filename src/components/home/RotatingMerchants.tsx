@@ -86,7 +86,7 @@ export function RotatingMerchants({
           to="/shops"
           className="shrink-0 text-xs font-bold uppercase tracking-wide text-accent hover:opacity-80"
         >
-          See all
+          Browse local shops
         </Link>
       </header>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

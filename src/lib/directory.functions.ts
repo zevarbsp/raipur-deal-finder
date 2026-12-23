@@ -62,6 +62,9 @@ export const listDirectory = createServerFn({ method: "GET" })
       .select(DIR_COLUMNS)
       .eq("status", "approved")
       .eq("is_published", true)
+      .eq("is_demo", false)
+      .or("facets->>seed.is.null,facets->>seed.neq.demo")
+      .ilike("city", "raipur")
       .is("deleted_at", null)
       .limit(data.limit ?? 60);
 
@@ -88,6 +91,8 @@ export const listDirectory = createServerFn({ method: "GET" })
         .from("areas")
         .select("id")
         .eq("slug", data.area)
+        .ilike("city", "raipur")
+        .eq("is_active", true)
         .maybeSingle();
       if (!area) return [];
       q = q.eq("area_id", area.id);
@@ -128,6 +133,7 @@ export const listDirectoryFacets = createServerFn({ method: "GET" }).handler(
       supabase
         .from("areas")
         .select("slug, name")
+        .ilike("city", "raipur")
         .eq("is_active", true)
         .order("sort_order"),
     ]);
@@ -167,6 +173,9 @@ export const listPhoneDirectory = createServerFn({ method: "GET" })
       )
       .eq("status", "approved")
       .eq("is_published", true)
+      .eq("is_demo", false)
+      .or("facets->>seed.is.null,facets->>seed.neq.demo")
+      .ilike("city", "raipur")
       .is("deleted_at", null)
       .not("phone_e164", "is", null)
       .order("name", { ascending: true })

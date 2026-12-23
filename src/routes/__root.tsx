@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
 import { LocationProvider } from "@/hooks/use-location";
+import { WebsiteAnalytics } from "@/components/analytics/WebsiteAnalytics";
 
 // Client-only, interaction-gated: keep off the initial JS/render path.
 const LocationPermissionModal = lazy(() =>
@@ -97,15 +98,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
+      { name: "google-site-verification", content: "myeuOWutYAy1ldi5g94KjCyf7Y7bfRyUaiYoEZw_6Cw" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       {
         title:
-          "Raipur Deal — Discover the best offers, cafes & services in Raipur",
+          "Raipur Deal | Local Shops & Shopping in Raipur",
       },
       {
         name: "description",
         content:
-          "The curated city guide for Raipur. Hand-picked deals on restaurants, salons, spas, gyms and shopping across Civil Lines, Shankar Nagar, Telibandha and beyond.",
+          "Find local shops, products, restaurants and services in Raipur, Chhattisgarh.",
       },
       { name: "theme-color", content: "#f8f6f0" },
       { property: "og:site_name", content: "Raipur Deal" },
@@ -123,19 +125,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      {
-        rel: "preconnect",
-        href: "https://fonts.googleapis.com",
-      },
-      {
-        rel: "preconnect",
-        href: "https://fonts.gstatic.com",
-        crossOrigin: "anonymous",
-      },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:ital,wght@1,600&family=JetBrains+Mono:wght@500&display=swap",
-      },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
     scripts: [
@@ -145,10 +134,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@context": "https://schema.org",
           "@type": "WebSite",
           name: "Raipur Deal",
-          url: "/",
+          url: "https://raipurdeal.com/",
           potentialAction: {
             "@type": "SearchAction",
-            target: "/search?q={search_term_string}",
+            target: "https://raipurdeal.com/search?q={search_term_string}",
             "query-input": "required name=search_term_string",
           },
         }),
@@ -159,7 +148,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@context": "https://schema.org",
           "@type": "Organization",
           name: "Raipur Deal",
-          url: "/",
+          url: "https://raipurdeal.com/",
           areaServed: {
             "@type": "City",
             name: "Raipur",
@@ -195,6 +184,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthSync />
+      <WebsiteAnalytics />
       <LocationProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />

@@ -1,3 +1,4 @@
+import { isDemoRecord, publicUrl, serializeJsonLd } from "@/lib/seo/local-seo";
 import {
   createFileRoute,
   Link,
@@ -35,10 +36,12 @@ export const Route = createFileRoute("/shops/$slug")({
     const shop = loaderData?.shop;
     if (!shop) {
       return {
-        meta: [{ title: "Shop — Raipur Deal" }],
+        meta: [{ title: "Shop — Raipur Deal" }, { name: "robots", content: "noindex" }],
       };
     }
-    const title = `${shop.name} — ${shop.area?.name ?? "Raipur"} | Raipur Deal`;
+    if (isDemoRecord(shop) || shop.deleted_at) return { meta: [{ title: `${shop.name} — Raipur Deal` }, { name: "robots", content: "noindex, follow" }] };
+    const location = shop.area?.name ? `${shop.area.name}, Raipur` : "Raipur";
+    const title = `${shop.name} in ${location} | Raipur Deal`;
     const desc =
       shop.tagline ??
       shop.description?.slice(0, 155) ??
@@ -50,7 +53,7 @@ export const Route = createFileRoute("/shops/$slug")({
       { property: "og:title", content: title },
       { property: "og:description", content: desc },
       { property: "og:type", content: "business.business" },
-      { property: "og:url", content: `/shops/${shop.slug}` },
+      { property: "og:url", content: publicUrl(`/shops/${shop.slug}`) },
       { name: "twitter:card", content: "summary_large_image" },
     ];
     if (image) {
@@ -66,38 +69,28 @@ export const Route = createFileRoute("/shops/$slug")({
       address: {
         "@type": "PostalAddress",
         streetAddress: shop.address ?? undefined,
-        addressLocality: shop.area?.name ?? shop.city,
+        addressLocality: shop.city || "Raipur",
         addressRegion: "Chhattisgarh",
         addressCountry: "IN",
       },
       telephone: shop.phone_e164 ?? undefined,
-      url: shop.website ?? undefined,
-      aggregateRating:
-        shop.rating_count > 0
-          ? {
-              "@type": "AggregateRating",
-              ratingValue: Number(shop.rating_avg),
-              reviewCount: shop.rating_count,
-            }
-          : undefined,
+      url: publicUrl(`/shops/${shop.slug}`),
+
     };
     return {
       meta,
-      links: [{ rel: "canonical", href: `/shops/${shop.slug}` }],
+      links: [{ rel: "canonical", href: publicUrl(`/shops/${shop.slug}`) }],
       scripts: [
+        ...(shop.address ? [{ type: "application/ld+json", children: serializeJsonLd(jsonLd) }] : []),
         {
           type: "application/ld+json",
-          children: JSON.stringify(jsonLd),
-        },
-        {
-          type: "application/ld+json",
-          children: JSON.stringify({
+          children: serializeJsonLd({
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             itemListElement: [
-              { "@type": "ListItem", position: 1, name: "Home", item: "/" },
-              { "@type": "ListItem", position: 2, name: "Shops", item: "/shops" },
-              { "@type": "ListItem", position: 3, name: shop.name, item: `/shops/${shop.slug}` },
+              { "@type": "ListItem", position: 1, name: "Home", item: publicUrl("/") },
+              { "@type": "ListItem", position: 2, name: "Shops", item: publicUrl("/shops") },
+              { "@type": "ListItem", position: 3, name: shop.name, item: publicUrl(`/shops/${shop.slug}`) },
             ],
           }),
         },

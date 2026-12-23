@@ -54,7 +54,7 @@ export function VerticalIndex({
             Raipur · {config.title}
           </p>
           <h1 className="text-4xl font-bold tracking-tight md:text-5xl">
-            {config.title}
+            {config.title} in Raipur
           </h1>
           <p className="mt-3 max-w-xl text-base text-muted-foreground">
             {config.tagline}

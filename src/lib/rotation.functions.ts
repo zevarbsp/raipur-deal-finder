@@ -66,6 +66,9 @@ export const getRotatedMerchants = createServerFn({ method: "GET" })
       .select(COLS)
       .eq("status", "approved")
       .eq("is_published", true)
+      .eq("is_demo", false)
+      .ilike("city", "raipur")
+      .or("facets->>seed.is.null,facets->>seed.neq.demo")
       .is("deleted_at", null);
 
     if (data.area) {

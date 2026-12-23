@@ -60,6 +60,8 @@ export const listListings = createServerFn({ method: "GET" })
       .eq("type", data.type)
       .eq("status", "approved")
       .eq("is_published", true)
+      .eq("is_demo", false)
+      .or("facets->>seed.is.null,facets->>seed.neq.demo")
       .is("deleted_at", null)
       .limit(data.limit ?? 40);
 

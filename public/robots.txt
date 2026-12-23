@@ -6,3 +6,20 @@ Disallow: /reset-password
 Disallow: /vendor
 Disallow: /admin
 Disallow: /account
+Disallow: /profile
+Disallow: /trip/
+Disallow: /shops/new
+
+# ChatGPT Search can crawl the public website.
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /auth
+Disallow: /reset-password
+Disallow: /vendor
+Disallow: /admin
+Disallow: /account
+Disallow: /profile
+Disallow: /trip/
+Disallow: /shops/new
+
+Sitemap: https://raipurdeal.com/sitemap.xml

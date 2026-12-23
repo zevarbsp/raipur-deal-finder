@@ -1,3 +1,4 @@
+import { localPageHead } from "@/lib/seo/local-seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
 import { useSuspenseQuery, useQuery, queryOptions } from "@tanstack/react-query";
@@ -23,18 +24,7 @@ export const Route = createFileRoute("/places")({
       context.queryClient.ensureQueryData(placesQO),
       context.queryClient.ensureQueryData(facetsQO),
     ]),
-  head: () => ({
-    meta: [
-      { title: "Places to Visit in & Around Raipur — Raipur Deal" },
-      {
-        name: "description",
-        content:
-          "Discover the best places to visit in and around Raipur: waterfalls, temples, wildlife, dams, historical sites, weekend trips and hidden gems with travel guides, itineraries and nearby stays.",
-      },
-      { property: "og:title", content: "Places to Visit in & Around Raipur" },
-      { property: "og:description", content: "The complete Raipur travel guide — curated destinations, itineraries and nearby local businesses." },
-    ],
-  }),
+  head: () => localPageHead("/places", "Places to Visit in Raipur & Nearby | Raipur Deal", "Explore guides to places to visit in Raipur and nearby Chhattisgarh destinations."),
   errorComponent: () => (
     <AppShell>
       <div className="p-6 text-sm text-muted-foreground">Could not load places. Please retry.</div>

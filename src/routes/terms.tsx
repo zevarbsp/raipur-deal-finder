@@ -12,9 +12,9 @@ export const Route = createFileRoute("/terms")({
       },
       { property: "og:title", content: "Terms of Service — Raipur Deal" },
       { property: "og:description", content: "Terms for using Raipur Deal." },
-      { property: "og:url", content: "/terms" },
+      { property: "og:url", content: "https://raipurdeal.com/terms" },
     ],
-    links: [{ rel: "canonical", href: "/terms" }],
+    links: [{ rel: "canonical", href: "https://raipurdeal.com/terms" }],
   }),
   component: () => (
     <SiteLayout>

@@ -1,3 +1,4 @@
+import { areaDirectorySlug, localPageHead } from "@/lib/seo/local-seo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -53,27 +54,9 @@ export const Route = createFileRoute("/directory")({
         }),
       ),
     ]);
-    return null;
+    return { filtered: Boolean(deps.q || deps.category || deps.area || deps.vertical || deps.verified || deps.minRating) };
   },
-  head: () => ({
-    meta: [
-      { property: "og:url", content: "/directory" },
-      { title: "Business Directory — Raipur Deal" },
-      {
-        name: "description",
-        content:
-          "Find every verified local business in Raipur — shops, salons, restaurants, doctors, services, property and more, all in one directory.",
-      },
-      { property: "og:title", content: "Raipur Business Directory" },
-      {
-        property: "og:description",
-        content:
-          "Discover every business in Raipur with photos, ratings and contact details.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: ({ loaderData }) => localPageHead("/directory", "Raipur Business Directory | Local Shops & Services", "Discover shops and businesses in Raipur, Chhattisgarh. Browse by neighbourhood or category and find listed contact details.", loaderData?.filtered ?? false),
   errorComponent: ({ error }) => (
     <SiteLayout>
       <div className="p-8 text-sm text-destructive">{error.message}</div>
@@ -130,7 +113,7 @@ function DirectoryPage() {
             Directory · Raipur
           </p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">
-            Every business in Raipur, in one place.
+            Local businesses in Raipur, Chhattisgarh
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             Browse verified shops, restaurants, salons, doctors, schools,
@@ -230,6 +213,14 @@ function DirectoryPage() {
             ))}
           </div>
 
+          <nav aria-label="Browse localities in Raipur" className="mt-5">
+            <h2 className="text-sm font-semibold">Shops & businesses by area</h2>
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+              {facets.areas.map((area) => (
+                <li key={area.slug}><Link to="/directory/$slug" params={{ slug: areaDirectorySlug(area.slug) }} className="underline-offset-4 hover:underline">{area.name}, Raipur</Link></li>
+              ))}
+            </ul>
+          </nav>
           {categoriesForVertical.length > 0 && (
             <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
               <Chip

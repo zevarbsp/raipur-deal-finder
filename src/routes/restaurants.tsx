@@ -1,3 +1,4 @@
+import { localPageHead } from "@/lib/seo/local-seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -6,19 +7,7 @@ import { SiteLayout } from "@/components/layout/SiteLayout";
 import { BadgeCheck, MapPin, Star } from "lucide-react";
 
 export const Route = createFileRoute("/restaurants")({
-  head: () => ({
-    meta: [
-      { property: "og:url", content: "/restaurants" },
-      { title: "Best Restaurants & Cafés in Raipur | Raipur Deal" },
-      {
-        name: "description",
-        content:
-          "Discover Raipur's most-loved restaurants, cafés, bakeries and street food joints. Verified listings with menus, ratings and directions.",
-      },
-      { property: "og:title", content: "Raipur Restaurants" },
-      { property: "og:description", content: "The city's most-loved places to eat." },
-    ],
-  }),
+  head: () => localPageHead("/restaurants", "Restaurants & Cafes in Raipur | Raipur Deal", "Explore restaurant and cafe listings in Raipur. Find locations, cuisines and listed contact details."),
   component: RestaurantsPage,
 });
 
@@ -36,10 +25,10 @@ function RestaurantsPage() {
             Raipur · Restaurants
           </p>
           <h1 className="text-4xl font-bold tracking-tight md:text-5xl">
-            Eat well in Raipur
+            Restaurants & Cafes in Raipur
           </h1>
           <p className="mt-3 max-w-xl text-base text-muted-foreground">
-            The most-loved cafés, bakeries and dining rooms — curated by locals.
+            Browse listed cafés, bakeries and restaurants. Check their location and contact details.
           </p>
         </div>
       </section>
